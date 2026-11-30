@@ -1,0 +1,158 @@
+/** Modo demostración: simula la API de FastAPI en el navegador para trabajar sin backend.
+ *  Se activa con VITE_MODO_DEMO=true. Reproduce los datos del mockup V6.
+ *  NUNCA se usa en producción: `npm run build` con VITE_MODO_DEMO distinto de "true" lo deja inactivo. */
+export const MODO_DEMO = import.meta.env.VITE_MODO_DEMO === "true";
+
+const CLAVE_CUENTAS = "pizzasmart.demo.cuentas";
+const CLAVE_PEDIDOS = "pizzasmart.demo.pedidos";
+const img = (n) => `/img/pizza-${n}.jpg`;
+
+const CATEGORIAS = [
+  { id: 1, nombre: "Clásicas", descripcion: "Las recetas de siempre." },
+  { id: 2, nombre: "Especiales", descripcion: "Recetas de la casa." },
+  { id: 3, nombre: "Vegetarianas", descripcion: "Sin carne, con mucho sabor." },
+  { id: 4, nombre: "Picantes", descripcion: "Para quienes piden más fuego." },
+  { id: 5, nombre: "Postres", descripcion: "Dulce final." },
+];
+
+const variantes = (id, base) => [
+  { id: id * 10 + 1, nombre: "Personal", precio_adicional: -10000, precio_total: base - 10000 },
+  { id: id * 10 + 2, nombre: "Mediana", precio_adicional: 0, precio_total: base },
+  { id: id * 10 + 3, nombre: "Familiar", precio_adicional: 16000, precio_total: base + 16000 },
+];
+const ing = (...n) => n.map((nombre, i) => ({ id: i + 1, nombre, es_vegetariano: null, calorias_aprox: null }));
+
+/** Los precios viven en memoria para poder simular un cambio de precio (T2-08). */
+const PRODUCTOS = [
+  { id: 1, categoria_id: 2, nombre: "Pamplona", descripcion: "Chorizo pamplonica, mozzarella y pimiento del piquillo sobre salsa de tomate artesanal.", precio_base: 38900, imagen_url: img(1), ingredientes: ing("Chorizo pamplonica", "Mozzarella", "Pimiento del piquillo", "Salsa de tomate") },
+  { id: 2, categoria_id: 2, nombre: "Navarra", descripcion: "Jamón serrano, espárragos, rúcula fresca y parmesano.", precio_base: 42900, imagen_url: img(2), ingredientes: ing("Jamón serrano", "Espárragos", "Rúcula", "Parmesano", "Mozzarella"), disponible: false },
+  { id: 3, categoria_id: 3, nombre: "Vegetariana", descripcion: "Champiñones, pimentón, cebolla morada y aceitunas.", precio_base: 36900, imagen_url: img(3), ingredientes: ing("Champiñones", "Pimentón", "Cebolla morada", "Aceitunas", "Mozzarella") },
+  { id: 4, categoria_id: 1, nombre: "Margarita", descripcion: "Tomate San Marzano, fior di latte y albahaca fresca.", precio_base: 32900, imagen_url: img(4), ingredientes: ing("Tomate San Marzano", "Fior di latte", "Albahaca") },
+  { id: 5, categoria_id: 4, nombre: "Diablo", descripcion: "Salami picante, jalapeño, mozzarella y miel picante.", precio_base: 40900, imagen_url: img(5), ingredientes: ing("Salami picante", "Jalapeño", "Mozzarella", "Miel picante") },
+  { id: 6, categoria_id: 1, nombre: "Cuatro quesos", descripcion: "Mozzarella, gorgonzola, parmesano y provolone.", precio_base: 41900, imagen_url: img(6), ingredientes: ing("Mozzarella", "Gorgonzola", "Parmesano", "Provolone") },
+];
+
+const CUENTAS_BASE = [
+  { id: 1, rol: "CLIENTE", email: "cliente@pizzasmart.co", password: "Cliente123*", nombre: "Camila Rojas" },
+  { id: 2, rol: "EMPLEADO", email: "empleado@pizzasmart.co", password: "Empleado123*", nombre: "Carlos Ibarra" },
+  { id: 3, rol: "ADMIN", email: "admin@pizzasmart.co", password: "Admin123*", nombre: "Andrea Mora" },
+];
+/** Cuentas que el formulario de login ofrece como «Acceso de demostración». */
+export const CUENTAS_DEMO = CUENTAS_BASE;
+
+const leer = (clave, defecto) => { try { return JSON.parse(localStorage.getItem(clave)) ?? defecto; } catch { return defecto; } };
+const guardar = (clave, v) => { try { localStorage.setItem(clave, JSON.stringify(v)); } catch { /* sin almacenamiento */ } };
+
+const conVariantes = (p) => ({ ...p, variantes: variantes(p.id, p.precio_base) });
+const resumen = (p) => {
+  const v = variantes(p.id, p.precio_base);
+  return { id: p.id, nombre: p.nombre, descripcion: p.descripcion, precio_base: p.precio_base,
+    precio_desde: Math.min(...v.map((x) => x.precio_total)), imagen_url: p.imagen_url,
+    categoria_id: p.categoria_id, disponible: p.disponible !== false };
+};
+
+function base64url(obj) { return btoa(JSON.stringify(obj)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); }
+function crearToken(u, minutos = 60) {
+  const exp = Math.floor(Date.now() / 1000) + minutos * 60;
+  return `${base64url({ alg: "none" })}.${base64url({ sub: String(u.id), rol: u.rol, exp })}.demo`;
+}
+const sesionDe = (u) => ({ access_token: crearToken(u), token_type: "bearer",
+  usuario: { id: u.id, nombre: u.nombre, email: u.email, rol: u.rol } });
+
+const falla = (status, codigo, mensaje, detalles = []) => ({ ok: false, status, json: async () => ({ error: { codigo, mensaje, detalles } }) });
+const ok = (cuerpo, status = 200) => ({ ok: true, status, json: async () => cuerpo });
+const esperar = (ms) => new Promise((r) => setTimeout(r, ms));
+
+function usuarioDelToken(init) {
+  const t = (init.headers?.Authorization ?? "").replace("Bearer ", "");
+  try {
+    const p = JSON.parse(atob(t.split(".")[1].replace(/-/g, "+").replace(/_/g, "/")));
+    if (p.exp * 1000 < Date.now()) return null;
+    return [...CUENTAS_BASE, ...leer(CLAVE_CUENTAS, [])].find((u) => String(u.id) === p.sub) ?? null;
+  } catch { return null; }
+}
+
+/** Pedidos semilla del mockup para la cuenta de cliente. */
+export const PEDIDOS_SEMILLA = [
+  { id: 1050, estado: "PENDIENTE", total: 76800, creado_en: "2026-11-12T14:36:00", items: [{ producto_id: 1, variante_id: 12, nombre: "Pamplona", variante: "Mediana", cantidad: 1, precio_unitario_historico: 38900 }, { producto_id: 4, variante_id: 42, nombre: "Margarita", variante: "Mediana", cantidad: 1, precio_unitario_historico: 32900 }] },
+  { id: 1044, estado: "ENTREGADO", total: 46900, creado_en: "2026-11-10T20:10:00", items: [{ producto_id: 6, variante_id: 62, nombre: "Cuatro quesos", variante: "Mediana", cantidad: 1, precio_unitario_historico: 41900 }] },
+];
+
+let cambioDePrecioPendiente = false;
+if (MODO_DEMO && typeof window !== "undefined") {
+  /** En la consola del navegador: pizzasmartDemo.cambiarPrecio() -> el siguiente pago responde 409. */
+  window.pizzasmartDemo = { cambiarPrecio: () => { cambioDePrecioPendiente = true; return "El próximo pago responderá 409 (precio cambiado)."; } };
+}
+
+export async function demoFetch(ruta, init = {}) {
+  await esperar(250);
+  const metodo = (init.method ?? "GET").toUpperCase();
+  const cuerpo = init.body ? JSON.parse(init.body) : null;
+  const [camino] = ruta.split("?");
+
+  if (metodo === "GET") {
+    if (camino === "/categorias") return ok(CATEGORIAS);
+    if (camino === "/productos") return ok(PRODUCTOS.map(resumen));
+    let m = camino.match(/^\/categorias\/(\d+)\/productos$/);
+    if (m) {
+      if (!CATEGORIAS.some((c) => c.id === Number(m[1]))) return falla(404, "NO_ENCONTRADO", "La categoría no existe.");
+      return ok(PRODUCTOS.filter((p) => p.categoria_id === Number(m[1])).map(resumen));
+    }
+    m = camino.match(/^\/productos\/(\d+)$/);
+    if (m) {
+      const p = PRODUCTOS.find((x) => x.id === Number(m[1]));
+      if (!p) return falla(404, "NO_ENCONTRADO", "El producto no existe.");
+      const c = CATEGORIAS.find((x) => x.id === p.categoria_id);
+      return ok({ ...conVariantes(p), categoria: { id: c.id, nombre: c.nombre } }); // agotado: 200 con disponible:false
+    }
+  }
+
+  if (metodo === "POST" && camino === "/auth/login") {
+    const u = [...CUENTAS_BASE, ...leer(CLAVE_CUENTAS, [])].find((x) => x.email === String(cuerpo.email).trim().toLowerCase() && x.password === cuerpo.password);
+    return u ? ok(sesionDe(u)) : falla(401, "CREDENCIALES_INVALIDAS", "El correo o la contraseña no coinciden. Revisa los datos e inténtalo de nuevo.");
+  }
+  if (metodo === "POST" && camino === "/auth/registro") {
+    const email = String(cuerpo.email).trim().toLowerCase();
+    const cuentas = leer(CLAVE_CUENTAS, []);
+    if ([...CUENTAS_BASE, ...cuentas].some((u) => u.email === email)) return falla(409, "CONFLICTO", "Ya existe una cuenta con este correo. Inicia sesión.");
+    const nueva = { id: 100 + cuentas.length, rol: "CLIENTE", email, password: cuerpo.password, nombre: cuerpo.nombre };
+    guardar(CLAVE_CUENTAS, [...cuentas, nueva]);
+    return ok(sesionDe(nueva), 201);
+  }
+  if (metodo === "POST" && camino === "/pedidos") {
+    const u = usuarioDelToken(init);
+    if (!u) return falla(401, "NO_AUTENTICADO", "Tu sesión venció. Inicia sesión de nuevo.");
+    if (u.rol !== "CLIENTE") return falla(403, "PROHIBIDO", "Solo los clientes pueden hacer pedidos.");
+    if (!cuerpo.items?.length) return falla(422, "DATOS_INVALIDOS", "El pedido no tiene productos.", [{ campo: "items", mensaje: "Agrega al menos una pizza." }]);
+    if (!String(cuerpo.nombre_cliente ?? "").trim()) return falla(422, "DATOS_INVALIDOS", "Faltan datos del pedido.", [{ campo: "nombre_cliente", mensaje: "El nombre es obligatorio." }]);
+    if (cambioDePrecioPendiente) {
+      cambioDePrecioPendiente = false;
+      const p = PRODUCTOS.find((x) => x.id === cuerpo.items[0].producto_id);
+      if (p) p.precio_base += 2000;
+    }
+    const TARIFAS = [5000, 7500, 11000, 15000];
+    const recoger = cuerpo.tipo_entrega === "RECOGER";
+    const envioReal = recoger ? 0 : [[3, 5000], [6, 7500], [10, 11000], [15, 15000]].find(([max]) => cuerpo.distancia_km <= max)?.[1] ?? 15000;
+    if (!recoger && !TARIFAS.includes(cuerpo.costo_envio)) return falla(422, "DATOS_INVALIDOS", "El costo de envío no corresponde a una tarifa.", [{ campo: "costo_envio", mensaje: "Debe ser una tarifa vigente." }]);
+    const detalle = [];
+    const lineas = [];
+    for (const it of cuerpo.items) {
+      const p = PRODUCTOS.find((x) => x.id === it.producto_id);
+      const v = p && variantes(p.id, p.precio_base).find((x) => x.id === it.variante_id);
+      if (!p || p.disponible === false || !v) return falla(404, "PRODUCTO_NO_DISPONIBLE", "Una de las pizzas ya no está disponible.");
+      if (it.cantidad < 1 || it.cantidad > 10) return falla(422, "DATOS_INVALIDOS", "Cantidad fuera de rango.", [{ campo: "cantidad", mensaje: "Entre 1 y 10 unidades por variante." }]);
+      if (v.precio_total !== it.precio_unitario) detalle.push({ campo: "precio_unitario", variante_id: v.id, mensaje: `El precio de ${p.nombre} ${v.nombre} cambió.`, precio_anterior: it.precio_unitario, precio_actual: v.precio_total });
+      lineas.push({ producto_id: p.id, variante_id: v.id, nombre: p.nombre, variante: v.nombre, cantidad: it.cantidad, precio_unitario_historico: v.precio_total });
+    }
+    if (detalle.length) return falla(409, "PRECIO_CAMBIADO", "Algunos precios cambiaron. Revisa tu pedido antes de pagar.", detalle);
+    const pedidos = leer(CLAVE_PEDIDOS, []);
+    const id = Math.max(1050, ...pedidos.map((x) => x.id)) + 1;
+    const subtotal = lineas.reduce((s, l) => s + l.precio_unitario_historico * l.cantidad, 0);
+    const descuento = ["PIZZA10", "PRIMERPEDIDO"].includes(String(cuerpo.cupon ?? "").toUpperCase()) ? Math.round(subtotal * 0.1) : 0;
+    const total = subtotal - descuento + envioReal;
+    const pedido = { id, codigo: `PS-${id}`, estado: "PENDIENTE", subtotal, descuento, total, costo_envio: envioReal, creado_en: new Date().toISOString(), nombre_cliente: cuerpo.nombre_cliente, items: lineas };
+    guardar(CLAVE_PEDIDOS, [...pedidos, pedido]);
+    return ok(pedido, 201);
+  }
+  return falla(404, "NO_ENCONTRADO", "Ruta inexistente.");
+}
