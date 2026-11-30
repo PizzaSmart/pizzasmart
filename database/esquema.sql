@@ -1,21 +1,30 @@
 -- =====================================================================
--- PizzaSmart · T1-09 · Esquema PostgreSQL (8 tablas, PK/FK e índices)
--- Reconstruido a partir del diagrama ER (pgAdmin) del equipo de BD (D05).
+-- PizzaSmart · Esquema PostgreSQL · versión Sprint 2 (T2-09, T2-22)
+-- 10 tablas con PK/FK, restricciones CHECK e índices.
+-- Los usuarios NO se crean aquí: los crea el backend con `python -m scripts.crear_usuarios --demo`.
 --
--- Es idempotente: se puede ejecutar varias veces (IF NOT EXISTS).
+-- Es para una base NUEVA y es idempotente (IF NOT EXISTS).
+-- Si ya tienes la base del Sprint 1, ejecuta antes database/migracion_sprint2.sql
 --
 --   psql "$DATABASE_URL" -f database/esquema.sql
 --   psql "$DATABASE_URL" -f database/datos_demo.sql
 --
--- Decisiones (a confirmar con D05 / PO1):
---   * precio_adicional puede ser negativo: el precio base es el de la
---     Mediana y la Pequeña resta (regla del flujo de catálogo).
---   * cantidad entre 1 y 10: máximo 10 unidades por pizza y tamaño.
---   * estado de pedido: PENDIENTE, EN_PREPARACION, ENTREGADO (mockup).
---   * usuario_id es opcional: permite pedidos de invitado.
---   * No se borran categorías con productos ni productos/variantes con
---     pedidos (RESTRICT); lo normal es desactivar (activo = FALSE).
---   * rol sin CHECK: definir los valores definitivos en el Sprint 2 (HU-05).
+-- IMPORTANTE: los archivos .sql están guardados en UTF-8 (sin BOM).
+-- En Windows, antes de ejecutar psql:   chcp 65001   y   set PGCLIENTENCODING=UTF8
+-- o ejecuta con:  psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f database/esquema.sql
+--
+-- Decisiones (alineadas con el mockup V6):
+--   * rol: CLIENTE, EMPLEADO, ADMIN (igual que el contrato del frontend ya probado).
+--   * Tamaños del mockup: Personal (25 cm), Mediana (33 cm, precio base) y Familiar (40 cm).
+--   * precio_adicional puede ser negativo (Personal resta respecto de la Mediana).
+--   * productos.disponible: activo = en el catálogo; disponible = se puede pedir hoy.
+--   * cantidad entre 1 y 10 por pizza y tamaño (límite del carrito).
+--   * Estados de pedido: PENDIENTE -> EN_PREPARACION -> ENTREGADO.
+--   * El pedido guarda precios, nombres, envío, cupón (código y %) y descuento HISTÓRICOS: si el
+--     catálogo cambia después, el comprobante no se altera.
+--   * pedidos.total = subtotal - descuento + costo_envio (lo exige un CHECK).
+--   * No se borran categorías con productos ni productos/variantes con pedidos
+--     (RESTRICT); lo normal es desactivar (activo = FALSE).
 -- =====================================================================
 
 BEGIN;
@@ -24,8 +33,9 @@ CREATE TABLE IF NOT EXISTS usuarios (
     id            SERIAL PRIMARY KEY,
     nombre        VARCHAR(100) NOT NULL,
     email         VARCHAR(150) NOT NULL UNIQUE,
-    password_hash VARCHAR(255) NOT NULL,
-    rol           VARCHAR(30)  NOT NULL,
+    password_hash VARCHAR(255) NOT NULL,          -- scrypt$N$r$p$sal$hash (nunca la clave en claro)
+    rol           VARCHAR(30)  NOT NULL
+                  CHECK (rol IN ('CLIENTE', 'EMPLEADO', 'ADMIN')),
     activo        BOOLEAN      NOT NULL DEFAULT TRUE,
     creado_en     TIMESTAMP    NOT NULL DEFAULT now()
 );
@@ -34,6 +44,7 @@ CREATE TABLE IF NOT EXISTS categorias (
     id          SERIAL PRIMARY KEY,
     nombre      VARCHAR(100) NOT NULL UNIQUE,
     descripcion TEXT,
+    orden       SMALLINT NOT NULL DEFAULT 0,       -- orden de aparición en el menú
     activo      BOOLEAN NOT NULL DEFAULT TRUE
 );
 
@@ -49,9 +60,10 @@ CREATE TABLE IF NOT EXISTS productos (
     categoria_id INTEGER NOT NULL REFERENCES categorias (id) ON DELETE RESTRICT,
     nombre       VARCHAR(100) NOT NULL,
     descripcion  TEXT,
-    precio_base  NUMERIC(10, 2) NOT NULL CHECK (precio_base >= 0),
+    precio_base  NUMERIC(10, 2) NOT NULL CHECK (precio_base >= 0),   -- precio de la Mediana
     imagen_url   TEXT,
-    activo       BOOLEAN NOT NULL DEFAULT TRUE
+    activo       BOOLEAN NOT NULL DEFAULT TRUE,
+    disponible   BOOLEAN NOT NULL DEFAULT TRUE
 );
 
 CREATE TABLE IF NOT EXISTS productos_ingredientes (
@@ -64,20 +76,56 @@ CREATE TABLE IF NOT EXISTS variantes_producto (
     id               SERIAL PRIMARY KEY,
     producto_id      INTEGER NOT NULL REFERENCES productos (id) ON DELETE CASCADE,
     nombre_variante  VARCHAR(50) NOT NULL,
+    diametro_cm      SMALLINT CHECK (diametro_cm IS NULL OR diametro_cm > 0),
     precio_adicional NUMERIC(10, 2) NOT NULL DEFAULT 0,
+    activo           BOOLEAN NOT NULL DEFAULT TRUE,
     UNIQUE (producto_id, nombre_variante)
 );
 
+-- Tarifas de domicilio por distancia (mockup: 4 zonas)
+CREATE TABLE IF NOT EXISTS zonas_envio (
+    id      SERIAL PRIMARY KEY,
+    nombre  VARCHAR(60) NOT NULL UNIQUE,
+    km_min  NUMERIC(5, 1) NOT NULL CHECK (km_min >= 0),
+    km_max  NUMERIC(5, 1) NOT NULL,
+    precio  NUMERIC(10, 2) NOT NULL CHECK (precio >= 0),
+    activo  BOOLEAN NOT NULL DEFAULT TRUE,
+    CHECK (km_max > km_min)
+);
+
+CREATE TABLE IF NOT EXISTS cupones (
+    id         SERIAL PRIMARY KEY,
+    codigo     VARCHAR(30) NOT NULL UNIQUE,         -- se guarda en MAYÚSCULAS
+    porcentaje SMALLINT NOT NULL CHECK (porcentaje BETWEEN 1 AND 100),
+    activo     BOOLEAN NOT NULL DEFAULT TRUE
+);
+
 CREATE TABLE IF NOT EXISTS pedidos (
-    id               SERIAL PRIMARY KEY,
+    id               SERIAL PRIMARY KEY,            -- se muestra como PS-<id>
     usuario_id       INTEGER REFERENCES usuarios (id) ON DELETE SET NULL,
     nombre_cliente   VARCHAR(100) NOT NULL,
+    email_cliente    VARCHAR(150),
     telefono_cliente VARCHAR(30),
+    tipo_entrega     VARCHAR(10) NOT NULL DEFAULT 'DOMICILIO'
+                     CHECK (tipo_entrega IN ('DOMICILIO', 'RECOGER')),
     direccion_envio  TEXT,
+    zona_envio_id    INTEGER REFERENCES zonas_envio (id) ON DELETE SET NULL,
+    metodo_pago      VARCHAR(15) NOT NULL DEFAULT 'TARJETA'
+                     CHECK (metodo_pago IN ('TARJETA', 'PSE', 'NEQUI', 'DAVIPLATA', 'EFECTIVO')),
     estado           VARCHAR(30) NOT NULL DEFAULT 'PENDIENTE'
                      CHECK (estado IN ('PENDIENTE', 'EN_PREPARACION', 'ENTREGADO')),
+    subtotal         NUMERIC(10, 2) NOT NULL CHECK (subtotal >= 0),
+    cupon_codigo     VARCHAR(30),
+    cupon_porcentaje SMALLINT CHECK (cupon_porcentaje IS NULL OR cupon_porcentaje BETWEEN 1 AND 100),  -- histórico
+    descuento        NUMERIC(10, 2) NOT NULL DEFAULT 0 CHECK (descuento >= 0),
+    costo_envio      NUMERIC(10, 2) NOT NULL DEFAULT 0 CHECK (costo_envio >= 0),
     total            NUMERIC(10, 2) NOT NULL CHECK (total >= 0),
-    creado_en        TIMESTAMP NOT NULL DEFAULT now()
+    creado_en        TIMESTAMP NOT NULL DEFAULT now(),
+    actualizado_en   TIMESTAMP NOT NULL DEFAULT now(),
+    CONSTRAINT ck_pedidos_total CHECK (total = subtotal - descuento + costo_envio),
+    CONSTRAINT ck_pedidos_descuento CHECK (descuento <= subtotal),
+    CONSTRAINT ck_pedidos_cupon CHECK ((cupon_codigo IS NULL) = (cupon_porcentaje IS NULL)),
+    CONSTRAINT ck_pedidos_direccion CHECK (tipo_entrega = 'RECOGER' OR direccion_envio IS NOT NULL)
 );
 
 CREATE TABLE IF NOT EXISTS detalle_pedido (
@@ -85,16 +133,22 @@ CREATE TABLE IF NOT EXISTS detalle_pedido (
     pedido_id                 INTEGER NOT NULL REFERENCES pedidos (id) ON DELETE CASCADE,
     producto_id               INTEGER NOT NULL REFERENCES productos (id) ON DELETE RESTRICT,
     variante_id               INTEGER NOT NULL REFERENCES variantes_producto (id) ON DELETE RESTRICT,
+    nombre_producto_historico VARCHAR(100) NOT NULL,   -- copia histórica
+    nombre_variante_historico VARCHAR(50)  NOT NULL,   -- copia histórica
     cantidad                  INTEGER NOT NULL CHECK (cantidad BETWEEN 1 AND 10),
-    precio_unitario_historico NUMERIC(10, 2) NOT NULL CHECK (precio_unitario_historico >= 0)
+    precio_unitario_historico NUMERIC(10, 2) NOT NULL CHECK (precio_unitario_historico >= 0),
+    UNIQUE (pedido_id, variante_id)                    -- una línea por pizza y tamaño
 );
 
--- Índices iniciales (las PK y los UNIQUE ya crean los suyos)
+-- Índices (las PK y los UNIQUE ya crean los suyos)
+CREATE INDEX IF NOT EXISTS idx_categorias_orden ON categorias (orden, nombre);
 CREATE INDEX IF NOT EXISTS idx_productos_categoria_activo ON productos (categoria_id, activo);
 CREATE INDEX IF NOT EXISTS idx_prod_ingredientes_ingrediente ON productos_ingredientes (ingrediente_id);
-CREATE INDEX IF NOT EXISTS idx_pedidos_usuario ON pedidos (usuario_id);
+CREATE INDEX IF NOT EXISTS idx_variantes_producto ON variantes_producto (producto_id);
+CREATE INDEX IF NOT EXISTS idx_pedidos_usuario ON pedidos (usuario_id, creado_en DESC);
 CREATE INDEX IF NOT EXISTS idx_pedidos_estado_fecha ON pedidos (estado, creado_en);
 CREATE INDEX IF NOT EXISTS idx_detalle_pedido ON detalle_pedido (pedido_id);
 CREATE INDEX IF NOT EXISTS idx_detalle_producto ON detalle_pedido (producto_id);
+CREATE INDEX IF NOT EXISTS idx_detalle_variante ON detalle_pedido (variante_id);
 
 COMMIT;
