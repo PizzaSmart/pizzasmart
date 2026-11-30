@@ -12,6 +12,12 @@ class Settings(BaseSettings):
     cors_origenes: str = "http://localhost:5173"
     database_url: str = ""
 
+    # --- Autenticación (Sprint 2, T2-13) ---
+    # Clave con la que se firman los JWT. Obligatoria, mínimo 32 caracteres. NUNCA se sube al repo.
+    jwt_secret: str = ""
+    jwt_algoritmo: str = "HS256"
+    jwt_minutos: int = 60
+
     @property
     def lista_cors(self) -> list[str]:
         return [o.strip() for o in self.cors_origenes.split(",") if o.strip()]

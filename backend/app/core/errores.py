@@ -19,6 +19,7 @@ class ErrorApp(Exception):
 
     status = 400
     codigo = "SOLICITUD_INVALIDA"
+    headers: dict[str, str] | None = None
 
     def __init__(self, mensaje: str, detalles: list | None = None):
         super().__init__(mensaje)
@@ -41,10 +42,56 @@ class ServicioNoDisponible(ErrorApp):
     codigo = "SERVICIO_NO_DISPONIBLE"
 
 
-def respuesta_error(status: int, codigo: str, mensaje: str, detalles: list | None = None) -> JSONResponse:
+# --- Sprint 2 (HU-04 pedidos, HU-05 autenticación y roles) -------------------------
+
+
+class NoAutenticado(ErrorApp):
+    """401: falta el token, es inválido/venció o las credenciales no coinciden."""
+
+    status = 401
+    codigo = "NO_AUTENTICADO"
+    headers = {"WWW-Authenticate": "Bearer"}
+
+
+class SinPermiso(ErrorApp):
+    """403: la persona está autenticada pero su rol no puede hacer esto."""
+
+    status = 403
+    codigo = "SIN_PERMISO"
+
+
+class DatosInvalidos(ErrorApp):
+    """422 de negocio (el cuerpo es válido por tipos, pero rompe una regla)."""
+
+    status = 422
+    codigo = "DATOS_INVALIDOS"
+
+
+class CambioDePrecio(ErrorApp):
+    """409: el precio de algún producto cambió desde que se agregó al carrito."""
+
+    status = 409
+    codigo = "PRECIO_CAMBIADO"
+
+
+class ProductoNoDisponible(ErrorApp):
+    """404: un producto del carrito no existe, está inactivo o agotado (contrato con el frontend)."""
+
+    status = 404
+    codigo = "PRODUCTO_NO_DISPONIBLE"
+
+
+def respuesta_error(
+    status: int,
+    codigo: str,
+    mensaje: str,
+    detalles: list | None = None,
+    headers: dict[str, str] | None = None,
+) -> JSONResponse:
     return JSONResponse(
         status_code=status,
         content={"error": {"codigo": codigo, "mensaje": mensaje, "detalles": detalles or []}},
+        headers=headers,
     )
 
 
@@ -67,7 +114,7 @@ MENSAJES_EN_ESPANOL = {
 def registrar_manejadores(app: FastAPI) -> None:
     @app.exception_handler(ErrorApp)
     async def _error_app(_: Request, exc: ErrorApp):
-        return respuesta_error(exc.status, exc.codigo, exc.mensaje, exc.detalles)
+        return respuesta_error(exc.status, exc.codigo, exc.mensaje, exc.detalles, exc.headers)
 
     @app.exception_handler(RequestValidationError)
     async def _validacion(_: Request, exc: RequestValidationError):
