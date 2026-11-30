@@ -11,7 +11,7 @@ class RepositorioCatalogo:
     def listar_categorias(self) -> list[dict]:
         """Categorías activas, en orden alfabético."""
         return self.conn.execute(
-            "SELECT id, nombre, descripcion FROM categorias WHERE activo ORDER BY nombre, id"
+            "SELECT id, nombre, descripcion FROM categorias WHERE activo ORDER BY orden, nombre, id"
         ).fetchall()
 
     def categoria_activa(self, categoria_id: int) -> bool:
@@ -24,7 +24,13 @@ class RepositorioCatalogo:
         """Productos activos de categorías activas; opcionalmente de una sola categoría."""
         sql = """
             SELECT p.id, p.nombre, p.descripcion, p.precio_base, p.imagen_url,
-                   p.categoria_id
+                   p.categoria_id, c.nombre AS categoria_nombre, p.disponible,
+                   COALESCE(
+                       (SELECT p.precio_base + MIN(v.precio_adicional)
+                          FROM variantes_producto v
+                         WHERE v.producto_id = p.id AND v.activo),
+                       p.precio_base
+                   ) AS precio_desde
             FROM productos p
             JOIN categorias c ON c.id = p.categoria_id
             WHERE p.activo AND c.activo
@@ -43,7 +49,7 @@ class RepositorioCatalogo:
         """
         producto = self.conn.execute(
             """
-            SELECT p.id, p.nombre, p.descripcion, p.precio_base, p.imagen_url,
+            SELECT p.id, p.nombre, p.descripcion, p.precio_base, p.imagen_url, p.disponible,
                    c.id AS categoria_id, c.nombre AS categoria_nombre
             FROM productos p
             JOIN categorias c ON c.id = p.categoria_id
@@ -56,9 +62,9 @@ class RepositorioCatalogo:
 
         producto["variantes"] = self.conn.execute(
             """
-            SELECT id, nombre_variante, precio_adicional
+            SELECT id, nombre_variante, diametro_cm, precio_adicional
             FROM variantes_producto
-            WHERE producto_id = %s
+            WHERE producto_id = %s AND activo
             ORDER BY precio_adicional, id
             """,
             (producto_id,),

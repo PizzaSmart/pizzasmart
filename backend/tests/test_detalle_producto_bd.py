@@ -18,11 +18,14 @@ URL = os.getenv("TEST_DATABASE_URL")
 pytestmark = pytest.mark.skipif(not URL, reason="TEST_DATABASE_URL no definida")
 
 TABLAS = """
-CREATE TABLE categorias (id serial PRIMARY KEY, nombre varchar(100) UNIQUE, descripcion text, activo boolean);
+CREATE TABLE categorias (id serial PRIMARY KEY, nombre varchar(100) UNIQUE, descripcion text,
+    orden smallint DEFAULT 0, activo boolean);
 CREATE TABLE productos (id serial PRIMARY KEY, categoria_id integer REFERENCES categorias(id),
-    nombre varchar(100), descripcion text, precio_base numeric(10,2), imagen_url text, activo boolean);
+    nombre varchar(100), descripcion text, precio_base numeric(10,2), imagen_url text, activo boolean,
+    disponible boolean DEFAULT true);
 CREATE TABLE variantes_producto (id serial PRIMARY KEY, producto_id integer REFERENCES productos(id),
-    nombre_variante varchar(50), precio_adicional numeric(10,2));
+    nombre_variante varchar(50), diametro_cm smallint, precio_adicional numeric(10,2),
+    activo boolean DEFAULT true);
 CREATE TABLE ingredientes (id serial PRIMARY KEY, nombre varchar(100) UNIQUE, es_vegetariano boolean,
     calorias_aprox integer);
 CREATE TABLE productos_ingredientes (producto_id integer REFERENCES productos(id),
