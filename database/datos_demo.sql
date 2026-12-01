@@ -1,3 +1,5 @@
+SET client_encoding = 'UTF8';
+
 -- =====================================================================
 -- PizzaSmart · Datos de demostración · Sprint 2 (idénticos al mockup V6)
 -- Archivo guardado en UTF-8 (sin BOM).

@@ -1,3 +1,5 @@
+SET client_encoding = 'UTF8';
+
 -- =====================================================================
 -- T2-22 · Auditoría de tablas (solo LEE, no modifica nada)
 --   psql -U postgres -h localhost -d pizzasmart -f database/auditoria_tablas.sql

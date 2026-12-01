@@ -1,3 +1,5 @@
+SET client_encoding = 'UTF8';
+
 -- =====================================================================
 -- T2-10 · Cálculos, integridad de relaciones y rollback (evidencia)
 --   psql -U postgres -h localhost -d pizzasmart -f database/pruebas/integridad_pedidos.sql
