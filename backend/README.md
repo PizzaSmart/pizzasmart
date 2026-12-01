@@ -15,6 +15,8 @@ source .venv/bin/activate
 
 pip install -r requirements.txt
 cp .env.example .env        # en Windows: copy .env.example .env
+# Edita .env: pon DATABASE_URL y un JWT_SECRET de 32+ caracteres
+python -m scripts.inicializar_bd          # esquema + cuentas demo (cliente/empleado/admin) + datos del mockup V6
 uvicorn app.main:app --reload
 ```
 
@@ -29,6 +31,12 @@ uvicorn app.main:app --reload
 | GET | `/api/v1/categorias` | Categorías activas (T1-10) |
 | GET | `/api/v1/categorias/{id}/productos` | Productos activos de una categoría; `[]` si no tiene; 404 si la categoría no existe o está inactiva (T1-10) |
 | GET | `/api/v1/productos` | Todos los productos activos de categorías activas (T1-10) |
+| POST | `/api/v1/auth/login` | Correo y contraseña → token JWT (T2-12/13) |
+| POST | `/api/v1/auth/registro` | Crea cuenta de CLIENTE y abre sesión |
+| GET | `/api/v1/auth/me` | Sesión actual (requiere token) |
+| POST | `/api/v1/pedidos/cotizacion` | Calcula subtotal, descuento, envío y total en el servidor |
+| POST | `/api/v1/pedidos` | Confirma el pedido (solo CLIENTE); guardado atómico (T2-11) |
+| GET | `/api/v1/pedidos/mis` · `/pedidos/{id}` | Pedidos y comprobante |
 | GET | `/api/v1/productos/{id}` | Detalle de un producto activo con categoría, variantes (`precio_total` = base + adicional) e ingredientes. 404 si no existe, está inactivo o su categoría está inactiva |
 
 ## Pruebas
@@ -84,3 +92,12 @@ Todos los errores responden igual, para que el frontend los muestre sin casos es
 | 500 | `ERROR_INTERNO` | Error inesperado (el detalle solo va al log, nunca al cliente) |
 
 Las validaciones se declaran con tipos de Pydantic y `Query`/`Path`, por ejemplo `limite: int = Query(gt=0)`.
+
+## Sprint 2: seguridad y pedidos
+
+* Contraseñas con **scrypt** (sal por contraseña); nunca se guardan en claro. JWT HS256 firmado con `JWT_SECRET`.
+* Protege rutas con `Depends(requiere_roles("EMPLEADO", "ADMIN"))` (401 sin sesión, 403 sin permiso). El rol se lee de la BD en cada petición.
+* El precio **siempre** se calcula en el servidor; `precio_unitario_esperado` solo sirve para avisar cambios (409 `PRECIO_CAMBIADO`).
+* Primer administrador: `ADMIN_PASSWORD=... python -m scripts.crear_usuarios --admin-email ...`.
+* Contrato completo para el frontend: `docs/contratos/api_sprint2.md`. Despliegue: `docs/despliegue.md`.
+* Base ya creada en el Sprint 1: `python -m scripts.inicializar_bd --migrar` y luego `python -m scripts.inicializar_bd`.

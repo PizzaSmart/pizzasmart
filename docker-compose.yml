@@ -1,0 +1,18 @@
+# PostgreSQL local para desarrollar y probar el backend sin esperar a la base desplegada.
+#   docker compose up -d db
+# Carga automáticamente database/esquema.sql la PRIMERA vez. Luego, desde backend/:
+#   python -m scripts.inicializar_bd     # crea las cuentas demo y carga database/datos_demo.sql
+# (datos_demo.sql exige que las cuentas demo existan antes). Para empezar de cero: docker compose down -v
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: pizzasmart
+      POSTGRES_PASSWORD: pizzasmart
+      POSTGRES_DB: pizzasmart
+    ports: ["5432:5432"]
+    volumes:
+      - ./database/esquema.sql:/docker-entrypoint-initdb.d/01-esquema.sql:ro
+      - pgdata:/var/lib/postgresql/data
+volumes:
+  pgdata:
