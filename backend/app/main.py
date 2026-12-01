@@ -9,6 +9,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.core.config import get_settings
 from app.core.errores import registrar_manejadores
 from app.modules import salud
+from app.modules.auth import router as auth
 from app.modules.catalogo import router as catalogo
 
 PREFIJO_API = "/api/v1"
@@ -16,7 +17,7 @@ PREFIJO_API = "/api/v1"
 
 def crear_app() -> FastAPI:
     settings = get_settings()
-    app = FastAPI(title=settings.app_nombre, version="0.1.0")
+    app = FastAPI(title=settings.app_nombre, version="0.2.0")
 
     app.add_middleware(
         CORSMiddleware,
@@ -29,6 +30,7 @@ def crear_app() -> FastAPI:
     api = APIRouter(prefix=PREFIJO_API)
     api.include_router(salud.router)
     api.include_router(catalogo.router)
+    api.include_router(auth.router)
     app.include_router(api)
     return app
 
