@@ -11,6 +11,7 @@ from app.core.errores import registrar_manejadores
 from app.modules import salud
 from app.modules.auth import router as auth
 from app.modules.catalogo import router as catalogo
+from app.modules.pedidos import router as pedidos
 
 PREFIJO_API = "/api/v1"
 
@@ -31,6 +32,7 @@ def crear_app() -> FastAPI:
     api.include_router(salud.router)
     api.include_router(catalogo.router)
     api.include_router(auth.router)
+    api.include_router(pedidos.router)
     app.include_router(api)
     return app
 
