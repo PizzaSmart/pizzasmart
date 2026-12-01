@@ -1,3 +1,5 @@
+SET client_encoding = 'UTF8';
+
 -- =====================================================================
 -- PizzaSmart · Esquema PostgreSQL · versión Sprint 2 (T2-09, T2-22)
 -- 10 tablas con PK/FK, restricciones CHECK e índices.

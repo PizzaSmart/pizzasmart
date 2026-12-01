@@ -1,3 +1,5 @@
+SET client_encoding = 'UTF8';
+
 -- =====================================================================
 -- PizzaSmart · Migración Sprint 1 -> Sprint 2 (T2-09, T2-22)
 -- Solo para una base que YA tiene las 8 tablas del Sprint 1.
