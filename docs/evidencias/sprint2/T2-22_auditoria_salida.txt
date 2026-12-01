@@ -1,7 +1,7 @@
  servidor | cliente | resultado 
 ----------+---------+-----------
  UTF8     | UTF8    | OK
-(1 fila)
+(1 row)
 
          tabla          | resultado 
 ------------------------+-----------
@@ -15,7 +15,7 @@
  usuarios               | OK
  variantes_producto     | OK
  zonas_envio            | OK
-(10 filas)
+(10 rows)
 
          tabla          | filas 
 ------------------------+-------
@@ -29,7 +29,7 @@
  cupones                |     2
  pedidos                |     6
  detalle_pedido         |    11
-(10 filas)
+(10 rows)
 
          tabla          |                    restriccion                     |  tipo  
 ------------------------+----------------------------------------------------+--------
@@ -81,7 +81,7 @@
  detalle_pedido         | detalle_pedido_variante_id_fkey                    | FK
  detalle_pedido         | detalle_pedido_pkey                                | PK
  detalle_pedido         | detalle_pedido_pedido_id_variante_id_key           | UNIQUE
-(48 filas)
+(48 rows)
 
          tabla          |                       indice                       
 ------------------------+----------------------------------------------------
@@ -111,7 +111,7 @@
  variantes_producto     | variantes_producto_producto_id_nombre_variante_key
  zonas_envio            | zonas_envio_nombre_key
  zonas_envio            | zonas_envio_pkey
-(26 filas)
+(26 rows)
 
                  regla                 | filas_malas | resultado 
 ---------------------------------------+-------------+-----------
@@ -121,14 +121,14 @@
  línea huérfana (sin pedido)           |           0 | OK
  domicilio sin dirección               |           0 | OK
  cupón sin porcentaje (o al revés)     |           0 | OK
-(6 filas)
+(6 rows)
 
          email          |   rol    | inicio_hash | activo | resultado 
 ------------------------+----------+-------------+--------+-----------
- cliente@pizzasmart.co  | CLIENTE  | xxxxxxx     | t      | OK
- empleado@pizzasmart.co | EMPLEADO | xxxxxxx     | t      | OK
- admin@pizzasmart.co    | ADMIN    | xxxxxxx     | t      | OK
-(3 filas)
+ cliente@pizzasmart.co  | CLIENTE  | scrypt$     | t      | OK
+ empleado@pizzasmart.co | EMPLEADO | scrypt$     | t      | OK
+ admin@pizzasmart.co    | ADMIN    | scrypt$     | t      | OK
+(3 rows)
 
  orden |  categoria   | pizzas_activas 
 -------+--------------+----------------
@@ -137,7 +137,7 @@
      3 | Vegetarianas |              1
      4 | Picantes     |              1
      5 | Postres      |              0
-(5 filas)
+(5 rows)
 
  id |    nombre     | activo | disponible |  desde   
 ----+---------------+--------+------------+----------
@@ -148,10 +148,10 @@
   5 | Diablo        | t      | t          | 30900.00
   6 | Cuatro quesos | t      | t          | 31900.00
   7 | Hawaiana      | f      | t          | 25900.00
-(7 filas)
+(7 rows)
 
  textos_corruptos | resultado 
 ------------------+-----------
                 0 | OK
-(1 fila)
+(1 row)
 
