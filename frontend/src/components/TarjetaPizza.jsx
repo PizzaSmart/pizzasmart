@@ -1,32 +1,30 @@
-import { Link } from "react-router-dom";
-import { precio, urlImagen } from "../lib/formato.js";
+import { useNavigate } from "react-router-dom";
+import { precio } from "../lib/formato.js";
 
-export function ImagenPizza({ producto, className = "" }) {
-  const src = urlImagen(producto.imagen_url);
-  if (!src) {
-    return (
-      <div aria-hidden="true" className={`grid place-items-center bg-raised font-titulo text-5xl font-extrabold text-brand ${className}`}>
-        {producto.nombre.charAt(0)}
-      </div>
-    );
-  }
-  return <img src={src} alt={`Pizza ${producto.nombre}`} loading="lazy" className={`object-cover ${className}`} />;
+export function ImagenPizza({ producto, ...props }) {
+  return <img src={producto.imagen_url || "/img/pizza-0.jpg"} alt={`Pizza ${producto.nombre}`} loading="lazy" {...props} />;
 }
 
-export default function TarjetaPizza({ producto }) {
+/** Tarjeta de la carta (T2-17/T2-18). `precio_desde` lo calcula el backend; si falta, se usa el precio base. */
+export default function TarjetaPizza({ producto, categoria }) {
+  const ir = useNavigate();
+  const disponible = producto.disponible !== false;
   return (
-    <li className="group overflow-hidden rounded-2xl border bg-card transition hover:border-strong">
-      <Link to={`/pizza/${producto.id}`} className="block" aria-label={`Ver detalle de ${producto.nombre}`}>
-        <ImagenPizza producto={producto} className="h-52 w-full" />
-        <div className="p-5">
-          <div className="flex items-baseline justify-between gap-3">
-            <h3 className="text-xl">{producto.nombre}</h3>
-            <span className="whitespace-nowrap font-semibold text-brand">{precio(producto.precio_base)}</span>
-          </div>
-          <p className="mt-2 min-h-[2.5rem] text-sm text-ink-muted">{producto.descripcion}</p>
-          <p className="mt-4 border-t pt-4 text-xs font-semibold text-ink-secondary group-hover:text-ink">Ver ingredientes y tamaños →</p>
+    <article className={disponible ? "pizza-card" : "pizza-card unavailable"}>
+      <div className="pizza-image">
+        <ImagenPizza producto={producto} />
+        <span className="card-label">{disponible ? categoria : "No disponible"}</span>
+      </div>
+      <div className="pizza-content">
+        <div className="pizza-title">
+          <h3>{producto.nombre}</h3>
+          <strong>Desde {precio(producto.precio_desde ?? producto.precio_base)}</strong>
         </div>
-      </Link>
-    </li>
+        <p>{producto.descripcion}</p>
+        <button onClick={() => ir(`/pizza/${producto.id}`)} aria-label={`Ver detalle de ${producto.nombre}`}>
+          Ver detalle<span>+</span>
+        </button>
+      </div>
+    </article>
   );
 }

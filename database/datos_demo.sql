@@ -1,140 +1,185 @@
+SET client_encoding = 'UTF8';
+
 -- =====================================================================
--- PizzaSmart · T1-13 · Datos de demostración (HU-01 y HU-02)
--- Responsable: D07 (Backend + recomendador + QA)
+-- PizzaSmart · Datos de demostración · Sprint 2 (idénticos al mockup V6)
+-- Archivo guardado en UTF-8 (sin BOM).
 --
--- Requisitos: haber ejecutado antes el esquema de T1-09 (las 8 tablas).
--- Es idempotente: se puede ejecutar varias veces (ON CONFLICT DO NOTHING).
+-- ¡OJO! Es solo para DEMO/BETA: BORRA el contenido de las 9 tablas del catálogo y pedidos
+-- (NO toca usuarios) y lo vuelve a cargar. No lo ejecutes sobre datos reales.
+-- Orden de carga:  1) esquema.sql   2) python -m scripts.crear_usuarios --demo   3) este archivo
 --
---   psql "$DATABASE_URL" -f database/datos_demo.sql
+--   psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f database/datos_demo.sql
 --
--- Contenido pensado para probar los casos del sprint:
---   * 4 categorías activas; «Sin gluten» queda vacía a propósito (estado «sin productos»).
---   * 6 pizzas activas + 1 inactiva (Hawaiana): no debe aparecer ni poder comprarse.
---   * Tamaños: Pequeña (x0,8), Mediana (precio base) y Grande (x1,25), redondeados a $100.
---   * 2 pedidos ENTREGADOS para la popularidad del recomendador (HU-09, Sprint 3).
+-- Contenido (igual que el mockup PizzaSmart_V6.html):
+--   * 5 categorías en este orden: Clásicas, Especiales, Vegetarianas, Picantes y Postres
+--     («Postres» queda vacía a propósito: estado «sin productos»).
+--   * 6 pizzas activas + 1 inactiva (Hawaiana). Navarra está ACTIVA pero NO DISPONIBLE
+--     (se ve en el menú con la etiqueta «No disponible» y no se puede pedir).
+--   * Tamaños: Personal 25 cm (precio base - 10.000), Mediana 33 cm (precio base) y
+--     Familiar 40 cm (precio base + 16.000). El precio «Desde» es el del tamaño más barato.
+--   * Las 3 cuentas demo (cliente@, empleado@ y admin@pizzasmart.co) NO se crean aquí:
+--     las crea el backend con  python -m scripts.crear_usuarios --demo  (se ejecuta ANTES).
+--     Los pedidos de Camila Rojas se ligan a su usuario buscándolo por correo.
+--   * 4 zonas de envío, 2 cupones y los 6 pedidos del mockup (PS-1044 ... PS-1050).
+--     Cada pedido cuesta  subtotal + 5.000 de envío (Zona cercana).
 -- Las imágenes viven en frontend/public/img (rutas /img/pizza-N.jpg).
 -- =====================================================================
 
 BEGIN;
 
--- Categorías
-INSERT INTO categorias (id, nombre, descripcion, activo) VALUES
-  (1, 'Clásicas', 'Las recetas de siempre.', TRUE),
-  (2, 'Vegetarianas', 'Sin carne, con mucho sabor.', TRUE),
-  (3, 'Picantes', 'Para quienes piden más fuego.', TRUE),
-  (4, 'Sin gluten', 'Masa sin gluten (próximamente).', TRUE)
-ON CONFLICT (id) DO NOTHING;
+-- Exige que el backend ya haya creado las cuentas demo (no las crea ni las borra este archivo).
+DO $$
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM usuarios WHERE email = 'cliente@pizzasmart.co') THEN
+        RAISE EXCEPTION 'Falta cliente@pizzasmart.co. Ejecuta primero: python -m scripts.crear_usuarios --demo';
+    END IF;
+END $$;
+
+TRUNCATE detalle_pedido, pedidos, cupones, zonas_envio, productos_ingredientes, variantes_producto,
+         productos, ingredientes, categorias RESTART IDENTITY;
+
+
+-- Categorías (orden = orden del menú)
+INSERT INTO categorias (id, nombre, descripcion, orden, activo) VALUES
+  (1, 'Clásicas', 'Las recetas de siempre.', 1, TRUE),
+  (2, 'Especiales', 'Recetas de la casa con ingredientes seleccionados.', 2, TRUE),
+  (3, 'Vegetarianas', 'Sin carne, con mucho sabor.', 3, TRUE),
+  (4, 'Picantes', 'Para quienes piden más fuego.', 4, TRUE),
+  (5, 'Postres', 'Para cerrar con algo dulce (próximamente).', 5, TRUE);
 
 -- Ingredientes
 INSERT INTO ingredientes (id, nombre, es_vegetariano, calorias_aprox) VALUES
   (1, 'Chorizo pamplonica', FALSE, 230),
   (2, 'Mozzarella', TRUE, 85),
   (3, 'Pimiento del piquillo', TRUE, 20),
-  (4, 'Jamón serrano', FALSE, 110),
-  (5, 'Espárragos', TRUE, 20),
-  (6, 'Rúcula fresca', TRUE, 5),
-  (7, 'Parmesano', TRUE, 110),
-  (8, 'Champiñones', TRUE, 15),
-  (9, 'Pimentón', TRUE, 25),
-  (10, 'Cebolla morada', TRUE, 30),
-  (11, 'Aceitunas', TRUE, 45),
-  (12, 'Tomate San Marzano', TRUE, 25),
-  (13, 'Fior di latte', TRUE, 85),
-  (14, 'Albahaca fresca', TRUE, 5),
-  (15, 'Salami picante', FALSE, 140),
-  (16, 'Jalapeño', TRUE, 10),
-  (17, 'Miel picante', TRUE, 60),
-  (18, 'Gorgonzola', TRUE, 100),
-  (19, 'Provolone', TRUE, 95),
-  (20, 'Piña', TRUE, 40)
-ON CONFLICT (id) DO NOTHING;
+  (4, 'Salsa de tomate', TRUE, 30),
+  (5, 'Jamón serrano', FALSE, 110),
+  (6, 'Espárragos', TRUE, 20),
+  (7, 'Rúcula', TRUE, 5),
+  (8, 'Parmesano', TRUE, 110),
+  (9, 'Champiñones', TRUE, 15),
+  (10, 'Pimentón', TRUE, 25),
+  (11, 'Cebolla morada', TRUE, 30),
+  (12, 'Aceitunas', TRUE, 45),
+  (13, 'Tomate San Marzano', TRUE, 25),
+  (14, 'Fior di latte', TRUE, 85),
+  (15, 'Albahaca', TRUE, 5),
+  (16, 'Salami picante', FALSE, 140),
+  (17, 'Jalapeño', TRUE, 10),
+  (18, 'Miel picante', TRUE, 60),
+  (19, 'Gorgonzola', TRUE, 100),
+  (20, 'Provolone', TRUE, 95),
+  (21, 'Jamón', FALSE, 95),
+  (22, 'Piña', TRUE, 40);
 
 -- Productos (precio_base = precio de la Mediana)
-INSERT INTO productos (id, categoria_id, nombre, descripcion, precio_base, imagen_url, activo) VALUES
-  (1, 1, 'Pamplona', 'Chorizo pamplonica, mozzarella y pimiento del piquillo.', 38900.00, '/img/pizza-1.jpg', TRUE),
-  (2, 1, 'Navarra', 'Jamón serrano, espárragos, rúcula fresca y parmesano.', 42900.00, '/img/pizza-2.jpg', TRUE),
-  (3, 2, 'Vegetariana', 'Champiñones, pimentón, cebolla morada y aceitunas.', 36900.00, '/img/pizza-3.jpg', TRUE),
-  (4, 2, 'Margarita', 'Tomate San Marzano, fior di latte y albahaca fresca.', 32900.00, '/img/pizza-4.jpg', TRUE),
-  (5, 3, 'Diablo', 'Salami picante, jalapeño, mozzarella y miel picante.', 40900.00, '/img/pizza-5.jpg', TRUE),
-  (6, 2, 'Cuatro quesos', 'Mozzarella, gorgonzola, parmesano y provolone.', 41900.00, '/img/pizza-6.jpg', TRUE),
-  (7, 1, 'Hawaiana', 'Jamón serrano, piña y mozzarella. (Inactiva: no debe verse en la carta).', 35900.00, '/img/pizza-1.jpg', FALSE)
-ON CONFLICT (id) DO NOTHING;
+INSERT INTO productos (id, categoria_id, nombre, descripcion, precio_base, imagen_url, activo, disponible) VALUES
+  (1, 2, 'Pamplona', 'Chorizo pamplonica, mozzarella y pimiento del piquillo sobre salsa de tomate artesanal.', 38900.00, '/img/pizza-1.jpg', TRUE, TRUE),
+  (2, 2, 'Navarra', 'Jamón serrano, espárragos, rúcula fresca y parmesano.', 42900.00, '/img/pizza-2.jpg', TRUE, FALSE),
+  (3, 3, 'Vegetariana', 'Champiñones, pimentón, cebolla morada y aceitunas.', 36900.00, '/img/pizza-3.jpg', TRUE, TRUE),
+  (4, 1, 'Margarita', 'Tomate San Marzano, fior di latte y albahaca fresca.', 32900.00, '/img/pizza-4.jpg', TRUE, TRUE),
+  (5, 4, 'Diablo', 'Salami picante, jalapeño, mozzarella y miel picante.', 40900.00, '/img/pizza-5.jpg', TRUE, TRUE),
+  (6, 1, 'Cuatro quesos', 'Mozzarella, gorgonzola, parmesano y provolone.', 41900.00, '/img/pizza-6.jpg', TRUE, TRUE),
+  (7, 2, 'Hawaiana', 'Jamón, piña y mozzarella.', 35900.00, '/img/pizza-7.jpg', FALSE, TRUE);
 
 -- Ingredientes de cada producto
 INSERT INTO productos_ingredientes (producto_id, ingrediente_id) VALUES
   (1, 1),
   (1, 2),
   (1, 3),
-  (2, 4),
+  (1, 4),
   (2, 5),
   (2, 6),
   (2, 7),
+  (2, 8),
   (2, 2),
-  (3, 8),
   (3, 9),
   (3, 10),
   (3, 11),
+  (3, 12),
   (3, 2),
-  (4, 12),
   (4, 13),
   (4, 14),
-  (5, 15),
+  (4, 15),
   (5, 16),
-  (5, 2),
   (5, 17),
+  (5, 2),
+  (5, 18),
   (6, 2),
-  (6, 18),
-  (6, 7),
   (6, 19),
-  (7, 4),
-  (7, 20),
-  (7, 2)
-ON CONFLICT DO NOTHING;
+  (6, 8),
+  (6, 20),
+  (7, 21),
+  (7, 22),
+  (7, 2);
 
--- Tamaños: precio_adicional se suma al precio base (Pequeña es negativo)
-INSERT INTO variantes_producto (id, producto_id, nombre_variante, precio_adicional) VALUES
-  (1, 1, 'Pequeña', -7800.00),
-  (2, 1, 'Mediana', 0.00),
-  (3, 1, 'Grande', 9700.00),
-  (4, 2, 'Pequeña', -8600.00),
-  (5, 2, 'Mediana', 0.00),
-  (6, 2, 'Grande', 10700.00),
-  (7, 3, 'Pequeña', -7400.00),
-  (8, 3, 'Mediana', 0.00),
-  (9, 3, 'Grande', 9200.00),
-  (10, 4, 'Pequeña', -6600.00),
-  (11, 4, 'Mediana', 0.00),
-  (12, 4, 'Grande', 8200.00),
-  (13, 5, 'Pequeña', -8200.00),
-  (14, 5, 'Mediana', 0.00),
-  (15, 5, 'Grande', 10200.00),
-  (16, 6, 'Pequeña', -8400.00),
-  (17, 6, 'Mediana', 0.00),
-  (18, 6, 'Grande', 10500.00),
-  (19, 7, 'Pequeña', -7200.00),
-  (20, 7, 'Mediana', 0.00),
-  (21, 7, 'Grande', 9000.00)
-ON CONFLICT (id) DO NOTHING;
+-- Tamaños: precio_adicional se suma al precio base (Personal es negativo)
+INSERT INTO variantes_producto (id, producto_id, nombre_variante, diametro_cm, precio_adicional, activo) VALUES
+  (1, 1, 'Personal', 25, -10000.00, TRUE),
+  (2, 1, 'Mediana', 33, 0.00, TRUE),
+  (3, 1, 'Familiar', 40, 16000.00, TRUE),
+  (4, 2, 'Personal', 25, -10000.00, TRUE),
+  (5, 2, 'Mediana', 33, 0.00, TRUE),
+  (6, 2, 'Familiar', 40, 16000.00, TRUE),
+  (7, 3, 'Personal', 25, -10000.00, TRUE),
+  (8, 3, 'Mediana', 33, 0.00, TRUE),
+  (9, 3, 'Familiar', 40, 16000.00, TRUE),
+  (10, 4, 'Personal', 25, -10000.00, TRUE),
+  (11, 4, 'Mediana', 33, 0.00, TRUE),
+  (12, 4, 'Familiar', 40, 16000.00, TRUE),
+  (13, 5, 'Personal', 25, -10000.00, TRUE),
+  (14, 5, 'Mediana', 33, 0.00, TRUE),
+  (15, 5, 'Familiar', 40, 16000.00, TRUE),
+  (16, 6, 'Personal', 25, -10000.00, TRUE),
+  (17, 6, 'Mediana', 33, 0.00, TRUE),
+  (18, 6, 'Familiar', 40, 16000.00, TRUE),
+  (19, 7, 'Personal', 25, -10000.00, TRUE),
+  (20, 7, 'Mediana', 33, 0.00, TRUE),
+  (21, 7, 'Familiar', 40, 16000.00, TRUE);
 
--- Pedidos entregados (usuario_id NULL: compra como invitado; los usuarios llegan en el Sprint 2)
-INSERT INTO pedidos (id, usuario_id, nombre_cliente, telefono_cliente, direccion_envio, estado, total, creado_en) VALUES
-  (1, NULL, 'Laura Méndez', '3001112233', 'Cra 27 # 45-10, Bucaramanga', 'ENTREGADO', 104700.00, '2026-11-10 12:40'),
-  (2, NULL, 'Diego Peña', '3004445566', 'Calle 36 # 19-20, Bucaramanga', 'ENTREGADO', 124700.00, '2026-11-10 13:05')
-ON CONFLICT (id) DO NOTHING;
+-- Zonas de envío (domicilio)
+INSERT INTO zonas_envio (id, nombre, km_min, km_max, precio, activo) VALUES
+  (1, 'Zona cercana', 0, 3, 5000.00, TRUE),
+  (2, 'Zona intermedia', 3, 6, 7500.00, TRUE),
+  (3, 'Zona extendida', 6, 10, 11000.00, TRUE),
+  (4, 'Perímetro exterior', 10, 15, 15000.00, TRUE);
 
--- Detalle de los pedidos con precio unitario histórico
-INSERT INTO detalle_pedido (id, pedido_id, producto_id, variante_id, cantidad, precio_unitario_historico) VALUES
-  (1, 1, 4, 11, 2, 32900.00),
-  (2, 1, 1, 2, 1, 38900.00),
-  (3, 2, 5, 14, 2, 40900.00),
-  (4, 2, 2, 5, 1, 42900.00)
-ON CONFLICT (id) DO NOTHING;
+-- Cupones
+INSERT INTO cupones (id, codigo, porcentaje, activo) VALUES
+  (1, 'PIZZA10', 10, TRUE),
+  (2, 'PRIMERPEDIDO', 10, TRUE);
 
--- Reajusta las secuencias (los ids se insertaron de forma explícita)
+-- Pedidos del mockup. Los de Camila Rojas quedan ligados a su usuario; el resto son de invitados.
+INSERT INTO pedidos (id, usuario_id, nombre_cliente, email_cliente, telefono_cliente, tipo_entrega, direccion_envio, zona_envio_id, metodo_pago, estado, subtotal, cupon_codigo, cupon_porcentaje, descuento, costo_envio, total, creado_en, actualizado_en) VALUES
+  (1044, (SELECT id FROM usuarios WHERE email = 'cliente@pizzasmart.co'), 'Camila Rojas', 'cliente@pizzasmart.co', '3005550198', 'DOMICILIO', 'Calle 106 # 18A–32', 1, 'TARJETA', 'ENTREGADO', 41900.00, NULL, NULL, 0.00, 5000.00, 46900.00, '2026-11-10 20:10', '2026-11-10 20:58'),
+  (1046, NULL, 'Marta Vidal', 'marta@correo.co', '3005550198', 'DOMICILIO', 'Calle 106 # 18A–32', 1, 'TARJETA', 'ENTREGADO', 128700.00, NULL, NULL, 0.00, 5000.00, 133700.00, '2026-11-12 12:30', '2026-11-12 13:15'),
+  (1047, NULL, 'Andrés Mejía', 'andres@correo.co', '3005550198', 'DOMICILIO', 'Calle 106 # 18A–32', 1, 'TARJETA', 'ENTREGADO', 156600.00, NULL, NULL, 0.00, 5000.00, 161600.00, '2026-11-12 13:05', '2026-11-12 13:52'),
+  (1048, NULL, 'Sofía Navarro', 'sofia@correo.co', '3005550198', 'DOMICILIO', 'Calle 106 # 18A–32', 1, 'TARJETA', 'ENTREGADO', 118700.00, NULL, NULL, 0.00, 5000.00, 123700.00, '2026-11-12 13:40', '2026-11-12 14:22'),
+  (1049, NULL, 'Valentina Pérez', 'valentina@correo.co', '3005550198', 'DOMICILIO', 'Calle 106 # 18A–32', 1, 'TARJETA', 'EN_PREPARACION', 114700.00, NULL, NULL, 0.00, 5000.00, 119700.00, '2026-11-12 14:20', '2026-11-12 14:31'),
+  (1050, (SELECT id FROM usuarios WHERE email = 'cliente@pizzasmart.co'), 'Camila Rojas', 'cliente@pizzasmart.co', '3005550198', 'DOMICILIO', 'Calle 106 # 18A–32', 1, 'TARJETA', 'PENDIENTE', 71800.00, NULL, NULL, 0.00, 5000.00, 76800.00, '2026-11-12 14:36', '2026-11-12 14:36');
+
+-- Detalle con nombre y precio unitario HISTÓRICOS
+INSERT INTO detalle_pedido (pedido_id, producto_id, variante_id, nombre_producto_historico, nombre_variante_historico, cantidad, precio_unitario_historico) VALUES
+  (1044, 6, 17, 'Cuatro quesos', 'Mediana', 1, 41900.00),
+  (1046, 1, 3, 'Pamplona', 'Familiar', 1, 54900.00),
+  (1046, 3, 8, 'Vegetariana', 'Mediana', 2, 36900.00),
+  (1047, 4, 11, 'Margarita', 'Mediana', 3, 32900.00),
+  (1047, 6, 18, 'Cuatro quesos', 'Familiar', 1, 57900.00),
+  (1048, 1, 2, 'Pamplona', 'Mediana', 2, 38900.00),
+  (1048, 5, 14, 'Diablo', 'Mediana', 1, 40900.00),
+  (1049, 3, 9, 'Vegetariana', 'Familiar', 1, 52900.00),
+  (1049, 5, 13, 'Diablo', 'Personal', 2, 30900.00),
+  (1050, 1, 2, 'Pamplona', 'Mediana', 1, 38900.00),
+  (1050, 4, 11, 'Margarita', 'Mediana', 1, 32900.00);
+
+-- Las secuencias continúan después de los ids insertados a mano
+-- (el próximo pedido será el PS-1051, como en el mockup).
 SELECT setval(pg_get_serial_sequence('categorias', 'id'), (SELECT MAX(id) FROM categorias));
 SELECT setval(pg_get_serial_sequence('ingredientes', 'id'), (SELECT MAX(id) FROM ingredientes));
 SELECT setval(pg_get_serial_sequence('productos', 'id'), (SELECT MAX(id) FROM productos));
 SELECT setval(pg_get_serial_sequence('variantes_producto', 'id'), (SELECT MAX(id) FROM variantes_producto));
+SELECT setval(pg_get_serial_sequence('zonas_envio', 'id'), (SELECT MAX(id) FROM zonas_envio));
+SELECT setval(pg_get_serial_sequence('cupones', 'id'), (SELECT MAX(id) FROM cupones));
 SELECT setval(pg_get_serial_sequence('pedidos', 'id'), (SELECT MAX(id) FROM pedidos));
 SELECT setval(pg_get_serial_sequence('detalle_pedido', 'id'), (SELECT MAX(id) FROM detalle_pedido));
 
