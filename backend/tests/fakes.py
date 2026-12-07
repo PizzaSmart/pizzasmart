@@ -95,6 +95,7 @@ class RepoPedidosFalso:
         pedido_id = len(self.pedidos) + 1
         self.pedidos.append({
             "id": pedido_id, "estado": "PENDIENTE", "creado_en": datetime(2026, 11, 27, 12, 0),
+            "actualizado_en": datetime(2026, 11, 27, 12, 0),
             **{k: pedido[k] for k in (
                 "usuario_id", "nombre_cliente", "email_cliente", "telefono_cliente", "direccion_envio",
                 "tipo_entrega", "zona_envio_id", "metodo_pago", "cupon_codigo", "cupon_porcentaje",
@@ -119,6 +120,26 @@ class RepoPedidosFalso:
              "unidades": sum(l["cantidad"] for l in self.detalles[p["id"]])}
             for p in reversed(self.pedidos) if p["usuario_id"] == usuario_id
         ]
+
+    def listar(self, estado, desde, hasta, limite):
+        filas = [
+            {"id": p["id"], "estado": p["estado"], "creado_en": p["creado_en"],
+             "actualizado_en": p["actualizado_en"], "tipo_entrega": p["tipo_entrega"],
+             "total": p["total"], "nombre_cliente": p["nombre_cliente"],
+             "unidades": sum(l["cantidad"] for l in self.detalles[p["id"]])}
+            for p in sorted(self.pedidos, key=lambda p: (p["creado_en"], p["id"]), reverse=True)
+            if (estado is None or p["estado"] == estado)
+            and (desde is None or p["creado_en"].date() >= desde)
+            and (hasta is None or p["creado_en"].date() <= hasta)
+        ]
+        return filas[:limite]
+
+    def cambiar_estado(self, pedido_id, actual, nuevo):
+        for p in self.pedidos:
+            if p["id"] == pedido_id and p["estado"] == actual:
+                p["estado"], p["actualizado_en"] = nuevo, datetime(2026, 11, 27, 12, 30)
+                return True
+        return False
 
 
 class Entorno:

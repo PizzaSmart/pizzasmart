@@ -1,4 +1,6 @@
 """Consultas SQL de pedidos (T2-09). El guardado es atómico: o entra todo o no entra nada."""
+from datetime import date
+
 from fastapi import Depends
 
 from app.core.database import get_conexion
@@ -101,7 +103,7 @@ class RepositorioPedidos:
             SELECT p.id, p.usuario_id, p.nombre_cliente, p.email_cliente, p.telefono_cliente,
                    p.direccion_envio, p.estado, p.tipo_entrega, z.nombre AS zona_envio,
                    p.metodo_pago, p.cupon_codigo, p.cupon_porcentaje, p.subtotal, p.descuento,
-                   p.costo_envio, p.total, p.creado_en
+                   p.costo_envio, p.total, p.creado_en, p.actualizado_en
             FROM pedidos p
             LEFT JOIN zonas_envio z ON z.id = p.zona_envio_id
             WHERE p.id = %s
@@ -134,6 +136,46 @@ class RepositorioPedidos:
             """,
             (usuario_id,),
         ).fetchall()
+
+    # ---- tablero del personal (T3-11, T3-12) ---------------------------------------------
+    def listar(self, estado: str | None, desde: date | None, hasta: date | None, limite: int) -> list[dict]:
+        """Pedidos de todos los clientes, filtrados por estado y por fecha de creación (inclusive)."""
+        return self.conn.execute(
+            """
+            SELECT p.id, p.estado, p.creado_en, p.actualizado_en, p.tipo_entrega, p.total,
+                   p.nombre_cliente, COALESCE(SUM(d.cantidad), 0)::int AS unidades
+            FROM pedidos p
+            LEFT JOIN detalle_pedido d ON d.pedido_id = p.id
+            WHERE (%(estado)s::text IS NULL OR p.estado = %(estado)s::text)
+              AND (%(desde)s::date IS NULL OR p.creado_en >= %(desde)s::date)
+              AND (%(hasta)s::date IS NULL OR p.creado_en < %(hasta)s::date + 1)
+            GROUP BY p.id
+            ORDER BY p.creado_en DESC, p.id DESC
+            LIMIT %(limite)s
+            """,
+            {"estado": estado, "desde": desde, "hasta": hasta, "limite": limite},
+        ).fetchall()
+
+    def cambiar_estado(self, pedido_id: int, actual: str, nuevo: str) -> bool:
+        """Pasa el pedido de `actual` a `nuevo` y renueva actualizado_en.
+
+        El `AND estado = actual` evita pisar un cambio hecho por otra persona entre la lectura y
+        la escritura: si el estado ya no es `actual` no se toca nada y devuelve False.
+        """
+        try:
+            fila = self.conn.execute(
+                """
+                UPDATE pedidos SET estado = %s, actualizado_en = now()
+                WHERE id = %s AND estado = %s
+                RETURNING id
+                """,
+                (nuevo, pedido_id, actual),
+            ).fetchone()
+            self.conn.commit()
+        except Exception:
+            self.conn.rollback()
+            raise
+        return fila is not None
 
 
 def get_repositorio_pedidos(conn=Depends(get_conexion)) -> RepositorioPedidos:
