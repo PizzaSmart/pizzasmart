@@ -41,6 +41,15 @@ uvicorn app.main:app --reload
 | GET | `/api/v1/pedidos` | Tablero del personal (EMPLEADO/ADMIN): filtros `estado`, `desde`, `hasta`, `limite` (T3-11) |
 | PATCH | `/api/v1/pedidos/{id}/estado` | Avanza PENDIENTE → EN_PREPARACION → ENTREGADO; 409 si salta o retrocede (T3-11, T3-12). Contrato: [api_sprint3.md](../docs/contratos/api_sprint3.md) |
 | GET | `/api/v1/productos/{id}` | Detalle de un producto activo con categoría, variantes (`precio_total` = base + adicional) e ingredientes. 404 si no existe, está inactivo o su categoría está inactiva |
+| GET | `/api/v1/admin/productos` | **ADMIN** · Todos los productos (también inactivos) con variantes, ingredientes y `tiene_pedidos`; filtros `categoria_id`, `activo` (T3-09) |
+| GET | `/api/v1/admin/productos/{id}` | **ADMIN** · Un producto con todas sus variantes (T3-09) |
+| POST | `/api/v1/admin/productos` | **ADMIN** · Crea producto + variantes (mín. 1) + ingredientes en una transacción; precio final de cada variante > 0 (T3-09) |
+| PATCH | `/api/v1/admin/productos/{id}` | **ADMIN** · Cambia solo los campos enviados: precio, nombre, categoría, imagen, `activo`, `disponible`, `ingredientes` (T3-09) |
+| DELETE | `/api/v1/admin/productos/{id}` | **ADMIN** · 204 si nunca se pidió; 409 si tiene pedidos (se desactiva con `{"activo": false}`) (T3-09) |
+| POST | `/api/v1/admin/productos/{id}/variantes` | **ADMIN** · Añade una variante (tamaño, diámetro, `precio_adicional`) (T3-09) |
+| PATCH | `/api/v1/admin/productos/{id}/variantes/{variante_id}` | **ADMIN** · Cambia precio, nombre, diámetro o `activo` de la variante (T3-09) |
+| DELETE | `/api/v1/admin/productos/{id}/variantes/{variante_id}` | **ADMIN** · Borra la variante; 409 si tiene pedidos o es la única del producto (T3-09) |
+| GET | `/api/v1/admin/ingredientes` | **ADMIN** · Ingredientes (por id) para el formulario de producto (T3-09) |
 
 ## Pruebas
 

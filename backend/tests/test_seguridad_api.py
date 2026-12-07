@@ -4,6 +4,8 @@ Complementa test_auth_api.py (login/registro), test_seguridad.py (hash y JWT) y 
 permisos de test_integracion_sprint2.py. Usa repositorios en memoria; la parte con PostgreSQL real
 está en test_seguridad_api_bd.py.
 """
+import re
+
 import pytest
 from fastapi.routing import APIRoute
 
@@ -45,7 +47,7 @@ def test_la_lista_de_rutas_publicas_esta_al_dia():
 
 @pytest.mark.parametrize("metodo,ruta", sorted(set(_rutas_api()) - RUTAS_PUBLICAS))
 def test_toda_ruta_no_publica_exige_sesion(e, metodo, ruta):
-    url = API + ruta.replace("{pedido_id}", "1")
+    url = API + re.sub(r"\{\w+\}", "1", ruta)  # {pedido_id}, {producto_id}, {variante_id}...
     r = e.cliente.request(metodo, url, json={})
     assert r.status_code == 401, f"{metodo} {ruta} respondió {r.status_code} sin sesión"
     assert r.json()["error"]["codigo"] == "NO_AUTENTICADO"
