@@ -1,4 +1,4 @@
-"""Forma de las peticiones y respuestas de la administración del catálogo (T3-09, HU-06).
+"""Forma de las peticiones y respuestas de la administración del catálogo (T3-09, T3-10, HU-06).
 
 Precios en COP con 2 decimales, igual que la BD (NUMERIC(10, 2)). Cada variante guarda un
 `precio_adicional` sobre el `precio_base` del producto (Mediana = 0, Personal negativo...);
@@ -54,6 +54,27 @@ class _Entrada(BaseModel):
         return datos
 
 
+# ---------------------------------------------------------------------------------- ingredientes
+class IngredienteNuevo(_Entrada):
+    """Ingrediente que se crea en la misma transacción del producto si aún no existe (T3-10).
+
+    Si ya hay uno con ese nombre (sin distinguir mayúsculas) se reutiliza tal cual.
+    """
+
+    nombre: Annotated[str, Field(min_length=1, max_length=100)]
+    es_vegetariano: bool = Field(False, description="Por defecto no: mejor no prometer «vegetariana» sin saberlo")
+    calorias_aprox: Annotated[int, Field(ge=0, le=5000)] | None = None
+
+
+# Cada elemento: el id de un ingrediente existente (2) o uno nuevo ({"nombre": "Pesto", ...}).
+RefIngrediente = Annotated[int, Field(gt=0)] | IngredienteNuevo
+ListaIngredientes = Annotated[list[RefIngrediente], Field(max_length=30)]
+
+
+def clave_ingrediente(ref) -> tuple:
+    return ("id", ref) if isinstance(ref, int) else ("nombre", ref.nombre.lower())
+
+
 # ---------------------------------------------------------------------------------- variantes
 class VarianteNueva(_Entrada):
     nombre: NombreVariante = Field(description="Tamaño, p. ej. «Familiar»")
@@ -88,7 +109,7 @@ class _CamposProducto(_Entrada):
     @field_validator("ingredientes", check_fields=False)
     @classmethod
     def _sin_repetidos(cls, v):
-        if v is not None and len(set(v)) != len(v):
+        if v is not None and len({clave_ingrediente(i) for i in v}) != len(v):
             raise ValueError("Hay ingredientes repetidos.")
         return v
 
@@ -101,7 +122,7 @@ class ProductoNuevo(_CamposProducto):
     imagen_url: str | None = Field(None, max_length=MAX_IMAGEN)
     disponible: bool = True
     activo: bool = True
-    ingredientes: list[Annotated[int, Field(gt=0)]] = Field(default_factory=list, max_length=30)
+    ingredientes: ListaIngredientes = Field(default_factory=list)
     variantes: list[VarianteNueva] = Field(min_length=1, max_length=MAX_VARIANTES)
 
 
@@ -117,7 +138,58 @@ class ProductoCambios(_CamposProducto):
     imagen_url: str | None = Field(None, max_length=MAX_IMAGEN)
     disponible: bool | None = None
     activo: bool | None = None
-    ingredientes: list[Annotated[int, Field(gt=0)]] | None = Field(None, max_length=30)
+    ingredientes: ListaIngredientes | None = None
+
+
+# ---------------------------------------------------------------------------------- guardado completo (T3-10)
+class VarianteGuardada(_Entrada):
+    """Una fila de «Variantes y precios» del formulario. Con `id` se actualiza; sin `id` se crea.
+
+    El precio se da de UNA de dos formas: `precio` (lo que paga el cliente, como en el formulario)
+    o `precio_adicional` (sobre el precio base).
+    """
+
+    id: int | None = Field(None, gt=0)
+    nombre: NombreVariante
+    diametro_cm: Diametro | None = None
+    precio: Precio | None = Field(None, gt=0, description="Precio final de este tamaño")
+    precio_adicional: Precio | None = None
+    activo: bool = True
+
+    @model_validator(mode="after")
+    def _un_precio(self):
+        if (self.precio is None) == (self.precio_adicional is None):
+            raise ValueError("Indica el precio de la variante con `precio` o con `precio_adicional` (solo uno).")
+        return self
+
+
+class ProductoGuardado(_CamposProducto):
+    """PUT: guarda el formulario completo en UNA transacción (T3-10).
+
+    `variantes` e `ingredientes` son la lista FINAL: lo que no venga se quita (una variante con
+    pedidos no se puede quitar: se envía con "activo": false). Los campos del producto que no se
+    envíen (precio_base, descripcion, imagen_url, disponible, activo) se conservan.
+    """
+
+    NO_NULOS: ClassVar[tuple[str, ...]] = ("precio_base", "disponible", "activo")
+
+    categoria_id: int = Field(gt=0)
+    nombre: NombreProducto
+    descripcion: str | None = Field(None, max_length=MAX_DESCRIPCION)
+    precio_base: Precio | None = Field(None, gt=0)
+    imagen_url: str | None = Field(None, max_length=MAX_IMAGEN)
+    disponible: bool | None = None
+    activo: bool | None = None
+    ingredientes: ListaIngredientes
+    variantes: list[VarianteGuardada] = Field(min_length=1, max_length=MAX_VARIANTES)
+
+    @field_validator("variantes")
+    @classmethod
+    def _ids_sin_repetir(cls, v):
+        ids = [x.id for x in v if x.id is not None]
+        if len(set(ids)) != len(ids):
+            raise ValueError("Una misma variante (id) aparece dos veces.")
+        return v
 
 
 # ---------------------------------------------------------------------------------- respuestas

@@ -4,6 +4,7 @@ Imitan los métodos de RepositorioUsuarios, RepositorioPedidos y RepositorioAdmi
 API (T2-11, T2-13) y la prueba integrada (T2-14). Las pruebas contra la BD real están en
 test_pedidos_bd.py.
 """
+import copy
 from datetime import datetime
 from decimal import Decimal
 
@@ -241,6 +242,39 @@ class RepoAdminCatalogoFalso:
             return False
         del self.variantes[variante_id]
         return True
+
+    # ---- T3-10: transacción simulada (si la operación falla, se restaura todo) -------------
+    _ESTADO = ("productos", "variantes", "prod_ingredientes", "ingredientes")
+
+    def transaccion(self, operacion):
+        copia = {k: copy.deepcopy(getattr(self, k)) for k in self._ESTADO}
+        try:
+            return operacion()
+        except Exception:
+            for k, v in copia.items():
+                setattr(self, k, v)
+            raise
+
+    def bloquear(self, producto_id):
+        return self.obtener(producto_id)
+
+    def obtener_o_crear_ingrediente(self, ing):
+        for i in self.ingredientes.values():
+            if i["nombre"].lower() == ing["nombre"].lower():
+                return i["id"]
+        iid = max(self.ingredientes) + 1
+        self.ingredientes[iid] = {"id": iid, "nombre": ing["nombre"], "es_vegetariano": ing["es_vegetariano"],
+                                  "calorias_aprox": ing["calorias_aprox"]}
+        return iid
+
+    def reemplazar_variantes(self, producto_id, variantes, borrar):
+        for vid in borrar:
+            del self.variantes[vid]
+        for v in variantes:
+            if v.get("id"):
+                self.actualizar_variante(producto_id, v["id"], v)
+            else:
+                self.crear_variante(producto_id, v)
 
 
 class Entorno:

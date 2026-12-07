@@ -1,8 +1,11 @@
-"""Consultas SQL de la administración del catálogo (T3-09).
+"""Consultas SQL de la administración del catálogo (T3-09, T3-10).
 
 Cada escritura es atómica: el producto, sus variantes y sus ingredientes entran (o cambian)
-juntos o no cambia nada. Las violaciones de restricciones de la BD se traducen a errores de la
-API por si dos administradores editan a la vez (las validaciones normales están en el servicio).
+juntos o no cambia nada. Desde T3-10 cada guardado bloquea la fila del producto
+(`SELECT ... FOR UPDATE`) y valida las reglas con los datos leídos DESPUÉS del bloqueo, así dos
+administradores que editan el mismo producto a la vez no se pisan. Las restricciones de la BD
+(índices únicos sin mayúsculas y el trigger de precio final > 0) son la última barrera y sus
+errores se traducen a errores de la API.
 """
 from fastapi import Depends
 from psycopg import errors as pg
@@ -13,6 +16,14 @@ from app.core.errores import Conflicto, DatosInvalidos
 
 COLUMNAS_PRODUCTO = ("categoria_id", "nombre", "descripcion", "precio_base", "imagen_url", "disponible", "activo")
 COLUMNAS_VARIANTE = ("nombre_variante", "diametro_cm", "precio_adicional", "activo")
+
+# Mensaje para cada índice/restricción única (T3-10): así un choque en la BD explica qué se repitió.
+_MENSAJES_UNICOS = {
+    "ux_productos_nombre": "Ya existe un producto con ese nombre.",
+    "ux_ingredientes_nombre": "Ya existe un ingrediente con ese nombre.",
+    "ingredientes_nombre_key": "Ya existe un ingrediente con ese nombre.",
+}
+_MENSAJE_VARIANTE_REPETIDA = "Ya existe una variante con ese nombre en este producto."
 
 _SELECT_PRODUCTOS = """
     SELECT p.id, p.nombre, p.descripcion, p.precio_base, p.imagen_url, p.activo, p.disponible,
@@ -26,6 +37,7 @@ _SELECT_PRODUCTOS = """
 class RepositorioAdminCatalogo:
     def __init__(self, conn):
         self.conn = conn
+        self._en_transaccion = False
 
     # ---- lectura ------------------------------------------------------------------------
     def listar(self, categoria_id: int | None = None, activo: bool | None = None) -> list[dict]:
@@ -87,6 +99,36 @@ class RepositorioAdminCatalogo:
         return self.conn.execute(
             "SELECT id, nombre, es_vegetariano, calorias_aprox FROM ingredientes ORDER BY nombre"
         ).fetchall()
+
+    def bloquear(self, producto_id: int) -> dict | None:
+        """Bloquea el producto hasta el final de la transacción y lo devuelve leído DESPUÉS del bloqueo.
+
+        Otro guardado del mismo producto espera en este punto; cuando avanza ya ve lo que se
+        confirmó, por eso las validaciones que siguen trabajan con datos frescos (T3-10).
+        """
+        fila = self.conn.execute("SELECT id FROM productos WHERE id = %s FOR UPDATE", (producto_id,)).fetchone()
+        return self.obtener(producto_id) if fila else None
+
+    def obtener_o_crear_ingrediente(self, ingrediente: dict) -> int:
+        """Id del ingrediente con ese nombre (sin distinguir mayúsculas); si no existe lo crea.
+
+        ON CONFLICT DO NOTHING: si otro administrador lo crea al mismo tiempo, se reutiliza el suyo
+        en vez de fallar.
+        """
+        fila = self.conn.execute(
+            """
+            INSERT INTO ingredientes (nombre, es_vegetariano, calorias_aprox)
+            VALUES (%(nombre)s, %(es_vegetariano)s, %(calorias_aprox)s)
+            ON CONFLICT DO NOTHING
+            RETURNING id
+            """,
+            ingrediente,
+        ).fetchone()
+        if fila is None:
+            fila = self.conn.execute(
+                "SELECT id FROM ingredientes WHERE lower(nombre) = lower(%s)", (ingrediente["nombre"],)
+            ).fetchone()
+        return fila["id"]
 
     def nombre_en_uso(self, nombre: str, excluir_id: int | None = None) -> bool:
         """¿Hay OTRO producto con el mismo nombre (sin distinguir mayúsculas)?"""
@@ -159,6 +201,41 @@ class RepositorioAdminCatalogo:
             (variante_id, producto_id),
         ).fetchone() is not None)
 
+    def reemplazar_variantes(self, producto_id: int, variantes: list[dict], borrar: list[int]) -> None:
+        """Deja el producto con exactamente `variantes` (T3-10).
+
+        Las que traen `id` se actualizan, las demás se crean y las de `borrar` se eliminan. Primero
+        se ponen nombres temporales a las existentes para que un intercambio (Personal ↔ Mediana)
+        no choque con el índice único mientras se aplica.
+        """
+        def operacion():
+            if borrar:
+                self.conn.execute(
+                    "DELETE FROM variantes_producto WHERE producto_id = %s AND id = ANY(%s)",
+                    (producto_id, list(borrar)),
+                )
+            existentes = [v for v in variantes if v.get("id")]
+            if existentes:
+                self.conn.execute(
+                    "UPDATE variantes_producto SET nombre_variante = '~' || id WHERE producto_id = %s AND id = ANY(%s)",
+                    (producto_id, [v["id"] for v in existentes]),
+                )
+            for v in existentes:
+                self._update("variantes_producto", COLUMNAS_VARIANTE, {c: v.get(c) for c in COLUMNAS_VARIANTE},
+                             sql.SQL("id = %s AND producto_id = %s"), (v["id"], producto_id))
+            for v in variantes:
+                if not v.get("id"):
+                    self._insertar_variante(producto_id, v)
+
+        self._transaccion(operacion)
+
+    def transaccion(self, operacion):
+        """Ejecuta `operacion()` en UNA transacción: confirma si termina, deshace todo si falla.
+
+        Las escrituras de este repositorio llamadas dentro se suman a la misma transacción.
+        """
+        return self._transaccion(operacion)
+
     # ---- utilidades ---------------------------------------------------------------------
     def _insertar_variante(self, producto_id: int, v: dict) -> int:
         return self.conn.execute(
@@ -193,12 +270,15 @@ class RepositorioAdminCatalogo:
         return self.conn.execute(consulta, [cambios[c] for c in columnas] + list(params)).fetchone() is not None
 
     def _transaccion(self, operacion):
+        if self._en_transaccion:  # ya dentro de una transacción: se suma a ella, confirma la de fuera
+            return operacion()
+        self._en_transaccion = True
         try:
             resultado = operacion()
-            self.conn.commit()
+            self.conn.commit()  # aquí se comprueban los triggers diferidos (precio final > 0)
         except pg.UniqueViolation as exc:
             self.conn.rollback()
-            raise Conflicto("Ya existe una variante con ese nombre en este producto.") from exc
+            raise Conflicto(_MENSAJES_UNICOS.get(exc.diag.constraint_name, _MENSAJE_VARIANTE_REPETIDA)) from exc
         except (pg.ForeignKeyViolation, pg.RestrictViolation) as exc:
             # PostgreSQL <= 17 avisa del ON DELETE RESTRICT con 23503 (ForeignKeyViolation);
             # PostgreSQL 18 usa 23001 (RestrictViolation). Ambos significan «está referenciado».
@@ -208,10 +288,14 @@ class RepositorioAdminCatalogo:
             raise DatosInvalidos("La categoría o algún ingrediente ya no existe.") from exc
         except pg.CheckViolation as exc:
             self.conn.rollback()
+            if exc.diag.constraint_name == "ck_variantes_precio_final":
+                raise DatosInvalidos(exc.diag.message_primary) from exc
             raise DatosInvalidos("Algún valor no cumple las reglas del catálogo.") from exc
         except Exception:
             self.conn.rollback()
             raise
+        finally:
+            self._en_transaccion = False
         return resultado
 
 

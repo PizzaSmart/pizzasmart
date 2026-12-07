@@ -45,11 +45,12 @@ uvicorn app.main:app --reload
 | GET | `/api/v1/admin/productos/{id}` | **ADMIN** · Un producto con todas sus variantes (T3-09) |
 | POST | `/api/v1/admin/productos` | **ADMIN** · Crea producto + variantes (mín. 1) + ingredientes en una transacción; precio final de cada variante > 0 (T3-09) |
 | PATCH | `/api/v1/admin/productos/{id}` | **ADMIN** · Cambia solo los campos enviados: precio, nombre, categoría, imagen, `activo`, `disponible`, `ingredientes` (T3-09) |
+| PUT | `/api/v1/admin/productos/{id}` | **ADMIN** · «Guardar cambios» del formulario: producto + lista final de variantes (con `id` se actualiza, sin `id` se crea, la que falte se borra) + lista final de ingredientes, todo en UNA transacción; si algo falla no cambia nada (T3-10) |
 | DELETE | `/api/v1/admin/productos/{id}` | **ADMIN** · 204 si nunca se pidió; 409 si tiene pedidos (se desactiva con `{"activo": false}`) (T3-09) |
 | POST | `/api/v1/admin/productos/{id}/variantes` | **ADMIN** · Añade una variante (tamaño, diámetro, `precio_adicional`) (T3-09) |
 | PATCH | `/api/v1/admin/productos/{id}/variantes/{variante_id}` | **ADMIN** · Cambia precio, nombre, diámetro o `activo` de la variante (T3-09) |
 | DELETE | `/api/v1/admin/productos/{id}/variantes/{variante_id}` | **ADMIN** · Borra la variante; 409 si tiene pedidos o es la única del producto (T3-09) |
-| GET | `/api/v1/admin/ingredientes` | **ADMIN** · Ingredientes (por id) para el formulario de producto (T3-09) |
+| GET | `/api/v1/admin/ingredientes` | **ADMIN** · Ingredientes (por id) para el formulario de producto (T3-09). En POST/PATCH/PUT de productos un ingrediente puede enviarse por id (`2`) o nuevo (`{"nombre": "Pesto", "es_vegetariano": true}`): se crea en la misma transacción o se reutiliza el que ya tenga ese nombre (T3-10) |
 
 ## Pruebas
 
@@ -65,6 +66,22 @@ Las pruebas de `test_detalle_producto_bd.py` usan un PostgreSQL real y se saltan
 $env:TEST_DATABASE_URL="postgresql://usuario:clave@localhost:5432/pizzasmart"
 pytest
 ```
+
+### Guardado transaccional de variantes e ingredientes (T3-10)
+
+* Cada escritura de `/admin/productos` corre en **una transacción** que bloquea el producto
+  (`SELECT ... FOR UPDATE`) y valida las reglas con los datos leídos después del bloqueo: dos
+  administradores que editan el mismo producto a la vez no lo dejan sin variantes ni con precios en 0.
+* `PUT /admin/productos/{id}` guarda el formulario completo. Cada variante lleva `precio` (lo que paga
+  el cliente) **o** `precio_adicional`. Una variante con pedidos no se puede quitar (409): se envía con
+  `"activo": false`. Los campos del producto que no se envían (`precio_base`, `activo`, ...) se conservan.
+* La BD también lo garantiza (`database/esquema.sql`): índices únicos sin distinguir mayúsculas
+  (`ux_productos_nombre`, `ux_ingredientes_nombre`, `ux_variantes_nombre`) y un trigger diferido que
+  exige precio final > 0 al confirmar (`tg_variantes_precio_final`, `tg_productos_precio_final`).
+  `python -m scripts.inicializar_bd` los aplica también sobre una BD existente.
+* Pruebas: `tests/test_admin_guardado.py` (sin BD) y `tests/test_admin_guardado_bd.py` (PostgreSQL:
+  todo o nada, triggers, índices y concurrencia real con dos conexiones).
+* Prueba manual con la API levantada: `python -m scripts.probar_api_t310` (no deja datos de prueba).
 
 ## Estructura
 
