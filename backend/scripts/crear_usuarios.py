@@ -47,6 +47,7 @@ def crear_si_no_existe(repo: RepositorioUsuarios, nombre: str, email: str, passw
 
 
 def main(argv: list[str] | None = None) -> int:
+    sys.stdout.reconfigure(encoding="utf-8")  # Windows redirigido usa cp1252 y no puede imprimir «✔»
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--admin-email")
     ap.add_argument("--admin-nombre", default="Administrador")
