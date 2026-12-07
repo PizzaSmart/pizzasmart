@@ -16,12 +16,13 @@ source .venv/bin/activate
 pip install -r requirements.txt
 cp .env.example .env        # en Windows: copy .env.example .env
 # Edita .env: pon DATABASE_URL y un JWT_SECRET de 32+ caracteres
-python -m scripts.inicializar_bd          # esquema + cuentas demo (cliente/empleado/admin) + datos del mockup V6
+python -m scripts.inicializar_bd          # esquema + cuentas demo (cliente/empleado/admin) + datos del mockup V3
 uvicorn app.main:app --reload
 ```
 
 - API: http://localhost:8000/api/v1/salud
 - Documentación interactiva: http://localhost:8000/docs
+- Instalación completa (base de datos, API y frontend): [docs/INSTALACION.md](../docs/INSTALACION.md)
 
 ## Endpoints
 
@@ -37,6 +38,8 @@ uvicorn app.main:app --reload
 | POST | `/api/v1/pedidos/cotizacion` | Calcula subtotal, descuento, envío y total en el servidor |
 | POST | `/api/v1/pedidos` | Confirma el pedido (solo CLIENTE); guardado atómico (T2-11) |
 | GET | `/api/v1/pedidos/mis` · `/pedidos/{id}` | Pedidos y comprobante |
+| GET | `/api/v1/pedidos` | Tablero del personal (EMPLEADO/ADMIN): filtros `estado`, `desde`, `hasta`, `limite` (T3-11) |
+| PATCH | `/api/v1/pedidos/{id}/estado` | Avanza PENDIENTE → EN_PREPARACION → ENTREGADO; 409 si salta o retrocede (T3-11, T3-12). Contrato: [api_sprint3.md](../docs/contratos/api_sprint3.md) |
 | GET | `/api/v1/productos/{id}` | Detalle de un producto activo con categoría, variantes (`precio_total` = base + adicional) e ingredientes. 404 si no existe, está inactivo o su categoría está inactiva |
 
 ## Pruebas
