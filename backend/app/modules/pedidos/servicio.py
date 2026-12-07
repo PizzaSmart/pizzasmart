@@ -13,7 +13,7 @@ from __future__ import annotations
 import re
 from decimal import Decimal
 
-from app.core.errores import CambioDePrecio, DatosInvalidos, ProductoNoDisponible
+from app.core.errores import CambioDePrecio, DatosInvalidos, ProductoNoDisponible, TransicionInvalida
 from app.modules.pedidos import calculos
 from app.modules.pedidos.repositorio import RepositorioPedidos
 
@@ -22,10 +22,27 @@ MENSAJE_PRODUCTOS = "Algunas pizzas ya no están disponibles. Quítalas del carr
 MENSAJE_PRECIOS = "El precio de algunas pizzas cambió. Revisa el nuevo total antes de confirmar."
 MENSAJE_CUPON = "Cupón no válido. Revisa el código e inténtalo de nuevo."
 
+# T3-12: un pedido solo avanza un paso; ni salta, ni retrocede, ni sale de ENTREGADO.
+SIGUIENTE_ESTADO = {"PENDIENTE": "EN_PREPARACION", "EN_PREPARACION": "ENTREGADO"}
+NOMBRE_ESTADO = {"PENDIENTE": "pendiente", "EN_PREPARACION": "en preparación", "ENTREGADO": "entregado"}
+
 
 def codigo_pedido(pedido_id: int) -> str:
     """Código visible del pedido: el id con prefijo (mockup: PS-1050; el siguiente es PS-1051)."""
     return f"PS-{pedido_id}"
+
+
+def validar_transicion(actual: str, nuevo: str) -> None:
+    """409 TRANSICION_INVALIDA si `nuevo` no es el siguiente estado de `actual`."""
+    siguiente = SIGUIENTE_ESTADO.get(actual)
+    if nuevo == siguiente:
+        return
+    if siguiente is None:
+        mensaje = f"El pedido ya está {NOMBRE_ESTADO[actual]}: no se puede cambiar su estado."
+    else:
+        mensaje = (f"Un pedido {NOMBRE_ESTADO[actual]} solo puede pasar a {NOMBRE_ESTADO[siguiente]}, "
+                   f"no a {NOMBRE_ESTADO.get(nuevo, nuevo)}.")
+    raise TransicionInvalida(mensaje, [{"estado_actual": actual, "estado_siguiente": siguiente}])
 
 
 def _invalido(campo: str, mensaje: str) -> DatosInvalidos:
@@ -230,4 +247,5 @@ def armar_comprobante(pedido: dict, lineas: list[dict]) -> dict:
         "costo_envio": pedido["costo_envio"],
         "total": pedido["total"],
         "items": [_linea_salida(l) for l in lineas],
+        "actualizado_en": pedido.get("actualizado_en"),
     }
