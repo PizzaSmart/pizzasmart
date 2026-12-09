@@ -81,6 +81,16 @@ class ProductoNoDisponible(ErrorApp):
     codigo = "PRODUCTO_NO_DISPONIBLE"
 
 
+# --- Sprint 3 (HU-07 consultar y actualizar pedidos) --------------------------------
+
+
+class TransicionInvalida(ErrorApp):
+    """409: el cambio de estado del pedido no está permitido (T3-12); el estado no se toca."""
+
+    status = 409
+    codigo = "TRANSICION_INVALIDA"
+
+
 def respuesta_error(
     status: int,
     codigo: str,

@@ -78,6 +78,69 @@ export const PEDIDOS_SEMILLA = [
   { id: 1044, estado: "ENTREGADO", total: 46900, creado_en: "2026-11-10T20:10:00", items: [{ producto_id: 6, variante_id: 62, nombre: "Cuatro quesos", variante: "Mediana", cantidad: 1, precio_unitario_historico: 41900 }] },
 ];
 
+
+const CLAVE_ESTADOS = "pizzasmart.demo.estados";
+const CLAVE_ADMIN = "pizzasmart.demo.catalogoAdmin";
+const NOMBRES_DEMO = ["Camila Rojas", "Julián Pérez", "Mariana Soto", "Andrés Gil", "Laura Díaz"];
+
+/** Pedidos del local en demo: los semilla + los que hizo el cliente en este navegador + 3 de apoyo. */
+function pedidosDelLocal() {
+  const apoyo = [
+    { id: 1046, codigo: "PS-1046", estado: "ENTREGADO", total: 53400, creado_en: new Date(Date.now() - 86400000).toISOString(), nombre_cliente: NOMBRES_DEMO[3], tipo_entrega: "DOMICILIO", costo_envio: 7500, descuento: 0, items: [{ nombre: "Diablo", variante: "Mediana", cantidad: 1, precio_unitario_historico: 40900 }] },
+    { id: 1051, codigo: "PS-1051", estado: "PENDIENTE", total: 41900, creado_en: new Date(Date.now() - 6 * 60000).toISOString(), nombre_cliente: NOMBRES_DEMO[2], tipo_entrega: "RECOGER", costo_envio: 0, descuento: 0, items: [{ nombre: "Cuatro quesos", variante: "Mediana", cantidad: 1, precio_unitario_historico: 41900 }] },
+    { id: 1052, codigo: "PS-1052", estado: "EN_PREPARACION", total: 90300, creado_en: new Date(Date.now() - 22 * 60000).toISOString(), nombre_cliente: NOMBRES_DEMO[1], tipo_entrega: "DOMICILIO", costo_envio: 5000, descuento: 0, items: [{ nombre: "Pamplona", variante: "Mediana", cantidad: 1, precio_unitario_historico: 38900 }, { nombre: "Navarra", variante: "Mediana", cantidad: 1, precio_unitario_historico: 42900 }] },
+  ];
+  const estados = leer(CLAVE_ESTADOS, {});
+  const propios = [...PEDIDOS_SEMILLA, ...leer(CLAVE_PEDIDOS, [])].map((p) => ({ codigo: `PS-${p.id}`, nombre_cliente: NOMBRES_DEMO[0], tipo_entrega: "RECOGER", costo_envio: 0, descuento: 0, ...p }));
+  return [...apoyo, ...propios].map((p) => ({ ...p, estado: estados[p.id] ?? p.estado, actualizado_en: p.actualizado_en ?? p.creado_en }));
+}
+const resumenPedido = (p) => ({ id: p.id, codigo: p.codigo, estado: p.estado, nombre_cliente: p.nombre_cliente, creado_en: p.creado_en,
+  actualizado_en: p.actualizado_en, tipo_entrega: p.tipo_entrega, total: p.total, unidades: p.items.reduce((s, i) => s + i.cantidad, 0) });
+
+/** Catálogo administrativo en demo (T3-09 propuesto): lista editable guardada en localStorage. */
+function catalogoAdmin() {
+  const guardado = leer(CLAVE_ADMIN, null);
+  if (guardado) return guardado;
+  return PRODUCTOS.map((p) => ({ ...conVariantes(p), activo: true, disponible: p.disponible !== false, tiene_pedidos: true,
+    variantes: variantes(p.id, p.precio_base).map((v) => ({ ...v, activo: true, diametro_cm: { Personal: 25, Mediana: 33, Familiar: 40 }[v.nombre] })) }));
+}
+function demoAdminCatalogo(metodo, camino, cuerpo) {
+  const lista = catalogoAdmin();
+  const persistir = () => guardar(CLAVE_ADMIN, lista);
+  const validar = (c) => {
+    const d = [];
+    if (!String(c?.nombre ?? "").trim()) d.push({ campo: "nombre", mensaje: "El nombre es obligatorio." });
+    if (!c?.variantes?.length) d.push({ campo: "variantes", mensaje: "Agrega al menos una variante." });
+    return d;
+  };
+  const construir = (id, c, previo) => {
+    const vs = c.variantes.map((v, i) => ({ id: v.id ?? id * 10 + 50 + i, nombre: v.nombre, diametro_cm: v.diametro_cm, precio_adicional: v.precio_adicional,
+      precio_total: c.precio_base + v.precio_adicional, activo: v.activo !== false }));
+    return { id, categoria_id: c.categoria_id, nombre: c.nombre, descripcion: c.descripcion, imagen_url: c.imagen_url, precio_base: c.precio_base,
+      ingredientes: ing(...(c.ingredientes ?? [])), disponible: c.disponible, activo: previo?.activo ?? true, tiene_pedidos: previo?.tiene_pedidos ?? false, variantes: vs };
+  };
+  if (metodo === "GET" && camino === "/admin/productos") return ok(lista);
+  if (metodo === "POST" && camino === "/admin/productos") {
+    const d = validar(cuerpo);
+    if (d.length) return falla(422, "DATOS_INVALIDOS", "Revisa los datos del producto.", d);
+    if (lista.some((p) => p.nombre.toLowerCase() === cuerpo.nombre.trim().toLowerCase())) return falla(409, "CONFLICTO", "Ya existe un producto con ese nombre.", [{ campo: "nombre", mensaje: "Ya existe un producto con ese nombre." }]);
+    const nuevo = construir(Math.max(0, ...lista.map((p) => p.id)) + 1, cuerpo);
+    lista.push(nuevo); persistir();
+    return ok(nuevo, 201);
+  }
+  const m = camino.match(/^\/admin\/productos\/(\d+)(\/activo)?$/);
+  const i = m ? lista.findIndex((p) => p.id === Number(m[1])) : -1;
+  if (i < 0) return falla(404, "NO_ENCONTRADO", "El producto no existe.");
+  if (metodo === "PUT" && !m[2]) {
+    const d = validar(cuerpo);
+    if (d.length) return falla(422, "DATOS_INVALIDOS", "Revisa los datos del producto.", d);
+    lista[i] = construir(lista[i].id, cuerpo, lista[i]); persistir();
+    return ok(lista[i]);
+  }
+  if (metodo === "PATCH" && !m[2]) { lista[i] = { ...lista[i], activo: Boolean(cuerpo?.activo) }; persistir(); return ok(lista[i]); }
+  return falla(404, "NO_ENCONTRADO", "Ruta inexistente.");
+}
+
 let cambioDePrecioPendiente = false;
 if (MODO_DEMO && typeof window !== "undefined") {
   /** En la consola del navegador: pizzasmartDemo.cambiarPrecio() -> el siguiente pago responde 409. */
@@ -104,6 +167,36 @@ export async function demoFetch(ruta, init = {}) {
       if (!p) return falla(404, "NO_ENCONTRADO", "El producto no existe.");
       const c = CATEGORIAS.find((x) => x.id === p.categoria_id);
       return ok({ ...conVariantes(p), categoria: { id: c.id, nombre: c.nombre } }); // agotado: 200 con disponible:false
+    }
+  }
+
+  // ---- Personal: pedidos (T3-07) y catálogo admin (T3-05) ----
+  if (camino === "/pedidos" && metodo === "GET" || /^\/pedidos\/\d+(\/estado)?$/.test(camino) || camino.startsWith("/admin/")) {
+    const u = usuarioDelToken(init);
+    if (!u) return falla(401, "NO_AUTENTICADO", "Tu sesión venció. Inicia sesión de nuevo.");
+    if (camino.startsWith("/admin/")) {
+      if (u.rol !== "ADMIN") return falla(403, "SIN_PERMISO", "Solo el administrador puede gestionar el catálogo.");
+      return demoAdminCatalogo(metodo, camino, cuerpo);
+    }
+    if (u.rol === "CLIENTE") return falla(403, "SIN_PERMISO", "No tienes permiso para ver los pedidos del local.");
+    const todos = pedidosDelLocal();
+    if (metodo === "GET" && camino === "/pedidos") {
+      const est = new URLSearchParams(ruta.split("?")[1] ?? "").get("estado");
+      return ok(todos.filter((p) => !est || p.estado === est).map(resumenPedido));
+    }
+    const m = camino.match(/^\/pedidos\/(\d+)(\/estado)?$/);
+    const ped = m && todos.find((p) => p.id === Number(m[1]));
+    if (!ped) return falla(404, "NO_ENCONTRADO", "El pedido no existe.");
+    if (metodo === "GET" && !m[2]) return ok(ped);
+    if (metodo === "PATCH" && m[2]) {
+      const orden = ["PENDIENTE", "EN_PREPARACION", "ENTREGADO"];
+      if (!orden.includes(cuerpo?.estado)) return falla(422, "DATOS_INVALIDOS", "Estado no válido.", [{ campo: "estado", mensaje: "Usa PENDIENTE, EN_PREPARACION o ENTREGADO." }]);
+      if (orden.indexOf(cuerpo.estado) !== orden.indexOf(ped.estado) + 1)
+        return falla(409, "TRANSICION_INVALIDA", "No se puede pasar el pedido a ese estado.", [{ estado_actual: ped.estado, estado_siguiente: cuerpo.estado }]);
+      ped.estado = cuerpo.estado;
+      ped.actualizado_en = new Date().toISOString();
+      guardar(CLAVE_ESTADOS, { ...leer(CLAVE_ESTADOS, {}), [ped.id]: ped.estado });
+      return ok({ ...resumenPedido(ped) });
     }
   }
 

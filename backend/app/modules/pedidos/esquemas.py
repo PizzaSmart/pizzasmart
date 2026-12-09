@@ -104,6 +104,7 @@ class Comprobante(Totales):
     cupon: str | None
     cupon_porcentaje: int | None
     items: list[LineaPedido]
+    actualizado_en: datetime | None = None  # fecha del último cambio de estado (T3-11)
 
 
 class PedidoResumen(BaseModel):
@@ -114,3 +115,16 @@ class PedidoResumen(BaseModel):
     tipo_entrega: TipoEntrega
     total: float
     unidades: int
+
+
+class PedidoTablero(PedidoResumen):
+    """Fila del tablero de pedidos del personal (T3-11)."""
+
+    nombre_cliente: str
+    actualizado_en: datetime
+
+
+class CambioEstado(BaseModel):
+    """Cuerpo de PATCH /pedidos/{id}/estado. Un estado que no existe responde 422."""
+
+    estado: EstadoPedido

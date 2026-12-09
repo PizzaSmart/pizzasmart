@@ -1,5 +1,6 @@
+
 import { useEffect, useState } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { obtenerProducto } from "../api/catalogo.js";
 import { useCart } from "../context/CartContext.jsx";
 import { useApi } from "../hooks/useApi.js";
@@ -23,13 +24,25 @@ function EsqueletoDetalle() {
 /** Detalle de pizza (T2-01): elegir tamaño y agregar al carrito con el límite de 10 por variante. */
 export default function DetallePizza() {
   const { id } = useParams();
+  const [busqueda] = useSearchParams();
   const ir = useNavigate();
   const { agregarPizza, errorLimite } = useCart();
   const { datos: p, error, cargando, reintentar } = useApi((signal) => obtenerProducto(id, { signal }), [id]);
   const [varianteId, setVarianteId] = useState(null);
   const [mostrarLimite, setMostrarLimite] = useState(false);
 
-  useEffect(() => { setVarianteId(p ? variantePorDefecto(p.variantes)?.id ?? null : null); setMostrarLimite(false); }, [p]);
+  useEffect(() => {
+    // Si viene ?variante=ID desde el asistente, seleccionar esa variante si está activa.
+    const pedida = p?.variantes.find(
+      (v) => String(v.id) === busqueda.get("variante") && v.activo !== false
+    );
+
+    setVarianteId(
+      p ? (pedida ?? variantePorDefecto(p.variantes))?.id ?? null : null
+    );
+    setMostrarLimite(false);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [p]);
 
   const volver = <Link className="back-link" to="/menu">← Volver al menú</Link>;
   const envolver = (hijo) => <section className="section-wrap page-shell">{volver}{hijo}</section>;

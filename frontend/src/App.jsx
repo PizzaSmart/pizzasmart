@@ -50,7 +50,7 @@ export default function App() {
         <Route path="/pizza/:id" element={<DetallePizza />} />
         <Route path="/pedidos" element={<RutaProtegida roles={["CLIENTE"]} titulo="ver tus pedidos"><MisPedidos /></RutaProtegida>} />
         <Route path="/pedidos/:id" element={<RutaProtegida roles={["CLIENTE"]} titulo="ver tus pedidos"><MisPedidos /></RutaProtegida>} />
-        <Route path="/panel" element={<RutaProtegida roles={["EMPLEADO", "ADMIN"]} titulo="entrar al panel"><Panel /></RutaProtegida>} />
+        <Route path="/panel/*" element={<RutaProtegida roles={["EMPLEADO", "ADMIN"]} titulo="entrar al panel"><Panel /></RutaProtegida>} />
         <Route path="*" element={<PaginaNoEncontrada />} />
       </Route>
     </Routes>

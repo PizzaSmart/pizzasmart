@@ -23,6 +23,7 @@ from scripts.crear_usuarios import USUARIOS_DEMO, crear_si_no_existe
 
 
 def main(argv: list[str] | None = None) -> int:
+    sys.stdout.reconfigure(encoding="utf-8")
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--solo-esquema", action="store_true", help="No crea cuentas ni datos de demostración")
     ap.add_argument("--migrar", action="store_true", help="Aplica migracion_sprint2.sql (BD del Sprint 1)")

@@ -153,4 +153,57 @@ CREATE INDEX IF NOT EXISTS idx_detalle_pedido ON detalle_pedido (pedido_id);
 CREATE INDEX IF NOT EXISTS idx_detalle_producto ON detalle_pedido (producto_id);
 CREATE INDEX IF NOT EXISTS idx_detalle_variante ON detalle_pedido (variante_id);
 
+-- ---------------------------------------------------------------------
+-- T3-10 · Reglas del catálogo que también garantiza la BD (no solo la API)
+--   * Nombres sin repetir aunque cambien las mayúsculas: productos,
+--     ingredientes y variantes dentro de su producto.
+--   * El precio final de cada variante (precio_base + precio_adicional) es
+--     mayor que cero. Se comprueba al CONFIRMAR la transacción (DEFERRABLE
+--     INITIALLY DEFERRED): un guardado que cambia el precio base y las
+--     variantes a la vez se valida con el resultado final, no a medias.
+-- ---------------------------------------------------------------------
+CREATE UNIQUE INDEX IF NOT EXISTS ux_productos_nombre ON productos (lower(nombre));
+CREATE UNIQUE INDEX IF NOT EXISTS ux_ingredientes_nombre ON ingredientes (lower(nombre));
+CREATE UNIQUE INDEX IF NOT EXISTS ux_variantes_nombre ON variantes_producto (producto_id, lower(nombre_variante));
+
+CREATE OR REPLACE FUNCTION verificar_precio_final_variantes() RETURNS trigger
+LANGUAGE plpgsql AS $$
+DECLARE
+    pid  INTEGER;
+    mala RECORD;
+BEGIN
+    IF TG_TABLE_NAME = 'productos' THEN
+        pid := NEW.id;
+    ELSE
+        pid := NEW.producto_id;
+    END IF;
+    -- Se lee el estado ACTUAL (al confirmar), no el de la fila que disparó el trigger.
+    SELECT v.nombre_variante, p.precio_base + v.precio_adicional AS precio
+      INTO mala
+      FROM variantes_producto v
+      JOIN productos p ON p.id = v.producto_id
+     WHERE v.producto_id = pid
+       AND p.precio_base + v.precio_adicional <= 0
+     LIMIT 1;
+    IF FOUND THEN
+        RAISE EXCEPTION 'El precio de la variante «%» debe ser mayor que cero (quedaría en %).',
+                        mala.nombre_variante, mala.precio
+              USING ERRCODE = 'check_violation', CONSTRAINT = 'ck_variantes_precio_final';
+    END IF;
+    RETURN NULL;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS tg_variantes_precio_final ON variantes_producto;
+CREATE CONSTRAINT TRIGGER tg_variantes_precio_final
+    AFTER INSERT OR UPDATE OF precio_adicional, producto_id ON variantes_producto
+    DEFERRABLE INITIALLY DEFERRED
+    FOR EACH ROW EXECUTE FUNCTION verificar_precio_final_variantes();
+
+DROP TRIGGER IF EXISTS tg_productos_precio_final ON productos;
+CREATE CONSTRAINT TRIGGER tg_productos_precio_final
+    AFTER UPDATE OF precio_base ON productos
+    DEFERRABLE INITIALLY DEFERRED
+    FOR EACH ROW EXECUTE FUNCTION verificar_precio_final_variantes();
+
 COMMIT;

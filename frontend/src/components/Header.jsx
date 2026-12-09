@@ -23,7 +23,7 @@ export default function Header() {
         <Link to="/" className={actual(pathname === "/")}>Inicio</Link>
         <Link to="/menu" className={actual(pathname === "/menu" || pathname.startsWith("/pizza/"))}>Menú</Link>
         {usuario && !esPersonal(usuario.rol) && <Link to="/pedidos" className={actual(pathname.startsWith("/pedidos"))}>Mis pedidos</Link>}
-        {usuario && esPersonal(usuario.rol) && <Link to="/panel" className={actual(pathname === "/panel")}>Panel</Link>}
+        {usuario && esPersonal(usuario.rol) && <Link to="/panel" className={actual(pathname.startsWith("/panel"))}>Panel</Link>}
       </nav>
       <div className="header-actions">
         {usuario ? (

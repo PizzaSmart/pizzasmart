@@ -1,20 +1,26 @@
+import { NavLink, Navigate, Route, Routes } from "react-router-dom";
 import { useAuth } from "../context/AuthContext.jsx";
 import { nombreRol } from "../lib/sesion.js";
+import PedidosAdmin from "./panel/PedidosAdmin.jsx";
+import ProductosAdmin from "./panel/ProductosAdmin.jsx";
 
-/** Marcador del panel interno (empleados y administradores). Los tableros llegan en el Sprint 3. */
+/** Panel interno. Pedidos: EMPLEADO y ADMIN (HU-07). Productos: solo ADMIN (HU-06). */
 export default function Panel() {
   const { usuario } = useAuth();
+  const esAdmin = usuario.rol === "ADMIN";
   return (
-    <section className="section-wrap page-shell">
-      <div className="section-heading">
-        <div><p className="eyebrow">PANEL INTERNO</p><h2>Hola, {usuario.nombre.split(" ")[0]}.</h2></div>
-        <p>Accediste como {nombreRol(usuario.rol).toLowerCase()}. Los tableros de pedidos y catálogo llegan en el Sprint 3.</p>
-      </div>
-      <div className="empty-state-card stats-empty">
-        <div className="empty-symbol">S3</div>
-        <h3>Tu panel está en camino</h3>
-        <p>La gestión de pedidos (HU-07) y del catálogo (HU-06) se activa en el siguiente sprint.</p>
-      </div>
+    <section className="section-wrap page-shell panel-shell">
+      <nav className="panel-tabs" aria-label="Secciones del panel">
+        <NavLink to="/panel/pedidos">Pedidos</NavLink>
+        {esAdmin && <NavLink to="/panel/productos">Productos</NavLink>}
+        <span className="panel-user">{usuario.nombre} · {nombreRol(usuario.rol)}</span>
+      </nav>
+      <Routes>
+        <Route index element={<Navigate to="pedidos" replace />} />
+        <Route path="pedidos" element={<PedidosAdmin />} />
+        <Route path="productos" element={esAdmin ? <ProductosAdmin /> : <Navigate to="/panel/pedidos" replace />} />
+        <Route path="*" element={<Navigate to="/panel/pedidos" replace />} />
+      </Routes>
     </section>
   );
 }

@@ -1,0 +1,82 @@
+import { consultaLocal, interpretarIngredientes, interpretarPersonas, interpretarPresupuesto, recomendarLocal, sinIngredientes, TEXTOS } from "./asistente.js";
+
+const ing = (...n) => n.map((nombre) => ({ nombre }));
+const v = (id, nombre, total) => ({ id, nombre, precio_total: total, activo: true });
+const trio = (id, base) => [v(id * 10 + 1, "Personal", base - 10000), v(id * 10 + 2, "Mediana", base), v(id * 10 + 3, "Familiar", base + 16000)];
+const PRODUCTOS = [
+  { id: 1, nombre: "Pamplona", ingredientes: ing("Chorizo pamplonica", "Mozzarella"), variantes: trio(1, 38900) },
+  { id: 3, nombre: "Vegetariana", ingredientes: ing("Champiñones", "Mozzarella"), variantes: trio(3, 36900) },
+  { id: 4, nombre: "Margarita", ingredientes: ing("Tomate San Marzano", "Fior di latte"), variantes: trio(4, 32900) },
+  { id: 5, nombre: "Diablo", ingredientes: ing("Salami picante", "Jalapeño"), variantes: trio(5, 40900) },
+  { id: 6, nombre: "Cuatro quesos", ingredientes: ing("Mozzarella", "Gorgonzola"), variantes: trio(6, 41900) },
+];
+
+describe("presupuesto", () => {
+  test.each([["60000", 60000], ["60.000", 60000], ["$60.000", 60000], ["60 mil", 60000], ["60mil", 60000], ["$ 100.000", 100000]])("acepta %s", (t, n) =>
+    expect(interpretarPresupuesto(t)).toEqual({ ok: true, valor: n }));
+  test("negativo", () => expect(interpretarPresupuesto("-20000")).toEqual({ ok: false, motivo: "negativo" }));
+  test.each(["0", "abc", ""])("cero o no numérico: %j", (t) => expect(interpretarPresupuesto(t).motivo).toBe("cero"));
+  test("rango", () => expect(interpretarPresupuesto("40000-60000").motivo).toBe("rango"));
+});
+
+describe("personas", () => {
+  test("1 a 50", () => { expect(interpretarPersonas("2").valor).toBe(2); expect(interpretarPersonas("50").valor).toBe(50); });
+  test("más de 50 deriva al teléfono", () => expect(interpretarPersonas("51").motivo).toBe("grupo_grande"));
+  test.each(["0", "-3", "dos", "2.5", ""])("inválido: %j", (t) => expect(interpretarPersonas(t).motivo).toBe("invalido"));
+});
+
+describe("ingredientes", () => {
+  test("«sí quiero queso»", () => expect(interpretarIngredientes("Sí quiero queso").claves).toEqual(["queso"]));
+  test("varios", () => expect(interpretarIngredientes("queso y chorizo").claves).toEqual(["queso", "chorizo"]));
+  test("Ninguno / Sin preferencia son válidos y vacíos", () => {
+    expect(interpretarIngredientes("Ninguno")).toMatchObject({ ok: true, claves: [] });
+    expect(interpretarIngredientes("Sin preferencia")).toMatchObject({ ok: true, claves: [] });
+  });
+  test("texto sin relación", () => expect(interpretarIngredientes("hola").ok).toBe(false));
+  test("ingrediente del catálogo que no está en los grupos", () => expect(interpretarIngredientes("gorgonzola", ["Gorgonzola"]).ok).toBe(true));
+});
+
+describe("recomendación local", () => {
+  const consulta = (si, no, presupuesto, personas) => recomendarLocal({ productos: PRODUCTOS, incluir: interpretarIngredientes(si), excluir: interpretarIngredientes(no), presupuesto, personas });
+
+  test("caso del diseño: queso, sin chorizo, $60.000, 2 personas -> tres Medianas", () => {
+    const r = consulta("queso", "chorizo", 60000, 2);
+    expect(r.causa).toBeNull();
+    expect(r.sugerencias.map((s) => `${s.nombre} ${s.variante} ${s.precio}`)).toEqual(["Margarita Mediana 32900", "Vegetariana Mediana 36900", "Cuatro quesos Mediana 41900"]);
+    expect(r.sugerencias.every((s) => s.motivo && s.etiqueta === "Destacado de la casa")).toBe(true);
+    expect(r.aviso).toBe(TEXTOS.sinVentas);
+  });
+  test("máximo tres", () => expect(consulta("Sin preferencia", "Ninguno", 200000, 2).sugerencias).toHaveLength(3));
+  test("presupuesto insuficiente indica la opción más económica", () => {
+    const r = consulta("queso", "Ninguno", 1000, 2);
+    expect(r.causa).toBe("PRESUPUESTO_INSUFICIENTE");
+    expect(r.opcion_mas_economica.total).toBe(32900);
+  });
+  test("ingredientes incompatibles -> sin coincidencias", () => expect(consulta("chorizo", "chorizo", 60000, 2).causa).toBe("SIN_COINCIDENCIAS"));
+  test("no recomienda productos no disponibles ni variantes inactivas", () => {
+    const productos = [{ ...PRODUCTOS[2], disponible: false }, { ...PRODUCTOS[3], variantes: PRODUCTOS[3].variantes.map((x) => ({ ...x, activo: false })) }];
+    const r = recomendarLocal({ productos, incluir: interpretarIngredientes("Ninguno"), excluir: interpretarIngredientes("Ninguno"), presupuesto: 90000, personas: 2 });
+    expect(r.sugerencias).toEqual([]);
+  });
+  test("grupos grandes usan varias pizzas y el precio sigue siendo el real", () => {
+    const r = consulta("queso", "Ninguno", 200000, 6);
+    expect(r.sugerencias[0].cantidad).toBeGreaterThan(1);
+    expect(r.sugerencias[0].total).toBe(r.sugerencias[0].precio * r.sugerencias[0].cantidad);
+  });
+});
+
+describe("respaldo local con la forma del contrato T3-13", () => {
+  const base = { productos: PRODUCTOS, si: "queso", no: "chorizo", presupuesto: "60.000", personas: "2" };
+  test("devuelve recomendaciones con tamano, precio_unitario y razon", () => {
+    const { respuesta } = consultaLocal(base);
+    expect(respuesta.recomendaciones[0]).toMatchObject({ nombre: "Margarita", tamano: "Mediana", precio_unitario: 32900, cantidad: 1 });
+    expect(respuesta.recomendaciones[0].razon).toMatch(/queso/i);
+  });
+  test("errores con campo y mensaje", () => {
+    expect(consultaLocal({ ...base, presupuesto: "-1" }).error).toMatchObject({ campo: "presupuesto" });
+    expect(consultaLocal({ ...base, personas: "99" }).error).toMatchObject({ campo: "personas" });
+    expect(consultaLocal({ ...base, si: "hola" }).error).toMatchObject({ campo: "ingredientes_si" });
+    expect(consultaLocal({ ...base, no: "queso" }).error).toMatchObject({ campo: "ingredientes_no", ingredientes: ["queso"] });
+  });
+  test("sinIngredientes quita solo lo que está en conflicto", () => expect(sinIngredientes("queso y chorizo", ["queso"])).toEqual(["chorizo"]));
+});
