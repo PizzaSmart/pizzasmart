@@ -14,7 +14,7 @@ npm test                 # 28 pruebas (vitest)
 npm run build            # genera dist/
 ```
 
-Variables (`.env`): `VITE_API_URL` (por defecto `http://localhost:8000/api/v1`), `VITE_MODO_DEMO=true` (solo desarrollo), `VITE_CUPONES=true` (muestra el campo de cupón; el backend valida PIZZA10 y PRIMERPEDIDO al crear el pedido).
+Variables (`.env`): `VITE_API_URL` (por defecto `http://localhost:8000/api/v1`), `VITE_MODO_DEMO=true` (solo desarrollo). El campo de cupón del carrito siempre está visible: valida el código con la API, y el administrador los gestiona en Panel → Cupones.
 
 **Modo demostración:** cuentas `cliente@pizzasmart.co / Cliente123*`, `empleado@… / Empleado123*`, `admin@… / Admin123*`. En la consola, `pizzasmartDemo.cambiarPrecio()` hace que el siguiente pago responda 409 para ver el aviso de cambio de precio.
 

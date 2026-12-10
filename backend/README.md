@@ -53,6 +53,8 @@ uvicorn app.main:app --reload
 | PATCH | `/api/v1/admin/productos/{id}/variantes/{variante_id}` | **ADMIN** · Cambia precio, nombre, diámetro o `activo` de la variante (T3-09) |
 | DELETE | `/api/v1/admin/productos/{id}/variantes/{variante_id}` | **ADMIN** · Borra la variante; 409 si tiene pedidos o es la única del producto (T3-09) |
 | GET | `/api/v1/admin/ingredientes` | **ADMIN** · Ingredientes (por id) para el formulario de producto (T3-09). En POST/PATCH/PUT de productos un ingrediente puede enviarse por id (`2`) o nuevo (`{"nombre": "Pesto", "es_vegetariano": true}`): se crea en la misma transacción o se reutiliza el que ya tenga ese nombre (T3-10) |
+| GET, POST | `/api/v1/admin/cupones` | **ADMIN** · Lista los cupones con sus `usos` · crea uno (`codigo`, `porcentaje` 1–100, `activo`) |
+| PATCH, DELETE | `/api/v1/admin/cupones/{id}` | **ADMIN** · Cambia `porcentaje` o `activo` · borra si nunca se usó (409 si tiene pedidos) |
 
 ## Pruebas
 

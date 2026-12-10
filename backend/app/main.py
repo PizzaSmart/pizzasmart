@@ -10,6 +10,7 @@ from app.core.config import get_settings
 from app.core.errores import registrar_manejadores
 from app.modules import salud
 from app.modules.admin_catalogo import router as admin_catalogo
+from app.modules.admin_cupones import router as admin_cupones
 from app.modules.auth import router as auth
 from app.modules.catalogo import router as catalogo
 from app.modules.pedidos import router as pedidos
@@ -36,6 +37,7 @@ def crear_app() -> FastAPI:
     api.include_router(auth.router)
     api.include_router(pedidos.router)
     api.include_router(admin_catalogo.router)
+    api.include_router(admin_cupones.router)
     api.include_router(recomendaciones.router)
     app.include_router(api)
     return app
