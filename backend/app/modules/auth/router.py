@@ -4,8 +4,9 @@ POST /auth/login     → correo + contraseña → token JWT
 POST /auth/registro  → crea una cuenta de CLIENTE y abre sesión
 GET  /auth/me        → datos de la sesión actual (requiere token)
 """
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Request
 
+from app.core.auditoria import ip_del_cliente, user_agent_del_cliente
 from app.core.errores import Conflicto, DatosInvalidos, NoAutenticado
 from app.core.seguridad import (
     PASSWORD_MIN,
@@ -40,7 +41,11 @@ def _sesion(usuario: dict) -> dict:
 
 
 @router.post("/login", response_model=Sesion)
-def login(datos: LoginPeticion, repo: RepositorioUsuarios = Depends(get_repositorio_usuarios)):
+def login(
+    datos: LoginPeticion,
+    request: Request,
+    repo: RepositorioUsuarios = Depends(get_repositorio_usuarios),
+):
     """Valida las credenciales y entrega un token JWT de portador (Bearer)."""
     email = _normalizar_email(datos.email)
     usuario = repo.por_email(email)
@@ -55,12 +60,17 @@ def login(datos: LoginPeticion, repo: RepositorioUsuarios = Depends(get_reposito
         raise NoAutenticado("Tu cuenta está desactivada. Comunícate con el local.")
 
     if necesita_rehash(usuario["password_hash"]):
+        repo.fijar_contexto_auditoria(usuario["id"], ip_del_cliente(request), user_agent_del_cliente(request))
         repo.actualizar_hash(usuario["id"], hashear_password(datos.password))
     return _sesion(usuario)
 
 
 @router.post("/registro", response_model=Sesion, status_code=201)
-def registro(datos: RegistroPeticion, repo: RepositorioUsuarios = Depends(get_repositorio_usuarios)):
+def registro(
+    datos: RegistroPeticion,
+    request: Request,
+    repo: RepositorioUsuarios = Depends(get_repositorio_usuarios),
+):
     """Crea una cuenta de CLIENTE (el rol nunca se elige desde el cliente) y abre sesión."""
     nombre = datos.nombre.strip()
     email = _normalizar_email(datos.email)
@@ -80,6 +90,7 @@ def registro(datos: RegistroPeticion, repo: RepositorioUsuarios = Depends(get_re
     if repo.por_email(email) is not None:
         raise Conflicto("Ya existe una cuenta con este correo. Inicia sesión.")
 
+    repo.fijar_contexto_auditoria(None, ip_del_cliente(request), user_agent_del_cliente(request))  # aún no hay usuario
     usuario = repo.crear(nombre, email, hashear_password(datos.password), "CLIENTE")
     return _sesion(usuario)
 

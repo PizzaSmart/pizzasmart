@@ -25,8 +25,6 @@ RUTAS_PUBLICAS = {
     ("POST", "/auth/login"),
     ("POST", "/auth/registro"),
     ("POST", "/pedidos/cotizacion"),
-    ("POST", "/recomendaciones"),               # asistente HU-09: lo usa el cliente sin iniciar sesión
-    ("GET", "/recomendaciones/mas-vendidas"),
 }
 
 

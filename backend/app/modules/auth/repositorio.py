@@ -40,6 +40,17 @@ class RepositorioUsuarios:
             "UPDATE usuarios SET password_hash = %s WHERE id = %s", (password_hash, usuario_id)
         )
 
+    def fijar_contexto_auditoria(self, usuario_id: int | None, ip: str | None, user_agent: str | None) -> None:
+        """T2-22: deja quién/desde dónde en la conexión; los triggers de `auditoria` lo leen.
+
+        Es de sesión (la conexión vive una sola petición). Sin dato se guarda cadena vacía → NULL.
+        """
+        self.conn.execute(
+            "SELECT set_config('app.usuario_id', %s, false), set_config('app.ip', %s, false),"
+            " set_config('app.user_agent', %s, false)",
+            ("" if usuario_id is None else str(usuario_id), ip or "", user_agent or ""),
+        )
+
 
 def get_repositorio_usuarios(conn=Depends(get_conexion)) -> RepositorioUsuarios:
     return RepositorioUsuarios(conn)

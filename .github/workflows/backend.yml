@@ -44,3 +44,5 @@ jobs:
           python -m scripts.inicializar_bd
           psql "$TEST_DATABASE_URL" -f ../database/pruebas/integridad_pedidos.sql
           psql "$TEST_DATABASE_URL" -f ../database/auditoria_tablas.sql
+          # T2-22: inicializar_bd ya lo aplicó; esta segunda vez comprueba que es repetible
+          psql "$TEST_DATABASE_URL" -v ON_ERROR_STOP=1 -f ../database/auditoria_triggers.sql

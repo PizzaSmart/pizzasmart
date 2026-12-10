@@ -11,9 +11,10 @@ Uso en un endpoint:
 El rol se lee SIEMPRE de la base de datos (no del token), así un cambio de rol o una cuenta
 desactivada surten efecto de inmediato.
 """
-from fastapi import Depends
+from fastapi import Depends, Request
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
+from app.core.auditoria import ip_del_cliente, user_agent_del_cliente
 from app.core.errores import NoAutenticado, SinPermiso
 from app.core.seguridad import decodificar_token
 from app.modules.auth.repositorio import RepositorioUsuarios, get_repositorio_usuarios
@@ -25,6 +26,7 @@ NOMBRES_ROL = {"CLIENTE": "cliente", "EMPLEADO": "empleado", "ADMIN": "administr
 
 
 def usuario_actual(
+    request: Request,
     credenciales: HTTPAuthorizationCredentials | None = Depends(esquema_bearer),
     repo: RepositorioUsuarios = Depends(get_repositorio_usuarios),
 ) -> dict:
@@ -40,6 +42,8 @@ def usuario_actual(
     usuario = repo.por_id(usuario_id)
     if usuario is None or not usuario["activo"]:
         raise NoAutenticado("La cuenta no existe o está desactivada.")
+    # T2-22: los cambios que haga esta petición quedan en `auditoria` a nombre de este usuario.
+    repo.fijar_contexto_auditoria(usuario["id"], ip_del_cliente(request), user_agent_del_cliente(request))
     return usuario
 
 

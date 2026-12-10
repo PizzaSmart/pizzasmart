@@ -54,6 +54,9 @@ def main(argv: list[str] | None = None) -> int:
                 crear_si_no_existe(repo, nombre, email, password, rol)
             ejecutar_archivo(conn, "datos_demo.sql")
             print("✔ Datos de demostración cargados (catálogo, zonas, cupones y pedidos del mockup).")
+        # T2-22: al final, para que la carga demo no llene la tabla de auditoría.
+        ejecutar_archivo(conn, "auditoria_triggers.sql")
+        print("✔ Auditoría activa (tabla auditoria + triggers en 6 tablas).")
     return 0
 
 

@@ -13,7 +13,6 @@ from app.modules.admin_catalogo import router as admin_catalogo
 from app.modules.auth import router as auth
 from app.modules.catalogo import router as catalogo
 from app.modules.pedidos import router as pedidos
-from app.modules.recomendaciones import router as recomendaciones
 
 PREFIJO_API = "/api/v1"
 
@@ -36,8 +35,6 @@ def crear_app() -> FastAPI:
     api.include_router(auth.router)
     api.include_router(pedidos.router)
     api.include_router(admin_catalogo.router)
-    api.include_router(recomendaciones.router)
-
     app.include_router(api)
     return app
 

@@ -53,3 +53,21 @@ GROUP BY p.id HAVING p.subtotal <> SUM(d.cantidad*d.precio_unitario_historico); 
 - La prueba de integridad (casos `BD-01` a `BD-14`) pasó de 11 a **14 casos** (se agregaron pedido atómico con código, variante inactiva y precio cambiado); falta volver a ejecutarla.
 - El diagrama `database/diagrama_modelo_fisico.png` se actualizó a las 10 tablas del Sprint 2.
 - Aún NO verificado contra la base desplegada (T2-20) ni con el `crear_usuarios` real del backend.
+
+## T2-22 · Registro de cambios: tabla `auditoria` y triggers
+`database/auditoria_triggers.sql` (repetible) crea la tabla `auditoria` y un trigger `AFTER INSERT OR UPDATE OR DELETE` por fila en
+`pedidos`, `detalle_pedido`, `productos`, `variantes_producto`, `categorias` y `usuarios`.
+
+| Columna | Contenido |
+|---|---|
+| `tabla`, `fila`, `accion` | tabla afectada, `id` del registro y operación (INSERT / UPDATE / DELETE) |
+| `datos_antiguos`, `datos_nuevos` | fila completa en JSONB antes y después (sin `password_hash`) |
+| `usuario_id` | quién lo hizo; `NULL` si el cambio no vino de la API (psql, scripts) |
+| `fecha`, `ip`, `user_agent`, `detalle` | cuándo, desde dónde, con qué navegador y notas (p. ej. «password_hash modificado») |
+
+- **Usuario, IP y user-agent:** `usuario_actual` (backend/app/modules/auth/dependencias.py) los deja en la conexión con `set_config('app.usuario_id' | 'app.ip' | 'app.user_agent', ...)`; el trigger los lee. `login` (rehash) y `registro` también los fijan. La IP sale de `X-Forwarded-For` o de la conexión: es informativa, no prueba forense.
+- **Un dato de contexto inválido nunca impide el cambio** (queda NULL). Un `UPDATE` sin cambios reales no se registra. `TRUNCATE` (lo usa `datos_demo.sql`) no dispara triggers por fila.
+- **`password_hash`:** nunca se guarda; si cambia, `detalle` lo anota sin el valor.
+- **Pruebas:** `backend/tests/test_auditoria_bd.py` (PostgreSQL real, incluye casos por la API) y `test_auditoria_contexto.py`.
+- **Aplicarlo:** `python -m scripts.inicializar_bd` lo aplica al final; a mano: `psql ... -v ON_ERROR_STOP=1 -f database/auditoria_triggers.sql`.
+- `database/auditoria_tablas.sql` sigue siendo la auditoría de solo lectura (UTF-8, 10 tablas, integridad) y no cambia.

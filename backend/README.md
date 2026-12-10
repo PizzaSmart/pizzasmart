@@ -8,20 +8,15 @@ Desde la carpeta `backend`:
 
 ```bash
 python -m venv .venv
-
 # Windows
 .venv\Scripts\activate
-
 # Linux / macOS
 source .venv/bin/activate
 
 pip install -r requirements.txt
 cp .env.example .env        # en Windows: copy .env.example .env
-
 # Edita .env: pon DATABASE_URL y un JWT_SECRET de 32+ caracteres
-
-python -m scripts.inicializar_bd  # esquema + cuentas demo + datos de demostración
-
+python -m scripts.inicializar_bd          # esquema + cuentas demo (cliente/empleado/admin) + datos del mockup V3
 uvicorn app.main:app --reload
 ```
 
@@ -45,8 +40,6 @@ uvicorn app.main:app --reload
 | GET | `/api/v1/pedidos/mis` · `/pedidos/{id}` | Pedidos y comprobante |
 | GET | `/api/v1/pedidos` | Tablero del personal (EMPLEADO/ADMIN): filtros `estado`, `desde`, `hasta`, `limite` (T3-11) |
 | PATCH | `/api/v1/pedidos/{id}/estado` | Avanza PENDIENTE → EN_PREPARACION → ENTREGADO; 409 si salta o retrocede (T3-11, T3-12). Contrato: [api_sprint3.md](../docs/contratos/api_sprint3.md) |
-| POST | `/api/v1/recomendaciones` | Asistente público: hasta 3 pizzas según `gustos`, `evitar`, `presupuesto` y `personas`, con precio real y motivo. Sin IA externa (T3-13, T3-14). Contrato: [api_recomendaciones.md](../docs/contratos/api_recomendaciones.md) |
-| GET | `/api/v1/recomendaciones/mas-vendidas` | Ranking por unidades de pedidos ENTREGADO; sin ventas entregadas responde DESTACADAS sin afirmar popularidad. `limite` 1–10 (T3-14) |
 | GET | `/api/v1/productos/{id}` | Detalle de un producto activo con categoría, variantes (`precio_total` = base + adicional) e ingredientes. 404 si no existe, está inactivo o su categoría está inactiva |
 | GET | `/api/v1/admin/productos` | **ADMIN** · Todos los productos (también inactivos) con variantes, ingredientes y `tiene_pedidos`; filtros `categoria_id`, `activo` (T3-09) |
 | GET | `/api/v1/admin/productos/{id}` | **ADMIN** · Un producto con todas sus variantes (T3-09) |
@@ -65,7 +58,8 @@ uvicorn app.main:app --reload
 pytest
 ```
 
-Las pruebas de `test_detalle_producto_bd.py` usan un PostgreSQL real y se saltan si no defines `TEST_DATABASE_URL`. Crean un esquema temporal y lo borran al terminar:
+Las pruebas de `test_detalle_producto_bd.py` usan un PostgreSQL real y se saltan si no defines
+`TEST_DATABASE_URL`. Crean un esquema temporal y lo borran al terminar:
 
 ```bash
 # Windows PowerShell
@@ -75,15 +69,23 @@ pytest
 
 ### Guardado transaccional de variantes e ingredientes (T3-10)
 
-- Cada escritura de `/admin/productos` corre en **una transacción** que bloquea el producto (`SELECT ... FOR UPDATE`) y valida las reglas con los datos leídos después del bloqueo: dos administradores que editan el mismo producto a la vez no lo dejan sin variantes ni con precios en 0.
-- `PUT /admin/productos/{id}` guarda el formulario completo. Cada variante lleva `precio` (lo que paga el cliente) **o** `precio_adicional`. Una variante con pedidos no se puede quitar (409): se envía con `"activo": false`. Los campos del producto que no se envían (`precio_base`, `activo`, ...) se conservan.
-- La BD también lo garantiza (`database/esquema.sql`): índices únicos sin distinguir mayúsculas (`ux_productos_nombre`, `ux_ingredientes_nombre`, `ux_variantes_nombre`) y un trigger diferido que exige precio final > 0 al confirmar (`tg_variantes_precio_final`, `tg_productos_precio_final`). `python -m scripts.inicializar_bd` los aplica también sobre una BD existente.
-- Pruebas: `tests/test_admin_guardado.py` (sin BD) y `tests/test_admin_guardado_bd.py` (PostgreSQL: todo o nada, triggers, índices y concurrencia real con dos conexiones).
-- Prueba manual con la API levantada: `python -m scripts.probar_api_t310` (no deja datos de prueba).
+* Cada escritura de `/admin/productos` corre en **una transacción** que bloquea el producto
+  (`SELECT ... FOR UPDATE`) y valida las reglas con los datos leídos después del bloqueo: dos
+  administradores que editan el mismo producto a la vez no lo dejan sin variantes ni con precios en 0.
+* `PUT /admin/productos/{id}` guarda el formulario completo. Cada variante lleva `precio` (lo que paga
+  el cliente) **o** `precio_adicional`. Una variante con pedidos no se puede quitar (409): se envía con
+  `"activo": false`. Los campos del producto que no se envían (`precio_base`, `activo`, ...) se conservan.
+* La BD también lo garantiza (`database/esquema.sql`): índices únicos sin distinguir mayúsculas
+  (`ux_productos_nombre`, `ux_ingredientes_nombre`, `ux_variantes_nombre`) y un trigger diferido que
+  exige precio final > 0 al confirmar (`tg_variantes_precio_final`, `tg_productos_precio_final`).
+  `python -m scripts.inicializar_bd` los aplica también sobre una BD existente.
+* Pruebas: `tests/test_admin_guardado.py` (sin BD) y `tests/test_admin_guardado_bd.py` (PostgreSQL:
+  todo o nada, triggers, índices y concurrencia real con dos conexiones).
+* Prueba manual con la API levantada: `python -m scripts.probar_api_t310` (no deja datos de prueba).
 
 ## Estructura
 
-```text
+```
 backend/
 ├── app/
 │   ├── main.py              # crea la app, CORS, errores y monta /api/v1
@@ -122,9 +124,9 @@ Las validaciones se declaran con tipos de Pydantic y `Query`/`Path`, por ejemplo
 
 ## Sprint 2: seguridad y pedidos
 
-- Contraseñas con **scrypt** (sal por contraseña); nunca se guardan en claro. JWT HS256 firmado con `JWT_SECRET`.
-- Protege rutas con `Depends(requiere_roles("EMPLEADO", "ADMIN"))` (401 sin sesión, 403 sin permiso). El rol se lee de la BD en cada petición.
-- El precio **siempre** se calcula en el servidor; `precio_unitario_esperado` solo sirve para avisar cambios (409 `PRECIO_CAMBIADO`).
-- Primer administrador: `ADMIN_PASSWORD=... python -m scripts.crear_usuarios --admin-email ...`.
-- Contrato completo para el frontend: `docs/contratos/api_sprint2.md`. Despliegue: `docs/despliegue.md`.
-- Base ya creada en el Sprint 1: `python -m scripts.inicializar_bd --migrar` y luego `python -m scripts.inicializar_bd`.
+* Contraseñas con **scrypt** (sal por contraseña); nunca se guardan en claro. JWT HS256 firmado con `JWT_SECRET`.
+* Protege rutas con `Depends(requiere_roles("EMPLEADO", "ADMIN"))` (401 sin sesión, 403 sin permiso). El rol se lee de la BD en cada petición.
+* El precio **siempre** se calcula en el servidor; `precio_unitario_esperado` solo sirve para avisar cambios (409 `PRECIO_CAMBIADO`).
+* Primer administrador: `ADMIN_PASSWORD=... python -m scripts.crear_usuarios --admin-email ...`.
+* Contrato completo para el frontend: `docs/contratos/api_sprint2.md`. Despliegue: `docs/despliegue.md`.
+* Base ya creada en el Sprint 1: `python -m scripts.inicializar_bd --migrar` y luego `python -m scripts.inicializar_bd`.

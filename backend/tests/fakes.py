@@ -24,6 +24,7 @@ _HASH_ADMIN = hashear_password("Admin123*")
 
 class RepoUsuariosFalso:
     def __init__(self):
+        self.contextos_auditoria = []  # T2-22: (usuario_id, ip, user_agent) de cada fijar_contexto_auditoria
         self.usuarios = [
             {"id": 1, "nombre": "Camila Rojas", "email": "cliente@pizzasmart.co",
              "password_hash": _HASH_CLIENTE, "rol": "CLIENTE", "activo": True},
@@ -51,6 +52,9 @@ class RepoUsuariosFalso:
         for u in self.usuarios:
             if u["id"] == usuario_id:
                 u["password_hash"] = password_hash
+
+    def fijar_contexto_auditoria(self, usuario_id, ip, user_agent):
+        self.contextos_auditoria.append((usuario_id, ip, user_agent))
 
 
 def _variante(producto_id, nombre, base, variante_id_inicial, activo=True, disponible=True):
