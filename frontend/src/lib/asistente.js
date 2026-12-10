@@ -52,13 +52,22 @@ export const nombreGrupo = (k) => ETIQUETA_GRUPO[k] ?? k;
 
 const RUIDO = /\b(si|sí|quiero|no|sin|con|que|lleve|llevar|me|gusta|gustan|los|las|el|la|un|una|unos|unas|de|tambien|ingredientes?|pizza|pizzas|por favor|porfa)\b/g;
 
+const SIN_FILTRO = /^(ninguno|ninguna|nada|ningun ingrediente|sin preferencia|no tengo preferencia|cualquiera|me da igual)$/;
+
+/** "Sí quiero queso y chorizo" -> ["queso", "chorizo"]. "Ninguno" / "Sin preferencia" -> []. */
+export function terminosDe(texto) {
+  const limpio = sinTildes(texto);
+  if (SIN_FILTRO.test(limpio)) return [];
+  return limpio.replace(RUIDO, " ").split(/[,;]|\sy\s|\se\s|\so\s/).map((t) => t.replace(/\s+/g, " ").trim()).filter(Boolean);
+}
+
 /** "Sí quiero queso y chorizo" -> {ok:true, claves:["queso","chorizo"], patrones:{...}}.
  *  "Sin preferencia" / "Ninguno" -> lista vacía válida. "hola" -> {ok:false, motivo:"no_entendi"}. */
 export function interpretarIngredientes(texto, ingredientesCatalogo = []) {
   const limpio = sinTildes(texto);
   if (!limpio) return { ok: false, motivo: "no_entendi" };
-  if (/^(ninguno|ninguna|nada|ningun ingrediente|sin preferencia|no tengo preferencia|cualquiera|me da igual)$/.test(limpio)) return { ok: true, claves: [], patrones: {} };
-  const trozos = limpio.replace(RUIDO, " ").split(/[,;]|\sy\s|\se\s|\so\s/).map((t) => t.replace(/\s+/g, " ").trim()).filter(Boolean);
+  if (SIN_FILTRO.test(limpio)) return { ok: true, claves: [], patrones: {} };
+  const trozos = terminosDe(texto);
   const claves = [];
   const patrones = {};
   for (const t of trozos) {

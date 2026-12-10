@@ -40,6 +40,8 @@ uvicorn app.main:app --reload
 | GET | `/api/v1/pedidos/mis` · `/pedidos/{id}` | Pedidos y comprobante |
 | GET | `/api/v1/pedidos` | Tablero del personal (EMPLEADO/ADMIN): filtros `estado`, `desde`, `hasta`, `limite` (T3-11) |
 | PATCH | `/api/v1/pedidos/{id}/estado` | Avanza PENDIENTE → EN_PREPARACION → ENTREGADO; 409 si salta o retrocede (T3-11, T3-12). Contrato: [api_sprint3.md](../docs/contratos/api_sprint3.md) |
+| POST | `/api/v1/recomendaciones` | Asistente (público): hasta 3 pizzas según `gustos`, `evitar`, `presupuesto` y `personas`, con precio real y motivo; `tipo` RECOMENDACIONES, SIN_COINCIDENCIAS (con `alternativas`), PRESUPUESTO_INSUFICIENTE o GRUPO_GRANDE. Sin IA externa (T3-13, T3-14). Contrato: [api_recomendaciones.md](../docs/contratos/api_recomendaciones.md) |
+| GET | `/api/v1/recomendaciones/mas-vendidas` | Ranking por unidades de pedidos ENTREGADO (empate: menor precio); sin ventas entregadas responde DESTACADAS sin afirmar popularidad. `limite` 1–10 (T3-14) |
 | GET | `/api/v1/productos/{id}` | Detalle de un producto activo con categoría, variantes (`precio_total` = base + adicional) e ingredientes. 404 si no existe, está inactivo o su categoría está inactiva |
 | GET | `/api/v1/admin/productos` | **ADMIN** · Todos los productos (también inactivos) con variantes, ingredientes y `tiene_pedidos`; filtros `categoria_id`, `activo` (T3-09) |
 | GET | `/api/v1/admin/productos/{id}` | **ADMIN** · Un producto con todas sus variantes (T3-09) |
@@ -51,6 +53,8 @@ uvicorn app.main:app --reload
 | PATCH | `/api/v1/admin/productos/{id}/variantes/{variante_id}` | **ADMIN** · Cambia precio, nombre, diámetro o `activo` de la variante (T3-09) |
 | DELETE | `/api/v1/admin/productos/{id}/variantes/{variante_id}` | **ADMIN** · Borra la variante; 409 si tiene pedidos o es la única del producto (T3-09) |
 | GET | `/api/v1/admin/ingredientes` | **ADMIN** · Ingredientes (por id) para el formulario de producto (T3-09). En POST/PATCH/PUT de productos un ingrediente puede enviarse por id (`2`) o nuevo (`{"nombre": "Pesto", "es_vegetariano": true}`): se crea en la misma transacción o se reutiliza el que ya tenga ese nombre (T3-10) |
+| GET, POST | `/api/v1/admin/cupones` | **ADMIN** · Lista los cupones con sus `usos` · crea uno (`codigo`, `porcentaje` 1–100, `activo`) |
+| PATCH, DELETE | `/api/v1/admin/cupones/{id}` | **ADMIN** · Cambia `porcentaje` o `activo` · borra si nunca se usó (409 si tiene pedidos) |
 
 ## Pruebas
 

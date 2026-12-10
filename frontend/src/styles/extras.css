@@ -111,3 +111,29 @@ html,body{overflow-x:clip}
 .order-items li,.order-line{display:flex;justify-content:space-between;gap:10px;font-size:12px;padding:6px 0;border-bottom:1px solid var(--line);margin:0}
 .order-line.total{border:0;font-size:14px}
 @media (max-width:860px){.order-board{grid-template-columns:1fr}}
+
+/* Acceso al panel en móvil, cupones y más vendidas */
+.panel-link{display:none;color:#fff;border:1px solid var(--orange);border-radius:6px;padding:9px 11px;font-size:11px;font-weight:700}
+@media (max-width:760px){.panel-link{display:inline-block}}
+.coupon-form{display:grid;grid-template-columns:1fr 160px auto;gap:12px;align-items:start;background:#151517;border:1px solid var(--line);border-radius:8px;padding:18px 22px;margin-bottom:18px}
+.coupon-form label{color:#aaa7a4;font-size:11px}
+.coupon-form input,.coupon-list input{width:100%;margin-top:6px;background:#101012;border:1px solid var(--line);border-radius:6px;color:#fff;padding:10px;font:inherit;font-size:13px}
+.coupon-form input[aria-invalid=true]{border-color:#ee4b45}
+.coupon-form em{display:block;color:#ee6965;font-style:normal;font-size:11px;margin-top:5px}
+.coupon-form button{margin-top:20px;border:0;background:var(--orange);color:#fff;border-radius:6px;padding:12px 16px;font-size:12px;font-weight:700;cursor:pointer}
+.coupon-list{list-style:none;margin:0;padding:0;background:#151517;border:1px solid var(--line);border-radius:8px}
+.coupon-list li{display:grid;grid-template-columns:1fr 80px 90px auto;gap:14px;align-items:center;padding:15px 22px;font-size:13px}
+.coupon-list li+li{border-top:1px solid var(--line)}
+.coupon-list input{margin-top:0}
+.coupon-info{min-width:0}
+.coupon-info strong{display:block;overflow-wrap:anywhere;letter-spacing:.04em}
+.coupon-info small{color:#858286;font-size:11px}
+.coupon-list .status{font-size:10px}
+.coupon-list .row-actions{justify-content:flex-end;min-width:235px}
+@media (max-width:760px){
+  .coupon-form{grid-template-columns:1fr;padding:16px}
+  .coupon-form button{margin-top:0}
+  .coupon-list li{grid-template-columns:1fr auto auto;padding:15px 16px}
+  .coupon-list input{width:70px}
+  .coupon-list .row-actions{grid-column:1/-1;justify-content:flex-start;flex-wrap:wrap;min-width:0}
+}

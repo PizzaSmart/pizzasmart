@@ -81,6 +81,25 @@ export const PEDIDOS_SEMILLA = [
 
 const CLAVE_ESTADOS = "pizzasmart.demo.estados";
 const CLAVE_ADMIN = "pizzasmart.demo.catalogoAdmin";
+const CLAVE_CUPONES = "pizzasmart.demo.cupones";
+const cuponesDemo = () => leer(CLAVE_CUPONES, [{ id: 1, codigo: "PIZZA10", porcentaje: 10, activo: true, usos: 0 }, { id: 2, codigo: "PRIMERPEDIDO", porcentaje: 10, activo: true, usos: 0 }]);
+const cuponDemo = (codigo) => cuponesDemo().find((x) => x.activo && x.codigo === String(codigo ?? "").trim().toUpperCase());
+function demoAdminCupones(metodo, camino, cuerpo) {
+  const lista = cuponesDemo();
+  if (camino === "/admin/cupones") {
+    if (metodo === "GET") return ok(lista);
+    if (lista.some((x) => x.codigo === cuerpo.codigo)) return falla(409, "CONFLICTO", "Ya existe un cupón con ese código.");
+    const nuevo = { id: Math.max(0, ...lista.map((x) => x.id)) + 1, usos: 0, ...cuerpo };
+    guardar(CLAVE_CUPONES, [...lista, nuevo]);
+    return ok(nuevo, 201);
+  }
+  const actual = lista.find((x) => x.id === Number(camino.split("/")[3]));
+  if (!actual) return falla(404, "NO_ENCONTRADO", "El cupón no existe.");
+  if (metodo === "DELETE") { guardar(CLAVE_CUPONES, lista.filter((x) => x !== actual)); return ok(null, 204); }
+  Object.assign(actual, cuerpo);
+  guardar(CLAVE_CUPONES, lista);
+  return ok(actual);
+}
 const NOMBRES_DEMO = ["Camila Rojas", "Julián Pérez", "Mariana Soto", "Andrés Gil", "Laura Díaz"];
 
 /** Pedidos del local en demo: los semilla + los que hizo el cliente en este navegador + 3 de apoyo. */
@@ -176,6 +195,7 @@ export async function demoFetch(ruta, init = {}) {
     if (!u) return falla(401, "NO_AUTENTICADO", "Tu sesión venció. Inicia sesión de nuevo.");
     if (camino.startsWith("/admin/")) {
       if (u.rol !== "ADMIN") return falla(403, "SIN_PERMISO", "Solo el administrador puede gestionar el catálogo.");
+      if (camino.startsWith("/admin/cupones")) return demoAdminCupones(metodo, camino, cuerpo);
       return demoAdminCatalogo(metodo, camino, cuerpo);
     }
     if (u.rol === "CLIENTE") return falla(403, "SIN_PERMISO", "No tienes permiso para ver los pedidos del local.");
@@ -212,6 +232,16 @@ export async function demoFetch(ruta, init = {}) {
     guardar(CLAVE_CUENTAS, [...cuentas, nueva]);
     return ok(sesionDe(nueva), 201);
   }
+  if (metodo === "POST" && camino === "/pedidos/cotizacion") { // el carrito solo usa el porcentaje del cupón
+    const cupon = cuponDemo(cuerpo.cupon);
+    return cupon ? ok({ cupon: cupon.codigo, cupon_porcentaje: cupon.porcentaje }) : falla(422, "DATOS_INVALIDOS", "Cupón no válido. Revisa el código e inténtalo de nuevo.", [{ campo: "cupon", mensaje: "Cupón no válido." }]);
+  }
+  if (metodo === "GET" && camino === "/recomendaciones/mas-vendidas") {
+    const unidades = {};
+    for (const p of pedidosDelLocal()) if (p.estado === "ENTREGADO") for (const i of p.items) unidades[i.nombre] = (unidades[i.nombre] ?? 0) + i.cantidad;
+    const items = Object.entries(unidades).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([nombre, n], i) => ({ puesto: i + 1, producto_id: nombre, nombre, unidades_entregadas: n }));
+    return ok({ tipo: items.length ? "MAS_VENDIDAS" : "DESTACADAS", items });
+  }
   if (metodo === "POST" && camino === "/pedidos") {
     const u = usuarioDelToken(init);
     if (!u) return falla(401, "NO_AUTENTICADO", "Tu sesión venció. Inicia sesión de nuevo.");
@@ -241,7 +271,7 @@ export async function demoFetch(ruta, init = {}) {
     const pedidos = leer(CLAVE_PEDIDOS, []);
     const id = Math.max(1050, ...pedidos.map((x) => x.id)) + 1;
     const subtotal = lineas.reduce((s, l) => s + l.precio_unitario_historico * l.cantidad, 0);
-    const descuento = ["PIZZA10", "PRIMERPEDIDO"].includes(String(cuerpo.cupon ?? "").toUpperCase()) ? Math.round(subtotal * 0.1) : 0;
+    const descuento = Math.round(subtotal * (cuponDemo(cuerpo.cupon)?.porcentaje ?? 0) / 100);
     const total = subtotal - descuento + envioReal;
     const pedido = { id, codigo: `PS-${id}`, estado: "PENDIENTE", subtotal, descuento, total, costo_envio: envioReal, creado_en: new Date().toISOString(), nombre_cliente: cuerpo.nombre_cliente, items: lineas };
     guardar(CLAVE_PEDIDOS, [...pedidos, pedido]);

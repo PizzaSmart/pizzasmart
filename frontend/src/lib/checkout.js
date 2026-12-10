@@ -51,6 +51,7 @@ export function normalizarPedido(resp, items, { costoEnvio, form }) {
   return {
     id: resp.id, codigo: resp.codigo ?? null, estado: resp.estado ?? "PENDIENTE", creado_en: resp.creado_en ?? new Date().toISOString(),
     total: Number(resp.total ?? subtotal + costoEnvio), costo_envio: Number(resp.costo_envio ?? costoEnvio),
+    descuento: Number(resp.descuento ?? 0),
     nombre_cliente: resp.nombre_cliente ?? form.nombre, items: lineas,
   };
 }
