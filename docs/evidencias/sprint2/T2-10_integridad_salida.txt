@@ -1,0 +1,45 @@
+BEGIN
+CREATE TABLE
+DO
+DO
+DO
+DO
+DO
+DO
+DO
+DO
+DO
+DO
+DO
+DO
+DO
+DO
+                     caso                     | resultado |                               detalle                               
+----------------------------------------------+-----------+---------------------------------------------------------------------
+ BD-01 total incoherente                      | OK        | Rechazado por ck_pedidos_total
+ BD-02 cantidad 11                            | OK        | Rechazada (CHECK 1..10)
+ BD-03 línea repetida                         | OK        | Rechazada (UNIQUE pedido+variante): hay que sumar cantidades
+ BD-04 rollback                               | OK        | pedidos antes=6 después=6
+ BD-05 línea sin pedido                       | OK        | Rechazada (FK a pedidos)
+ BD-06 borrar producto vendido                | OK        | Rechazado (ON DELETE RESTRICT): se desactiva con activo = FALSE
+ BD-07 precio histórico                       | OK        | línea=38900.00 total=76800.00 (esperado 38900 y 76800)
+ BD-08 estado inválido                        | OK        | Rechazado (CHECK de estado)
+ BD-09 domicilio sin dirección                | OK        | Rechazado (ck_pedidos_direccion)
+ BD-10 cálculo con cupón                      | OK        | Aceptado: 106700 - 10670 + 5000 = 101030
+ BD-11 cupón sin porcentaje                   | OK        | Rechazado (ck_pedidos_cupon)
+ BD-12 pedido atómico con código              | OK        | código=PS-1054 líneas=2 suma=71800.00 + envío 5000 = total 76800.00
+ BD-13 variante inactiva sin registro parcial | OK        | pedidos 8->8, líneas 13->13 (todo se deshizo)
+ BD-14 precio cambiado no se registra         | OK        | pedidos 8->8, líneas 13->13; catálogo=48900.00, cliente vio 35000
+(14 filas)
+
+ ok | fallas 
+----+--------
+ 14 |      0
+(1 fila)
+
+ROLLBACK
+ pedidos 
+---------
+       6
+(1 fila)
+

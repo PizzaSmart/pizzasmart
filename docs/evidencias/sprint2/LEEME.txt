@@ -1,0 +1,7 @@
+Evidencias de base de datos (Sprint 2). Guardar aquí las SALIDAS REALES de cada ejecución:
+
+  T2-10_integridad_salida.txt   <- psql ... -f database/pruebas/integridad_pedidos.sql -o ...
+  T2-22_auditoria_salida.txt    <- psql ... -f database/auditoria_tablas.sql -o ...
+  T2-20_bd_desplegada.png       <- captura del panel del hosting con las 10 tablas (o salida de \dt)
+
+No guardar aquí DATABASE_URL, contraseñas ni backups (.dump).

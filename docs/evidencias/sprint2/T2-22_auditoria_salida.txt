@@ -1,0 +1,157 @@
+ servidor | cliente | resultado 
+----------+---------+-----------
+ UTF8     | UTF8    | OK
+(1 row)
+
+         tabla          | resultado 
+------------------------+-----------
+ categorias             | OK
+ cupones                | OK
+ detalle_pedido         | OK
+ ingredientes           | OK
+ pedidos                | OK
+ productos              | OK
+ productos_ingredientes | OK
+ usuarios               | OK
+ variantes_producto     | OK
+ zonas_envio            | OK
+(10 rows)
+
+         tabla          | filas 
+------------------------+-------
+ usuarios               |     3
+ categorias             |     5
+ ingredientes           |    22
+ productos              |     7
+ productos_ingredientes |    28
+ variantes_producto     |    21
+ zonas_envio            |     4
+ cupones                |     2
+ pedidos                |     6
+ detalle_pedido         |    11
+(10 rows)
+
+         tabla          |                    restriccion                     |  tipo  
+------------------------+----------------------------------------------------+--------
+ usuarios               | usuarios_rol_check                                 | CHECK
+ usuarios               | usuarios_pkey                                      | PK
+ usuarios               | usuarios_email_key                                 | UNIQUE
+ categorias             | categorias_pkey                                    | PK
+ categorias             | categorias_nombre_key                              | UNIQUE
+ ingredientes           | ingredientes_calorias_aprox_check                  | CHECK
+ ingredientes           | ingredientes_pkey                                  | PK
+ ingredientes           | ingredientes_nombre_key                            | UNIQUE
+ productos              | productos_precio_base_check                        | CHECK
+ productos              | productos_categoria_id_fkey                        | FK
+ productos              | productos_pkey                                     | PK
+ productos_ingredientes | productos_ingredientes_ingrediente_id_fkey         | FK
+ productos_ingredientes | productos_ingredientes_producto_id_fkey            | FK
+ productos_ingredientes | productos_ingredientes_pkey                        | PK
+ variantes_producto     | variantes_producto_diametro_cm_check               | CHECK
+ variantes_producto     | variantes_producto_producto_id_fkey                | FK
+ variantes_producto     | variantes_producto_pkey                            | PK
+ variantes_producto     | variantes_producto_producto_id_nombre_variante_key | UNIQUE
+ zonas_envio            | zonas_envio_check                                  | CHECK
+ zonas_envio            | zonas_envio_km_min_check                           | CHECK
+ zonas_envio            | zonas_envio_precio_check                           | CHECK
+ zonas_envio            | zonas_envio_pkey                                   | PK
+ zonas_envio            | zonas_envio_nombre_key                             | UNIQUE
+ cupones                | cupones_porcentaje_check                           | CHECK
+ cupones                | cupones_pkey                                       | PK
+ cupones                | cupones_codigo_key                                 | UNIQUE
+ pedidos                | ck_pedidos_cupon                                   | CHECK
+ pedidos                | ck_pedidos_descuento                               | CHECK
+ pedidos                | ck_pedidos_direccion                               | CHECK
+ pedidos                | ck_pedidos_total                                   | CHECK
+ pedidos                | pedidos_costo_envio_check                          | CHECK
+ pedidos                | pedidos_cupon_porcentaje_check                     | CHECK
+ pedidos                | pedidos_descuento_check                            | CHECK
+ pedidos                | pedidos_estado_check                               | CHECK
+ pedidos                | pedidos_metodo_pago_check                          | CHECK
+ pedidos                | pedidos_subtotal_check                             | CHECK
+ pedidos                | pedidos_tipo_entrega_check                         | CHECK
+ pedidos                | pedidos_total_check                                | CHECK
+ pedidos                | pedidos_usuario_id_fkey                            | FK
+ pedidos                | pedidos_zona_envio_id_fkey                         | FK
+ pedidos                | pedidos_pkey                                       | PK
+ detalle_pedido         | detalle_pedido_cantidad_check                      | CHECK
+ detalle_pedido         | detalle_pedido_precio_unitario_historico_check     | CHECK
+ detalle_pedido         | detalle_pedido_pedido_id_fkey                      | FK
+ detalle_pedido         | detalle_pedido_producto_id_fkey                    | FK
+ detalle_pedido         | detalle_pedido_variante_id_fkey                    | FK
+ detalle_pedido         | detalle_pedido_pkey                                | PK
+ detalle_pedido         | detalle_pedido_pedido_id_variante_id_key           | UNIQUE
+(48 rows)
+
+         tabla          |                       indice                       
+------------------------+----------------------------------------------------
+ categorias             | categorias_nombre_key
+ categorias             | categorias_pkey
+ categorias             | idx_categorias_orden
+ cupones                | cupones_codigo_key
+ cupones                | cupones_pkey
+ detalle_pedido         | detalle_pedido_pedido_id_variante_id_key
+ detalle_pedido         | detalle_pedido_pkey
+ detalle_pedido         | idx_detalle_pedido
+ detalle_pedido         | idx_detalle_producto
+ detalle_pedido         | idx_detalle_variante
+ ingredientes           | ingredientes_nombre_key
+ ingredientes           | ingredientes_pkey
+ pedidos                | idx_pedidos_estado_fecha
+ pedidos                | idx_pedidos_usuario
+ pedidos                | pedidos_pkey
+ productos              | idx_productos_categoria_activo
+ productos              | productos_pkey
+ productos_ingredientes | idx_prod_ingredientes_ingrediente
+ productos_ingredientes | productos_ingredientes_pkey
+ usuarios               | usuarios_email_key
+ usuarios               | usuarios_pkey
+ variantes_producto     | idx_variantes_producto
+ variantes_producto     | variantes_producto_pkey
+ variantes_producto     | variantes_producto_producto_id_nombre_variante_key
+ zonas_envio            | zonas_envio_nombre_key
+ zonas_envio            | zonas_envio_pkey
+(26 rows)
+
+                 regla                 | filas_malas | resultado 
+---------------------------------------+-------------+-----------
+ total <> subtotal - descuento + envío |           0 | OK
+ subtotal <> suma de líneas            |           0 | OK
+ pedido sin líneas                     |           0 | OK
+ línea huérfana (sin pedido)           |           0 | OK
+ domicilio sin dirección               |           0 | OK
+ cupón sin porcentaje (o al revés)     |           0 | OK
+(6 rows)
+
+         email          |   rol    | inicio_hash | activo | resultado 
+------------------------+----------+-------------+--------+-----------
+ cliente@pizzasmart.co  | CLIENTE  | scrypt$     | t      | OK
+ empleado@pizzasmart.co | EMPLEADO | scrypt$     | t      | OK
+ admin@pizzasmart.co    | ADMIN    | scrypt$     | t      | OK
+(3 rows)
+
+ orden |  categoria   | pizzas_activas 
+-------+--------------+----------------
+     1 | Clásicas     |              2
+     2 | Especiales   |              2
+     3 | Vegetarianas |              1
+     4 | Picantes     |              1
+     5 | Postres      |              0
+(5 rows)
+
+ id |    nombre     | activo | disponible |  desde   
+----+---------------+--------+------------+----------
+  1 | Pamplona      | t      | t          | 28900.00
+  2 | Navarra       | t      | f          | 32900.00
+  3 | Vegetariana   | t      | t          | 26900.00
+  4 | Margarita     | t      | t          | 22900.00
+  5 | Diablo        | t      | t          | 30900.00
+  6 | Cuatro quesos | t      | t          | 31900.00
+  7 | Hawaiana      | f      | t          | 25900.00
+(7 rows)
+
+ textos_corruptos | resultado 
+------------------+-----------
+                0 | OK
+(1 row)
+

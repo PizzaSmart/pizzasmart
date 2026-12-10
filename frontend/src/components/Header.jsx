@@ -1,24 +1,50 @@
-import { Link, NavLink } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { Link, useLocation } from "react-router-dom";
+import { useAuth } from "../context/AuthContext.jsx";
+import { useCart } from "../context/CartContext.jsx";
+import { esPersonal, nombreRol } from "../lib/sesion.js";
+import { IconoCarrito } from "./Iconos.jsx";
 
-const enlace = ({ isActive }) =>
-  `text-sm transition hover:text-ink ${isActive ? "text-ink" : "text-ink-secondary"}`;
-
-/** Cabecera de la carta. Login y carrito se activan en el Sprint 2 (HU-03, HU-05). */
+/** Cabecera del mockup V6 (T2-16): marca, navegación, sesión y carrito con contador. */
 export default function Header() {
+  const { pathname } = useLocation();
+  const { usuario, abrirLogin, abrirRegistro, cerrarSesion } = useAuth();
+  const { unidades, abrir } = useCart();
+  const [menuAbierto, setMenuAbierto] = useState(false);
+  useEffect(() => setMenuAbierto(false), [pathname]);
+
+  const actual = (ok) => (ok ? "current" : "");
+  const iniciales = usuario?.nombre.split(" ").map((p) => p[0]).join("").slice(0, 2).toUpperCase();
+
   return (
-    <header className="border-b bg-page/80 backdrop-blur">
-      <div className="mx-auto flex h-16 max-w-6xl items-center gap-6 px-4 sm:px-6">
-        <Link to="/" className="font-titulo text-lg font-extrabold tracking-tight">
-          PIZZA<span className="text-brand">SMART</span>
-        </Link>
-        <nav aria-label="Principal" className="ml-auto flex items-center gap-5">
-          <NavLink to="/" end className={enlace}>Menú</NavLink>
-          <span className="hidden text-sm text-ink-faint sm:inline" title="Disponible en el Sprint 3">Asistente</span>
-          <span className="rounded-xl border px-3 py-1.5 text-sm text-ink-secondary" aria-label="Carrito, 0 productos">
-            Carrito · 0
-          </span>
-        </nav>
+    <header className="topbar">
+      <Link className="brand" to="/" aria-label="PizzaSmart, inicio">PIZZA<span>SMART</span></Link>
+      <nav className={menuAbierto ? "nav-links open" : "nav-links"} aria-label="Principal">
+        <Link to="/" className={actual(pathname === "/")}>Inicio</Link>
+        <Link to="/menu" className={actual(pathname === "/menu" || pathname.startsWith("/pizza/"))}>Menú</Link>
+        {usuario && !esPersonal(usuario.rol) && <Link to="/pedidos" className={actual(pathname.startsWith("/pedidos"))}>Mis pedidos</Link>}
+        {usuario && esPersonal(usuario.rol) && <Link to="/panel" className={actual(pathname.startsWith("/panel"))}>Panel</Link>}
+      </nav>
+      <div className="header-actions">
+        {usuario ? (
+          <>
+            <span className="user-chip"><b>{iniciales}</b>{nombreRol(usuario.rol)}</span>
+            <button className="login-button" onClick={cerrarSesion}>
+              <span className="long">Cerrar sesión</span><span className="short">Salir</span>
+            </button>
+          </>
+        ) : (
+          <>
+            <button className="login-button" onClick={() => abrirLogin()}>Iniciar sesión</button>
+            <button className="register-button" onClick={abrirRegistro}>Registrarse</button>
+          </>
+        )}
+        <button className="cart-button" onClick={abrir} aria-label={`Carrito, ${unidades} ${unidades === 1 ? "producto" : "productos"}`}>
+          <IconoCarrito /><span>Carrito</span><b>{unidades}</b>
+        </button>
       </div>
+      <button className={menuAbierto ? "menu-toggle active" : "menu-toggle"} onClick={() => setMenuAbierto((v) => !v)}
+        aria-label="Abrir menú" aria-expanded={menuAbierto}><i /><i /></button>
     </header>
   );
 }

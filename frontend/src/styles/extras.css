@@ -1,0 +1,113 @@
+/* Piezas de Sprint 2 que el mockup V6 no dibuja: reutilizan sus variables y proporciones. */
+
+/* Accesibilidad: texto solo para lectores de pantalla */
+.sr-only{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+a.back-link{display:inline-block}
+
+/* Esqueletos de carga (T2-02) */
+.skeleton{background:linear-gradient(90deg,#19191c 25%,#222226 50%,#19191c 75%);background-size:200% 100%;animation:ps-shimmer 1.4s ease-in-out infinite;border-radius:6px}
+.skeleton-card .pizza-image{height:180px;border-radius:0}
+.skeleton-line{height:12px;margin:12px 0}
+.skeleton-line.w60{width:60%}.skeleton-line.w40{width:40%}.skeleton-line.tall{height:34px}
+.skeleton-block{height:90px;margin-top:18px}
+.product-detail-image.skeleton{min-height:360px}
+@keyframes ps-shimmer{to{background-position:-200% 0}}
+@media (prefers-reduced-motion:reduce){.skeleton{animation:none}}
+
+/* Acciones dentro de avisos (reintentar, entendido) */
+.notice-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.notice-button{border:1px solid currentColor;color:inherit;background:transparent;border-radius:5px;padding:7px 12px;font-size:10px;font-weight:700;cursor:pointer}
+.notice-button:hover{background:#ffffff0f}
+.filter-error{border:1px solid #ee4b454d !important;color:#ee6965 !important}
+
+/* Cambio de precio (T2-04 / T2-08) */
+.price-change ul{list-style:none;margin:6px 0 2px;padding:0;display:grid;gap:5px}
+.price-change li{display:flex;justify-content:space-between;gap:10px;color:#e8e4de}
+.price-change li s{color:#9b9997}
+.price-change li b{white-space:nowrap}
+.checkout-view > .inline-notice,.cart-drawer > .inline-notice{margin-left:0;margin-right:0}
+
+/* Nombre obligatorio del pedido ocupa toda la fila */
+.checkout-fields .field-full{grid-column:1 / -1}
+
+/* Comprobante dentro del panel de «Pedido recibido» (T2-08) */
+.receipt{list-style:none;margin:18px 0 20px;padding:14px 16px;width:100%;max-width:340px;border:1px solid var(--line);border-radius:8px;background:#ffffff08;display:grid;gap:8px;font-size:11px;color:#d6d3cf;text-align:left}
+.receipt li{display:flex;justify-content:space-between;gap:12px}
+.receipt small{color:var(--muted)}
+.receipt .receipt-total{border-top:1px solid var(--line);padding-top:9px;font-size:12px;color:#fff}
+.receipt .receipt-total b{color:var(--orange)}
+
+/* Nota al pie de «Mis pedidos» */
+.demo-note{margin-top:18px;font-size:10px;color:var(--muted)}
+.demo-note a{text-decoration:underline}
+.demo-link.inline{background:none;border:0;color:inherit;text-decoration:underline;cursor:pointer;font-size:inherit;padding:0}
+
+.drawer-overlay{pointer-events:none}.drawer-overlay.visible{pointer-events:auto}
+button:disabled{cursor:not-allowed}
+
+/* Móvil: el mockup desborda la cabecera a 390 px (aparece scroll horizontal); aquí se compacta. */
+@media (max-width:520px){
+  .topbar{gap:8px}
+  .header-actions{gap:6px;min-width:0}
+  .header-actions .login-button,.header-actions .register-button{padding-left:8px;padding-right:8px;font-size:10px}
+  .cart-button{padding-left:10px;padding-right:10px}
+  .cart-button > span{display:none}
+  .brand{font-size:15px}
+}
+html,body{overflow-x:clip}
+/* Panel interno (Sprint 3): reutiliza las variables y el lenguaje de las tablas admin del mockup V6 */
+.panel-tabs{display:flex;align-items:center;gap:6px;margin-bottom:26px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.panel-tabs a{color:#858286;padding:11px 16px;font-size:12px;font-weight:700;border-bottom:2px solid transparent;margin-bottom:-1px}
+.panel-tabs a.active{color:#fff;border-bottom-color:var(--orange)}
+.panel-user{margin-left:auto;color:#777477;font-size:10px}
+.panel-shell .admin-topbar{margin-bottom:22px}
+.panel-shell .admin-actions button.primary,.form-actions .primary,.order-foot .primary{border:1px solid var(--orange);background:var(--orange);color:#fff;border-radius:5px;padding:10px 13px;font-size:10px;font-weight:700;cursor:pointer}
+.form-actions .primary.danger{background:#ee4b45;border-color:#ee4b45}
+.form-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:22px}
+.form-actions button,.row-actions button,.variants-head button{border:1px solid var(--line);color:#fff;background:transparent;border-radius:5px;padding:9px 12px;font-size:10px;font-weight:600;cursor:pointer}
+.row-actions{display:flex;gap:6px}
+.row-actions .danger{color:#ee6965;border-color:#ee4b4540}
+.products-table .admin-row{grid-template-columns:1.3fr 1.5fr .6fr .8fr}
+.product-cell{display:flex;align-items:center;gap:12px}
+.product-cell img,.product-cell .cat-noimg{width:44px;height:44px;border-radius:8px;object-fit:cover;flex:none}
+.product-cell .cat-noimg{display:grid;place-items:center;background:#1b1b1e;font-size:7px;color:#5f5c60;text-align:center}
+.product-cell small{display:block;color:#6f6c70;margin-top:3px}
+.variant-summary{display:flex;flex-wrap:wrap;gap:6px}
+.variant-summary i{font-style:normal;border:1px solid var(--line);border-radius:99px;padding:3px 8px;color:#bdb9b4}
+.variant-summary i.off{opacity:.45;text-decoration:line-through}
+.form-modal{max-width:640px;max-height:92vh;overflow-y:auto}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.form-modal label{display:block;color:#aaa7a4;font-size:11px;margin-top:12px}
+.form-modal input:not([type=checkbox]):not([type=file]),.form-modal select,.form-modal textarea{width:100%;margin-top:6px;background:#101012;border:1px solid var(--line);border-radius:6px;color:#fff;padding:10px;font:inherit;font-size:12px}
+.form-modal .invalid{border-color:#ee4b45}
+.form-modal em{display:block;color:#ee6965;font-style:normal;font-size:10px;margin-top:5px}
+.check-row{display:flex !important;align-items:center;gap:8px}
+.variants-head{display:flex;justify-content:space-between;align-items:center;margin-top:20px}
+.variant-row{display:grid;grid-template-columns:1fr .8fr 1fr auto auto;gap:8px;align-items:end;margin-top:6px}
+.variant-row .variant-error{grid-column:1/-1;margin-top:0}
+.remove-variant{border:1px solid var(--line);background:transparent;color:#fff;border-radius:5px;width:34px;height:34px;cursor:pointer}
+.remove-variant:disabled{opacity:.35;cursor:not-allowed}
+.image-picker{display:flex;align-items:center;gap:14px;margin-top:6px}
+.image-picker img,.image-empty{width:84px;height:84px;border-radius:10px;object-fit:cover;background:#1b1b1e;display:grid;place-items:center;font-size:9px;color:#5f5c60}
+.image-upload{border:1px solid var(--line);border-radius:6px;padding:9px 12px;cursor:pointer;color:#fff !important}
+.image-upload input{display:none}
+.image-label{color:#aaa7a4;font-size:11px}
+.confirm-modal{max-width:440px}
+@media (max-width:640px){.form-grid{grid-template-columns:1fr}.variant-row{grid-template-columns:1fr 1fr}.products-table .admin-row{min-width:560px}}
+
+/* Tablero de pedidos */
+.order-board{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;align-items:start}
+.order-column{background:#121214;border:1px solid var(--line);border-radius:10px;padding:14px;min-width:0}
+.order-column h2{display:flex;justify-content:space-between;align-items:center;margin:0 0 12px;font-size:12px}
+.order-column h2 b{color:#777477}
+.column-empty{color:#5f5c60;font-size:11px;text-align:center;padding:18px 0;margin:0}
+.order-card{background:#151517;border:1px solid var(--line);border-radius:8px;padding:12px;margin-bottom:10px}
+.order-open{display:block;width:100%;text-align:left;background:none;border:0;color:inherit;padding:0;cursor:pointer}
+.order-open strong{display:block;font-size:13px}
+.order-open span{display:block;color:#cfcbc6;font-size:12px;margin-top:3px}
+.order-open small{display:block;color:#7f7c7f;font-size:10px;margin-top:5px}
+.order-foot{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:12px}
+.order-items{list-style:none;padding:0;margin:16px 0 8px}
+.order-items li,.order-line{display:flex;justify-content:space-between;gap:10px;font-size:12px;padding:6px 0;border-bottom:1px solid var(--line);margin:0}
+.order-line.total{border:0;font-size:14px}
+@media (max-width:860px){.order-board{grid-template-columns:1fr}}

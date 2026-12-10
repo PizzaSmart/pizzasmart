@@ -1,0 +1,4 @@
+# T2-19: scripts SQL con saltos de línea LF (sin CR sueltos que rompan psql)
+*.sql text eol=lf
+*.py  text eol=lf
+*.md  text eol=lf

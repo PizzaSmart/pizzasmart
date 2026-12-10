@@ -1,0 +1,48 @@
+name: backend
+
+on:
+  push:
+    branches: [develop, main]
+    paths: ["backend/**", "database/**", ".github/workflows/backend.yml"]
+  pull_request:
+    paths: ["backend/**", "database/**", ".github/workflows/backend.yml"]
+
+jobs:
+  pruebas:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: pizzasmart
+          POSTGRES_PASSWORD: pizzasmart
+          POSTGRES_DB: pizzasmart
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U pizzasmart"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      TEST_DATABASE_URL: postgresql://pizzasmart:pizzasmart@localhost:5432/pizzasmart
+      JWT_SECRET: clave-solo-para-ci-0123456789-abcdefghijklmnop
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: backend/requirements.txt
+      - run: pip install -r requirements.txt
+      - name: Pruebas (incluye las de PostgreSQL real)
+        run: pytest -v
+      - name: Carga real de la BD y scripts SQL de integridad (T2-10, T2-22)
+        env:
+          DATABASE_URL: postgresql://pizzasmart:pizzasmart@localhost:5432/pizzasmart
+        run: |
+          python -m scripts.inicializar_bd
+          psql "$TEST_DATABASE_URL" -f ../database/pruebas/integridad_pedidos.sql
+          psql "$TEST_DATABASE_URL" -f ../database/auditoria_tablas.sql
+          # T2-22: inicializar_bd ya lo aplicó; esta segunda vez comprueba que es repetible
+          psql "$TEST_DATABASE_URL" -v ON_ERROR_STOP=1 -f ../database/auditoria_triggers.sql

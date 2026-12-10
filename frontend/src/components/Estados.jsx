@@ -1,42 +1,40 @@
-/** Estados reutilizables: carga (esqueleto), aviso/error y vacío. */
+/** Estados reutilizables con las clases del mockup V6: carga (esqueleto), aviso/error y vacío. */
 export function EsqueletoTarjetas({ cantidad = 6 }) {
   return (
-    <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3" aria-busy="true" aria-label="Cargando pizzas">
+    <div className="pizza-grid" aria-busy="true" aria-label="Cargando pizzas">
       {Array.from({ length: cantidad }, (_, i) => (
-        <li key={i} className="animate-pulse overflow-hidden rounded-2xl border bg-card">
-          <div className="h-52 bg-raised" />
-          <div className="space-y-3 p-5">
-            <div className="h-5 w-2/3 rounded bg-raised" />
-            <div className="h-4 w-full rounded bg-raised" />
-            <div className="h-4 w-1/2 rounded bg-raised" />
+        <article key={i} className="pizza-card skeleton-card" aria-hidden="true">
+          <div className="pizza-image skeleton" />
+          <div className="pizza-content">
+            <div className="skeleton skeleton-line w60" />
+            <div className="skeleton skeleton-line" />
+            <div className="skeleton skeleton-line w40" />
           </div>
-        </li>
+        </article>
       ))}
-    </ul>
-  );
-}
-
-export function Aviso({ titulo, children, tono = "danger", accion }) {
-  const color = tono === "warn" ? "border-warn/40 bg-warn/10" : "border-danger/40 bg-danger/10";
-  const icono = tono === "warn" ? "text-warn" : "text-danger";
-  return (
-    <div role="alert" className={`flex gap-3 rounded-xl border p-4 ${color}`}>
-      <span aria-hidden="true" className={`grid h-6 w-6 shrink-0 place-items-center rounded-full border border-current text-sm font-bold ${icono}`}>!</span>
-      <div className="flex-1">
-        <p className="font-semibold">{titulo}</p>
-        <p className="mt-1 text-sm text-ink-secondary">{children}</p>
-        {accion && <div className="mt-3 flex flex-wrap gap-2">{accion}</div>}
-      </div>
     </div>
   );
 }
 
-export function EstadoVacio({ titulo, children, accion }) {
+/** tono: "danger" (error, rojo) | "warn" (advertencia, ámbar) | "info" (naranja). */
+export function Aviso({ titulo, children, tono = "danger", accion, role }) {
+  const clase = tono === "warn" ? "warning" : tono === "info" ? "info" : "error";
   return (
-    <div className="rounded-2xl border border-dashed px-6 py-14 text-center">
-      <h3 className="text-xl">{titulo}</h3>
-      <p className="mx-auto mt-2 max-w-md text-ink-secondary">{children}</p>
-      {accion && <div className="mt-5">{accion}</div>}
+    <div className={`inline-notice ${clase}`} role={role ?? (tono === "info" ? "status" : "alert")}>
+      <strong>{titulo}</strong>
+      {children && <span>{children}</span>}
+      {accion && <div className="notice-actions">{accion}</div>}
+    </div>
+  );
+}
+
+export function EstadoVacio({ simbolo, titulo, children, accion }) {
+  return (
+    <div className="empty-state-card catalog-empty">
+      {simbolo && <div className="empty-symbol">{simbolo}</div>}
+      <h3>{titulo}</h3>
+      {children && <p>{children}</p>}
+      {accion}
     </div>
   );
 }

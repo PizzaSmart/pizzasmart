@@ -1,32 +1,58 @@
-import { Link, Route, Routes } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { Link, Outlet, Route, Routes, useLocation } from "react-router-dom";
 import Header from "./components/Header.jsx";
+import Footer from "./components/Footer.jsx";
+import AuthModal from "./components/AuthModal.jsx";
+import CartDrawer from "./components/CartDrawer.jsx";
+import Asistente from "./components/Asistente.jsx";
+import RutaProtegida from "./components/RutaProtegida.jsx";
+import Inicio from "./pages/Inicio.jsx";
 import Menu from "./pages/Menu.jsx";
 import DetallePizza from "./pages/DetallePizza.jsx";
+import MisPedidos from "./pages/MisPedidos.jsx";
+import Panel from "./pages/Panel.jsx";
 
 function PaginaNoEncontrada() {
   return (
-    <div className="mx-auto max-w-xl px-6 py-24 text-center">
-      <h1 className="text-3xl">Esta página no existe</h1>
-      <p className="mt-3 text-ink-secondary">Revisa el enlace o vuelve a la carta.</p>
-      <Link to="/" className="btn-secundario mt-6">Ir al menú</Link>
+    <section className="section-wrap page-shell">
+      <div className="empty-state-card stats-empty">
+        <div className="empty-symbol">404</div>
+        <h3>Esta página no existe</h3>
+        <p>Revisa el enlace o vuelve a la carta.</p>
+        <Link to="/menu"><button>Ir al menú</button></Link>
+      </div>
+    </section>
+  );
+}
+
+function Estructura() {
+  const { pathname } = useLocation();
+  const [asistente, setAsistente] = useState(false);
+  useEffect(() => { window.scrollTo?.({ top: 0 }); }, [pathname]);
+  return (
+    <div className="site-shell">
+      <Header />
+      <main><Outlet context={{ abrirAsistente: () => setAsistente(true) }} /></main>
+      <Footer />
+      <Asistente abierto={asistente} onAbrir={() => setAsistente(true)} onCerrar={() => setAsistente(false)} />
+      <CartDrawer />
+      <AuthModal />
     </div>
   );
 }
 
 export default function App() {
   return (
-    <>
-      <Header />
-      <main>
-        <Routes>
-          <Route path="/" element={<Menu />} />
-          <Route path="/pizza/:id" element={<DetallePizza />} />
-          <Route path="*" element={<PaginaNoEncontrada />} />
-        </Routes>
-      </main>
-      <footer className="mt-16 border-t py-8 text-center text-sm text-ink-dim">
-        PizzaSmart · Prototipo académico
-      </footer>
-    </>
+    <Routes>
+      <Route element={<Estructura />}>
+        <Route path="/" element={<Inicio />} />
+        <Route path="/menu" element={<Menu />} />
+        <Route path="/pizza/:id" element={<DetallePizza />} />
+        <Route path="/pedidos" element={<RutaProtegida roles={["CLIENTE"]} titulo="ver tus pedidos"><MisPedidos /></RutaProtegida>} />
+        <Route path="/pedidos/:id" element={<RutaProtegida roles={["CLIENTE"]} titulo="ver tus pedidos"><MisPedidos /></RutaProtegida>} />
+        <Route path="/panel/*" element={<RutaProtegida roles={["EMPLEADO", "ADMIN"]} titulo="entrar al panel"><Panel /></RutaProtegida>} />
+        <Route path="*" element={<PaginaNoEncontrada />} />
+      </Route>
+    </Routes>
   );
 }
