@@ -29,6 +29,8 @@ export default function Header() {
         {usuario ? (
           <>
             <span className="user-chip"><b>{iniciales}</b>{nombreRol(usuario.rol)}</span>
+            {/* En móvil los enlaces quedan dentro del menú: el personal necesita el panel a la vista. */}
+            {esPersonal(usuario.rol) && <Link className="panel-link" to="/panel">Panel</Link>}
             <button className="login-button" onClick={cerrarSesion}>
               <span className="long">Cerrar sesión</span><span className="short">Salir</span>
             </button>

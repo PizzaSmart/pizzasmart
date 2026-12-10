@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { crearPedido } from "../api/pedidos.js";
-import { MODO_DEMO } from "../api/demo.js";
+import { validarCupon } from "../api/cupones.js";
 import { useAuth } from "../context/AuthContext.jsx";
 import { useCart } from "../context/CartContext.jsx";
 import { armarPedido, normalizarPedido, validarCheckout } from "../lib/checkout.js";
@@ -10,8 +10,6 @@ import { precio } from "../lib/formato.js";
 import { etiquetaPedido, guardarPedido } from "../lib/pedidosLocales.js";
 import { Flecha, IconoCarrito } from "./Iconos.jsx";
 
-const CUPONES = { PIZZA10: 10, PRIMERPEDIDO: 10 }; // solo demostración; el backend no tiene cupones en el Sprint 2
-const CUPONES_ACTIVOS = MODO_DEMO || import.meta.env.VITE_CUPONES === "true";
 const METODOS = ["Tarjeta", "PSE", "Nequi", "Daviplata", "Efectivo"];
 const BANCOS = ["Bancolombia", "Davivienda", "Banco de Bogotá", "BBVA Colombia", "Banco de Occidente", "Banco AV Villas", "Banco Caja Social", "Scotiabank Colpatria", "Banco Popular", "Itaú Colombia", "Nequi", "Daviplata"];
 
@@ -40,7 +38,9 @@ export default function CartDrawer() {
   const c = useCart();
   const ir = useNavigate();
   const [cupon, setCupon] = useState("");
-  const [estadoCupon, setEstadoCupon] = useState(null);
+  const [estadoCupon, setEstadoCupon] = useState(null); // {tipo: "cargando" | "success" | "error", porcentaje?, mensaje?}
+  const cuponRef = useRef("");
+  cuponRef.current = cupon;
   const [tipo, setTipo] = useState("Domicilio");
   const [km, setKm] = useState(2);
   const [metodo, setMetodo] = useState("Tarjeta");
@@ -55,7 +55,7 @@ export default function CartDrawer() {
   const cambiar = (campo) => (e) => { setForm((f) => ({ ...f, [campo]: e.target.value })); setError(null); };
   const zona = zonaPorKm(km);
   const envio = costoEnvio(tipo, km);
-  const porcentaje = estadoCupon === "success" ? CUPONES[cupon.trim().toUpperCase()] ?? 0 : 0;
+  const porcentaje = estadoCupon?.tipo === "success" ? estadoCupon.porcentaje : 0;
   const descuento = Math.round(c.subtotal * porcentaje / 100);
   const total = c.subtotal - descuento + envio;
   const esCliente = usuario?.rol === "CLIENTE";
@@ -66,6 +66,17 @@ export default function CartDrawer() {
     const id = c.pedidoCreado?.id;
     c.terminarPedido(); setCupon(""); setEstadoCupon(null);
     if (navegar) ir(id ? `/pedidos/${id}` : "/pedidos");
+  };
+
+  const aplicarCupon = async () => {
+    const codigo = cupon.trim().toUpperCase();
+    if (!codigo) { setEstadoCupon({ tipo: "error", mensaje: "Escribe el código del cupón." }); return; }
+    setEstadoCupon({ tipo: "cargando" });
+    let resultado;
+    try { resultado = { tipo: "success", porcentaje: await validarCupon(codigo, c.items) }; }
+    catch (e) { resultado = { tipo: "error", mensaje: e.message }; }
+    // Si mientras tanto escribió otro código, esta respuesta ya no aplica.
+    if (cuponRef.current.trim().toUpperCase() === codigo) setEstadoCupon(resultado);
   };
 
   const pagar = async () => {
@@ -84,7 +95,11 @@ export default function CartDrawer() {
         if (aviso.cambios.length === 0 && aviso.quitadas.length === 0) setError({ titulo: "No pudimos confirmar el pedido", mensaje: e.message });
       } else if (e.esNoAutenticado) { /* el cliente HTTP ya cerró la sesión y abrió el aviso «Sesión vencida» */ }
       else if (e.esProhibido) setError({ titulo: "No tienes permiso para pagar", mensaje: e.message });
-      else if (e.esValidacion) setError({ titulo: "Revisa tu pedido", mensaje: e.detalles?.map((d) => d.mensaje).join(" ") || e.message });
+      else if (e.esValidacion) {
+        // El administrador pudo desactivar el cupón después de aplicarlo: se retira el descuento y se avisa.
+        if (e.detalles?.some((d) => d.campo === "cupon")) setEstadoCupon({ tipo: "error", mensaje: e.message });
+        setError({ titulo: "Revisa tu pedido", mensaje: e.detalles?.map((d) => d.mensaje).join(" ") || e.message });
+      }
       else if (e.esNoEncontrado) { setError({ titulo: "Una pizza ya no está disponible", mensaje: e.message }); await c.reconciliarPrecios(); }
       else setError({ titulo: "No pudimos enviar tu pedido", mensaje: `${e.message} Tu carrito sigue guardado.` });
     } finally { setEnviando(false); }
@@ -118,6 +133,7 @@ export default function CartDrawer() {
               {c.pedidoCreado.items.map((l) => (
                 <li key={`${l.producto_id}-${l.variante_id}`}><span>{l.cantidad} × {l.nombre} <small>{l.variante}</small></span><b>{precio(l.precio_unitario_historico * l.cantidad)}</b></li>
               ))}
+              {c.pedidoCreado.descuento > 0 && <li><span>Descuento</span><b>− {precio(c.pedidoCreado.descuento)}</b></li>}
               <li><span>Envío</span><b>{c.pedidoCreado.costo_envio ? precio(c.pedidoCreado.costo_envio) : "Gratis"}</b></li>
               <li className="receipt-total"><span>Total pagado</span><b>{precio(c.pedidoCreado.total)}</b></li>
             </ul>
@@ -226,19 +242,15 @@ export default function CartDrawer() {
               ))}
             </div>
             {c.errorLimite && <div className="inline-notice error" role="alert"><strong>Cantidad máxima</strong><span>{c.errorLimite}</span></div>}
-            {CUPONES_ACTIVOS && (
-              <>
-                <div className="coupon-row">
-                  <input placeholder="Código de cupón" value={cupon} onChange={(e) => { setCupon(e.target.value); setEstadoCupon(null); }} />
-                  <button onClick={() => setEstadoCupon(CUPONES[cupon.trim().toUpperCase()] ? "success" : "error")}>Aplicar</button>
-                </div>
-                {estadoCupon && (
-                  <div className={`coupon-feedback ${estadoCupon}`} role="status">
-                    <strong>{estadoCupon === "success" ? "Cupón aplicado" : "Cupón no válido"}</strong>
-                    <span>{estadoCupon === "success" ? `Tu descuento del ${porcentaje}% ya está en el total.` : "Revisa el código e inténtalo de nuevo."}</span>
-                  </div>
-                )}
-              </>
+            <div className="coupon-row">
+              <input placeholder="Código de cupón" aria-label="Código de cupón" maxLength={30} value={cupon} onChange={(e) => { setCupon(e.target.value); setEstadoCupon(null); }} />
+              <button onClick={aplicarCupon} disabled={estadoCupon?.tipo === "cargando"}>{estadoCupon?.tipo === "cargando" ? "Validando…" : "Aplicar"}</button>
+            </div>
+            {estadoCupon && estadoCupon.tipo !== "cargando" && (
+              <div className={`coupon-feedback ${estadoCupon.tipo}`} role="status">
+                <strong>{estadoCupon.tipo === "success" ? "Cupón aplicado" : "No se aplicó el cupón"}</strong>
+                <span>{estadoCupon.tipo === "success" ? `Tu descuento del ${porcentaje}% ya está en el total.` : estadoCupon.mensaje}</span>
+              </div>
             )}
             <div className="cart-totals">
               <p><span>Subtotal preliminar</span><strong>{precio(c.subtotal)}</strong></p>
