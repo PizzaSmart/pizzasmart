@@ -26,7 +26,7 @@ export default function DetallePizza() {
   const { id } = useParams();
   const [busqueda] = useSearchParams();
   const ir = useNavigate();
-  const { agregarPizza, errorLimite } = useCart();
+  const { agregarPizza, errorLimite, usaCarrito } = useCart();
   const { datos: p, error, cargando, reintentar } = useApi((signal) => obtenerProducto(id, { signal }), [id]);
   const [varianteId, setVarianteId] = useState(null);
   const [mostrarLimite, setMostrarLimite] = useState(false);
@@ -98,11 +98,18 @@ export default function DetallePizza() {
           </div>
         )}
         {mostrarLimite && errorLimite && <div className="inline-notice error" role="alert"><span>{errorLimite}</span></div>}
-        <button className="button button-primary detail-add" disabled={!disponible}
-          onClick={() => setMostrarLimite(!agregarPizza(p, variante))}>
-          {disponible ? `Agregar al carrito · ${precio(variante.precio_total)}` : "No disponible"}
-        </button>
-        <small className="detail-note">Máximo {MAX_POR_VARIANTE} unidades por variante en cada pedido.</small>
+        {usaCarrito ? (
+          <>
+            <button className="button button-primary detail-add" disabled={!disponible}
+              onClick={() => setMostrarLimite(!agregarPizza(p, variante))}>
+              {disponible ? `Agregar al carrito · ${precio(variante.precio_total)}` : "No disponible"}
+            </button>
+            <small className="detail-note">Máximo {MAX_POR_VARIANTE} unidades por variante en cada pedido.</small>
+          </>
+        ) : (
+          // Administrador y empleados no compran: ven la pizza como la ve el cliente, sin carrito.
+          <small className="detail-note">Vista de consulta para el personal: los pedidos los hacen los clientes.</small>
+        )}
       </div>
     </div>,
   );
