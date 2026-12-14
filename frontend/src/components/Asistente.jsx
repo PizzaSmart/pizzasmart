@@ -2,7 +2,10 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { cargarCatalogoCompleto, pedirRecomendaciones } from "../api/recomendaciones.js";
 import { IconoPizza } from "./Iconos.jsx";
-import { PASO_DE_CAMPO, RAPIDAS, TEXTOS, consultaLocal, sinIngredientes } from "../lib/asistente.js";
+import { PASO_DE_CAMPO, RAPIDAS, TEXTOS, clasificarMensaje, consultaLocal, etiquetaPensando, preguntaDelPaso, sinIngredientes, tiempoDePensar } from "../lib/asistente.js";
+
+// En las pruebas el asistente contesta de inmediato; en la tienda «piensa» un momento (ver RITMO en asistente.js).
+const RITMO_POR_DEFECTO = import.meta.env?.MODE === "test" ? () => 0 : tiempoDePensar;
 import { precio, urlImagen } from "../lib/formato.js";
 
 const VACIO = { si: null, no: null, presupuesto: null, personas: null };
@@ -12,7 +15,7 @@ const PREGUNTAS = [TEXTOS.saludo, TEXTOS.p2, TEXTOS.p3];
 /** Asistente guiado (HU-08/HU-09, T3-08). Hace las 4 preguntas una por una y, al terminar la P4, consulta
  *  POST /recomendaciones (T3-13) por medio de api/recomendaciones.js, que traduce las respuestas al contrato;
  *  un 422 trae el mensaje del asistente en detalles[0].mensaje y el chat vuelve a la pregunta de ese campo. */
-export default function Asistente({ abierto, onCerrar, onAbrir }) {
+export default function Asistente({ abierto, onCerrar, onAbrir, ritmo = RITMO_POR_DEFECTO }) {
   const navegar = useNavigate();
   const idRef = useRef(0);
   const catalogoRef = useRef(null);
@@ -25,7 +28,17 @@ export default function Asistente({ abierto, onCerrar, onAbrir }) {
   const [datos, setDatos] = useState(VACIO);
   const [conflicto, setConflicto] = useState(null); // {ingredientes:[...]}
   const [texto, setTexto] = useState("");
-  const [pensando, setPensando] = useState(false);
+  const [pensando, setPensando] = useState(false); // false o el texto del indicador («Escribiendo…», «Buscando pizzas…»)
+  const turnoRef = useRef(0); // cambia al reiniciar: una respuesta que llega tarde de una conversación anterior se descarta
+
+  /** El asistente «piensa» antes de contestar. Devuelve false si mientras tanto se reinició la conversación. */
+  const pausa = useCallback(async (tipo, textoCliente = "", yaEsperado = 0) => {
+    const turno = turnoRef.current;
+    setPensando(etiquetaPensando(tipo));
+    const ms = Math.max(0, ritmo(tipo, textoCliente) - yaEsperado);
+    if (ms > 0) await new Promise((r) => setTimeout(r, ms));
+    return turno === turnoRef.current;
+  }, [ritmo]);
 
   const agregar = useCallback((...ms) => setMensajes((l) => [...l, ...ms.map(nuevo)]), []);
 
@@ -40,6 +53,7 @@ export default function Asistente({ abierto, onCerrar, onAbrir }) {
 
   const reiniciar = useCallback(() => {
     setMensajes([nuevo({ rol: "bot", texto: TEXTOS.saludo })]);
+    turnoRef.current += 1;
     setPaso(0); setDatos(VACIO); setConflicto(null); setTexto(""); setPensando(false);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -48,7 +62,9 @@ export default function Asistente({ abierto, onCerrar, onAbrir }) {
   const verPizza = useCallback((s) => { onCerrar(); navegar(`/pizza/${s.producto_id}?variante=${s.variante_id}`); }, [navegar, onCerrar]);
 
   async function consultar(d) {
-    setPensando(true);
+    const turno = turnoRef.current;
+    const inicio = Date.now();
+    setPensando(etiquetaPensando("recomendar"));
     try {
       let r;
       try {
@@ -61,8 +77,10 @@ export default function Asistente({ abierto, onCerrar, onAbrir }) {
         if (local.error) throw Object.assign(new Error(local.error.mensaje), { status: 422, detalles: [local.error] });
         r = local.respuesta;
       }
+      if (!(await pausa("recomendar", "", Date.now() - inicio)) || turno !== turnoRef.current) return;
       mostrar(r);
     } catch (e) {
+      if (turno !== turnoRef.current) return;
       if (e.status === 422 || e.esValidacion) return corregir(e, d);
       agregar({ rol: "bot", error: true, texto: e.esRed ? "No pude conectarme para buscar pizzas. Revisa tu conexión e inténtalo de nuevo." : "No pude buscar pizzas en este momento. Inténtalo de nuevo.",
         acciones: [{ texto: "Reintentar", alHacer: () => consultar(d) }, { texto: "Ver el menú completo", alHacer: irAlMenu }] });
@@ -89,27 +107,42 @@ export default function Asistente({ abierto, onCerrar, onAbrir }) {
   }
 
   /** Guarda la respuesta del paso; si ya están las cuatro (p. ej. tras un 422) consulta, si no pregunta la siguiente. */
-  function guardar(campo, valor, siguientePaso) {
+  async function guardar(campo, valor, siguientePaso) {
     const d = { ...datos, [campo]: valor };
     setDatos(d);
     if (Object.values(d).every((v) => v !== null)) return consultar(d);
+    if (!(await pausa("respuesta", valor))) return;
+    setPensando(false);
     setPaso(siguientePaso);
     if (siguientePaso <= 2) agregar({ rol: "bot", texto: PREGUNTAS[siguientePaso] });
     else agregar({ rol: "bot", texto: TEXTOS.p4 });
   }
 
-  function responder(valor) {
+  async function responder(valor) {
     const respuesta = String(valor).trim();
     if (!respuesta || pensando) return;
     setTexto("");
     agregar({ rol: "usuario", texto: respuesta });
 
+    // Alcance (T4-13): la hora, la fecha y las dudas de la pizzería se contestan; lo ajeno al negocio se
+    // redirige. En ambos casos el asistente repite la pregunta en curso y NO la toma como respuesta.
+    if (!conflicto) {
+      const c = clasificarMensaje(respuesta, paso, new Date(), Math.random);
+      if (c.tipo !== "respuesta") {
+        if (!(await pausa(c.tipo, respuesta))) return;
+        setPensando(false);
+        return agregar({ rol: "bot", texto: `${c.texto} ${preguntaDelPaso(paso)}`.trim() });
+      }
+    }
     if (conflicto) { // «Sí lo quiero» (se quita de «no») / «No lo quiero» (se quita de «sí»)
       const quiere = /^s[ií]/i.test(respuesta);
       const campo = quiere ? "no" : "si";
       const d = { ...datos, [campo]: sinIngredientes(datos[campo], conflicto.ingredientes).join(", ") || "Ninguno" };
       setConflicto(null); setDatos(d);
-      return Object.values(d).every((v) => v !== null) ? consultar(d) : (setPaso(2), agregar({ rol: "bot", texto: TEXTOS.p3 }));
+      if (Object.values(d).every((v) => v !== null)) return consultar(d);
+      if (!(await pausa("respuesta", respuesta))) return;
+      setPensando(false);
+      return (setPaso(2), agregar({ rol: "bot", texto: TEXTOS.p3 }));
     }
     if (paso === 0) return guardar("si", respuesta, 1);
     if (paso === 1) return guardar("no", respuesta, 2);
@@ -160,17 +193,17 @@ export default function Asistente({ abierto, onCerrar, onAbrir }) {
                   )}
                 </div>
               ))}
-              {pensando && <div className="chat-msg"><p role="status">Buscando pizzas…</p></div>}
+              {pensando && <div className="chat-msg thinking"><p role="status" aria-label={pensando}><span className="typing-dots" aria-hidden="true"><i /><i /><i /></span>{pensando}</p></div>}
               <div ref={finRef} />
             </div>
             {paso < 4 ? (
               <>
                 <div className="chip-row">
-                  {rapidas.map((r) => <button key={r} type="button" onClick={() => responder(r)} disabled={pensando}>{etiquetaRapida(r)}</button>)}
+                  {rapidas.map((r) => <button key={r} type="button" onClick={() => responder(r)} disabled={Boolean(pensando)}>{etiquetaRapida(r)}</button>)}
                 </div>
                 <form className="chat-input" onSubmit={(e) => { e.preventDefault(); responder(texto); }}>
-                  <input ref={campoRef} value={texto} onChange={(e) => setTexto(e.target.value)} placeholder={conflicto ? "Sí lo quiero / No lo quiero" : placeholder} aria-label="Tu respuesta" disabled={pensando} />
-                  <button type="submit" aria-label="Enviar" disabled={pensando}>Enviar</button>
+                  <input ref={campoRef} value={texto} onChange={(e) => setTexto(e.target.value)} placeholder={conflicto ? "Sí lo quiero / No lo quiero" : placeholder} aria-label="Tu respuesta" disabled={Boolean(pensando)} />
+                  <button type="submit" aria-label="Enviar" disabled={Boolean(pensando)}>Enviar</button>
                 </form>
               </>
             ) : (

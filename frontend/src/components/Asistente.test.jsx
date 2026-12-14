@@ -148,3 +148,36 @@ test("«sin resultados» es un 200 con mensaje: se muestran las alternativas (T3
   expect(screen.getByText("Margarita")).toBeInTheDocument();
   expect(screen.getByRole("button", { name: "Ajustar respuestas" })).toBeInTheDocument();
 });
+
+test("alcance: contesta la hora, redirige lo ajeno y no lo toma como respuesta (T4-13)", async () => {
+  simular();
+  abrir();
+  await decir("¿Qué hora es?");
+  expect(await screen.findByText(/^Son las .*hora de Colombia/)).toBeInTheDocument();
+  await decir("cuéntame un chiste");
+  expect(await screen.findByText(/PizzaSmart.*¿Qué ingredientes sí quieres\?/)).toBeInTheDocument();
+  expect(screen.queryByText(/Qué ingredientes no quieres/i)).not.toBeInTheDocument(); // sigue en la primera pregunta
+  await decir("¿Cuánto cuesta el domicilio?");
+  expect(await screen.findByText(/\$ 5\.000 hasta 3 km/)).toBeInTheDocument();
+  await decir("Sí quiero queso");
+  expect(await screen.findByText(/Perfecto\. ¿Qué ingredientes no quieres/)).toBeInTheDocument();
+  await decir("No quiero chorizo");
+  await decir("60000");
+  await decir("2");
+  expect(await screen.findByText("Margarita")).toBeInTheDocument();
+});
+
+test("piensa antes de contestar: muestra el indicador y bloquea el envío mientras tanto", async () => {
+  simular();
+  const ritmo = vi.fn(() => 150);
+  render(<MemoryRouter><Asistente abierto onAbrir={() => {}} onCerrar={() => {}} ritmo={ritmo} /></MemoryRouter>);
+  await decir("¿Cuánto cuesta el domicilio?");
+  expect(screen.getByRole("status", { name: "Revisando…" })).toBeInTheDocument();
+  expect(screen.getByLabelText("Tu respuesta")).toBeDisabled();
+  expect(await screen.findByText(/\$ 5\.000 hasta 3 km/)).toBeInTheDocument();
+  expect(ritmo).toHaveBeenCalledWith("atencion", "¿Cuánto cuesta el domicilio?");
+  await waitFor(() => expect(screen.getByLabelText("Tu respuesta")).not.toBeDisabled());
+  await decir("queso");
+  expect(screen.getByRole("status", { name: "Escribiendo…" })).toBeInTheDocument();
+  expect(await screen.findByText(/Perfecto\. ¿Qué ingredientes no quieres/)).toBeInTheDocument();
+});
