@@ -76,39 +76,75 @@ test("sin coincidencias ofrece ajustar respuestas o ver el menú", async () => {
   expect(screen.getByRole("button", { name: "Ver el menú completo" })).toBeInTheDocument();
 });
 
+/** Respuesta con la forma de docs/contratos/api_recomendaciones.md (T3-13). */
+const TARJETA = { producto_id: 4, nombre: "Margarita", categoria: "Clásicas", imagen_url: null, titulo: "Margarita · Mediana", etiqueta: "Más entregada", unidades_entregadas: 3,
+  lineas: [{ variante_id: 42, nombre: "Mediana", cantidad: 1, precio_unitario: 32900, subtotal: 32900 }], total: 32900,
+  motivo: "Lleva queso; no lleva cebolla; Mediana alcanza para 2 personas." };
 const REAL = {
-  modo: "REGLAS", mensaje: "Estas opciones llevan queso y no llevan cebolla:", nota: "Aún no hay pedidos entregados, así que son destacados de la casa; no afirmamos cuáles son las más populares.",
-  recomendaciones: [{ producto_id: 4, nombre: "Margarita", categoria: "Clásicas", imagen_url: null, variante_id: 42, tamano: "Mediana", detalle: "33 cm", precio_unitario: 32900, cantidad: 1, total: 32900,
-    coincidencias: ["queso"], etiqueta: "Destacado de la casa", razon: "Lleva queso; no lleva cebolla; tamaño mediana (33 cm) para 2 personas." }],
-  precio_minimo: 32900, criterios: {}, no_reconocidos: ["zzz"],
+  tipo: "RECOMENDACIONES", mensaje: "Estas opciones llevan queso y no llevan cebolla:", aviso: null,
+  gustos: ["queso", "chorizo"], evitar: ["cebolla"], presupuesto: 60000, personas: 2, no_reconocidos: ["zzz"],
+  recomendaciones: [TARJETA], alternativas: [],
 };
+const respuesta = (cambios) => ({ ok: true, status: 200, json: async () => ({ ...REAL, ...cambios }) });
 
-test("con el endpoint real: manda las cuatro respuestas tal como se escribieron y pinta lo que devuelve", async () => {
-  simular({ ok: true, status: 200, json: async () => REAL });
+test("con el endpoint real: traduce las respuestas al contrato y pinta lo que devuelve", async () => {
+  simular(respuesta());
   abrir();
-  await decir("queso y chorizo"); await decir("cebolla"); await decir("60 mil"); await decir("somos 2");
+  await decir("Sí quiero queso y chorizo"); await decir("cebolla"); await decir("60 mil"); await decir("somos 2");
   expect(await screen.findByText("Estas opciones llevan queso y no llevan cebolla:")).toBeInTheDocument();
   expect(screen.getByText("Margarita")).toBeInTheDocument();
-  expect(screen.getByText("Destacado de la casa")).toBeInTheDocument();
+  expect(screen.getByText("· Mediana")).toBeInTheDocument();
+  expect(screen.getByText("$ 32.900")).toBeInTheDocument();
+  expect(screen.getByText("Más entregada")).toBeInTheDocument();
   expect(screen.getByText(/Lleva queso; no lleva cebolla/)).toBeInTheDocument();
   expect(screen.getByText(/No reconocí: zzz/)).toBeInTheDocument();
   const llamada = globalThis.fetch.mock.calls.find(([u]) => String(u).endsWith("/recomendaciones"));
   expect(llamada[1].method).toBe("POST");
-  expect(JSON.parse(llamada[1].body)).toEqual({ ingredientes_si: ["queso y chorizo"], ingredientes_no: ["cebolla"], presupuesto: "60 mil", personas: "somos 2" });
+  expect(JSON.parse(llamada[1].body)).toEqual({ gustos: ["queso", "chorizo"], evitar: ["cebolla"], presupuesto: 60000, personas: 2 });
+});
+
+test("«Sin preferencia» y «Ninguno» se mandan como listas vacías", async () => {
+  simular(respuesta());
+  abrir();
+  await decir("Sin preferencia"); await decir("Ninguno"); await decir("$ 60.000"); await decir("2");
+  await screen.findByText("Margarita");
+  const llamada = globalThis.fetch.mock.calls.find(([u]) => String(u).endsWith("/recomendaciones"));
+  expect(JSON.parse(llamada[1].body)).toEqual({ gustos: [], evitar: [], presupuesto: 60000, personas: 2 });
+});
+
+test("varios tamaños en una tarjeta: muestra la combinación y el total", async () => {
+  const lineas = [{ variante_id: 43, nombre: "Familiar", cantidad: 1, precio_unitario: 48900, subtotal: 48900 }, { variante_id: 42, nombre: "Mediana", cantidad: 1, precio_unitario: 32900, subtotal: 32900 }];
+  simular(respuesta({ recomendaciones: [{ ...TARJETA, lineas, total: 81800 }] }));
+  abrir();
+  await decir("queso"); await decir("Ninguno"); await decir("100000"); await decir("6");
+  expect(await screen.findByText("· 1 Familiar + 1 Mediana")).toBeInTheDocument();
+  expect(screen.getByText("$ 81.800")).toBeInTheDocument();
+});
+
+test("conflicto que detecta el servidor: pregunta cuál quiere y vuelve a consultar sin repetirlo", async () => {
+  simular();
+  const error = { ok: false, status: 422, json: async () => ({ error: { codigo: "DATOS_INVALIDOS", mensaje: "Mencionaste ese ingrediente en las dos respuestas. ¿Lo quieres o no?", detalles: [{ campo: "evitar", ingrediente: "vegetales" }] } }) };
+  globalThis.fetch = vi.fn().mockResolvedValueOnce(error).mockResolvedValueOnce(respuesta());
+  abrir();
+  await decir("verduras y queso"); await decir("vegetales"); await decir("60000"); await decir("2");
+  await userEvent.click(await screen.findByRole("button", { name: "No lo quiero" }));
+  expect(await screen.findByText("Margarita")).toBeInTheDocument();
+  expect(JSON.parse(globalThis.fetch.mock.calls[1][1].body)).toMatchObject({ gustos: ["queso"], evitar: ["vegetales"] });
 });
 
 test("422 del servidor: muestra detalles[0].mensaje y vuelve a la pregunta de ese campo", async () => {
-  simular({ ok: false, status: 422, json: async () => ({ error: { codigo: "DATOS_INVALIDOS", mensaje: "x", detalles: [{ campo: "presupuesto", mensaje: "Mensaje del servidor sobre el presupuesto." }] } }) });
+  simular({ ok: false, status: 422, json: async () => ({ error: { codigo: "DATOS_INVALIDOS", mensaje: "x", detalles: [{ campo: "body.presupuesto", mensaje: "Mensaje del servidor sobre el presupuesto." }] } }) });
   abrir();
-  await decir("queso"); await decir("Ninguno"); await decir("-5"); await decir("2");
+  await decir("queso"); await decir("Ninguno"); await decir("5"); await decir("2");
   expect(await screen.findByText("Mensaje del servidor sobre el presupuesto.")).toBeInTheDocument();
   expect(screen.getByPlaceholderText("Ej. 60000")).toBeInTheDocument();
 });
 
-test("«sin resultados» es un 200 con mensaje: se muestra y se ofrece ajustar", async () => {
-  simular({ ok: true, status: 200, json: async () => ({ ...REAL, recomendaciones: [], mensaje: "No encontré pizzas con esas preferencias. ¿Quieres ajustar tus respuestas?", nota: null, no_reconocidos: [] }) });
+test("«sin resultados» es un 200 con mensaje: se muestran las alternativas (T3-14) y se ofrece ajustar", async () => {
+  simular(respuesta({ tipo: "SIN_COINCIDENCIAS", recomendaciones: [], alternativas: [TARJETA], mensaje: "No encontré pizzas con esas preferencias. ¿Quieres ajustar tus respuestas?", no_reconocidos: [] }));
   abrir();
   await decir("queso"); await decir("Ninguno"); await decir("60000"); await decir("2");
   expect(await screen.findByText(/No encontré pizzas con esas preferencias/)).toBeInTheDocument();
+  expect(screen.getByText("Margarita")).toBeInTheDocument();
   expect(screen.getByRole("button", { name: "Ajustar respuestas" })).toBeInTheDocument();
 });

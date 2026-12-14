@@ -9,8 +9,8 @@ const VACIO = { si: null, no: null, presupuesto: null, personas: null };
 const PLACEHOLDER = ["Ej. chorizo y queso", "Ej. cebolla", "Ej. 60000", "Ej. 3"];
 const PREGUNTAS = [TEXTOS.saludo, TEXTOS.p2, TEXTOS.p3];
 
-/** Asistente guiado (HU-08/HU-09, T3-08). Hace las 4 preguntas una por una y, al terminar la P4, manda las cuatro
- *  respuestas TAL COMO LAS ESCRIBIÓ la persona a POST /recomendaciones (T3-13): el servidor las interpreta y valida;
+/** Asistente guiado (HU-08/HU-09, T3-08). Hace las 4 preguntas una por una y, al terminar la P4, consulta
+ *  POST /recomendaciones (T3-13) por medio de api/recomendaciones.js, que traduce las respuestas al contrato;
  *  un 422 trae el mensaje del asistente en detalles[0].mensaje y el chat vuelve a la pregunta de ese campo. */
 export default function Asistente({ abierto, onCerrar, onAbrir }) {
   const navegar = useNavigate();
@@ -84,7 +84,7 @@ export default function Asistente({ abierto, onCerrar, onAbrir }) {
     const recs = (r.recomendaciones ?? []).slice(0, 3);
     const aviso = [r.nota, r.no_reconocidos?.length ? `No reconocí: ${r.no_reconocidos.join(", ")}. Seguí con lo demás.` : null].filter(Boolean).join(" ");
     if (recs.length) agregar({ rol: "bot", texto: r.mensaje, tarjetas: recs, aviso });
-    else agregar({ rol: "bot", texto: r.mensaje, aviso, acciones: [{ texto: "Ajustar respuestas", alHacer: reiniciar }, { texto: "Ver el menú completo", alHacer: irAlMenu }] });
+    else agregar({ rol: "bot", texto: r.mensaje, tarjetas: r.alternativas?.length ? r.alternativas.slice(0, 3) : undefined, aviso, acciones: [{ texto: "Ajustar respuestas", alHacer: reiniciar }, { texto: "Ver el menú completo", alHacer: irAlMenu }] });
     setPaso(4);
   }
 
