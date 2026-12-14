@@ -54,7 +54,9 @@ def datos_del_negocio(pizzas: list[dict], zonas: list[dict], ahora: datetime) ->
     local = ahora.astimezone(ZONA)
     lineas = [
         f"Fecha y hora actual en Colombia: {local.strftime('%d/%m/%Y %I:%M %p')}.",
-        f"Horario: atendemos hasta las {HORA_CIERRE}. Teléfono y WhatsApp: {TELEFONO}.",
+        f"Horario: atendemos hasta las {HORA_CIERRE}"
+        + (" (por hoy ya cerramos)" if local.strftime("%H:%M") >= HORA_CIERRE else "")
+        + f". Teléfono y WhatsApp: {TELEFONO}.",
         "Tamaños: Personal (25 cm, 1 persona), Mediana (33 cm, 2 personas), Familiar (40 cm, 4 personas).",
         "Pagos: tarjeta, PSE, Nequi, Daviplata o efectivo. Recoger en el local no tiene costo de envío.",
         "Cupones: se aplican en el carrito al pagar. Estado de pedidos: sección «Mis pedidos» con la cuenta del cliente.",

@@ -249,6 +249,13 @@ export const preguntaDelPaso = (paso) => REPETIR_PREGUNTA[paso] ?? "";
 export function horaColombia(ahora = new Date()) {
   return new Intl.DateTimeFormat("es-CO", { hour: "numeric", minute: "2-digit", hour12: true, timeZone: ZONA_HORARIA }).format(ahora);
 }
+/** true desde la hora de cierre hasta la medianoche (hora de Colombia). */
+export function yaCerro(ahora = new Date()) {
+  const [h, m] = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: ZONA_HORARIA }).format(ahora).split(":").map(Number);
+  const [hc, mc] = HORA_CIERRE.split(":").map(Number);
+  return h * 60 + m >= hc * 60 + mc;
+}
+
 /** «domingo, 13 de diciembre de 2026» en la fecha de Colombia. */
 export function fechaColombia(ahora = new Date()) {
   return new Intl.DateTimeFormat("es-CO", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: ZONA_HORARIA }).format(ahora);
@@ -302,7 +309,7 @@ export function clasificarMensaje(texto, paso = 0, ahora = new Date(), azar = ()
   if (esRespuestaValida(paso, t)) return { tipo: "respuesta" };
 
   const intencion = INTENCIONES.find(([, re]) => re.test(t))?.[0];
-  if (intencion === "hora") return { tipo: "hora", texto: `Son las ${horaColombia(ahora)} (hora de Colombia). ${NEGOCIO.horario}` };
+  if (intencion === "hora") return { tipo: "hora", texto: `Son las ${horaColombia(ahora)} (hora de Colombia). ${yaCerro(ahora) ? `Por hoy ya cerramos: atendemos hasta las ${HORA_CIERRE}.` : NEGOCIO.horario}` };
   if (intencion === "fecha") return { tipo: "fecha", texto: `Hoy es ${fechaColombia(ahora)}.` };
   if (intencion === "saludo") return { tipo: "saludo", texto: elegir(VARIANTES.saludo, azar) };
   if (intencion === "gracias") return { tipo: "gracias", texto: elegir(VARIANTES.gracias, azar) };

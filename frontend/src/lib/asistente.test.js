@@ -149,3 +149,8 @@ describe("qué contesta la IA generativa (T4-14)", () => {
     ["queso", 0, false], ["60000", 2, false],
   ])("%s → %s", (t, paso, ia) => expect(usaIa(clasificarMensaje(t, paso))).toBe(ia));
 });
+
+describe("la hora dice si ya cerramos", () => {
+  test("antes del cierre", () => expect(clasificarMensaje("¿qué hora es?", 0, new Date("2026-12-14T01:30:00Z")).texto).toMatch(/8:30.*Hoy atendemos hasta las 23:00/));
+  test("después del cierre", () => expect(clasificarMensaje("¿qué hora es?", 0, new Date("2026-12-14T04:46:00Z")).texto).toMatch(/11:46.*Por hoy ya cerramos/));
+});

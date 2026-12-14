@@ -123,4 +123,6 @@ def test_revisar_salida_limpia_y_recorta():
 
 def test_hora_de_colombia_en_las_instrucciones():
     s = servicio.instrucciones([], [], datetime(2026, 12, 14, 4, 3, tzinfo=timezone.utc), None)
-    assert "13/12/2026 11:03 PM" in s
+    assert "13/12/2026 11:03 PM" in s and "por hoy ya cerramos" in s
+    antes = servicio.instrucciones([], [], datetime(2026, 12, 14, 1, 30, tzinfo=timezone.utc), None)
+    assert "por hoy ya cerramos" not in antes
