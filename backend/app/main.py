@@ -13,6 +13,7 @@ from app.modules.admin_catalogo import router as admin_catalogo
 from app.modules.asistente_ia import router as asistente_ia
 from app.modules.auth import router as auth
 from app.modules.catalogo import router as catalogo
+from app.modules.estadisticas import router as estadisticas
 from app.modules.pedidos import router as pedidos
 from app.modules.recomendaciones import router as recomendaciones
 
@@ -37,6 +38,7 @@ def crear_app() -> FastAPI:
     api.include_router(auth.router)
     api.include_router(pedidos.router)
     api.include_router(admin_catalogo.router)
+    api.include_router(estadisticas.router)
     api.include_router(recomendaciones.router)
     api.include_router(asistente_ia.router)
     app.include_router(api)

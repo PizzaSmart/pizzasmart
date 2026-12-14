@@ -5,12 +5,12 @@ SET client_encoding = 'UTF8';
 --   psql -U postgres -h localhost -d pizzasmart -f database/pruebas/integridad_pedidos.sql
 -- Todo ocurre dentro de una transacción que termina en ROLLBACK: NO deja datos de prueba.
 -- Cada caso intenta algo que la base DEBE rechazar (o comprueba un cálculo) y anota OK/FALLA.
--- Casos BD-01 a BD-14: nombres propios del área de base de datos (no dependen de las historias de usuario).
+-- Casos BD-01 a BD-16: nombres propios del área de base de datos (no dependen de las historias de usuario).
 --   Totales y cálculo ........ BD-01, BD-07, BD-10, BD-12
 --   Límites y duplicados ..... BD-02, BD-03
---   Llaves foráneas .......... BD-05, BD-06
+--   Llaves foráneas .......... BD-05, BD-06, BD-15 (variante de otro producto)
 --   Rollback / todo o nada ... BD-04, BD-13 (variante inactiva), BD-14 (precio cambiado)
---   Reglas de entrega/cupón .. BD-08, BD-09, BD-11
+--   Reglas de entrega/cupón .. BD-08, BD-09, BD-11, BD-16 (correo en minúsculas)
 -- BD-13 y BD-14 simulan que el servidor revalida antes de confirmar: la base no sabe qué precio vio el cliente
 -- ni devuelve el HTTP 409 (eso lo prueba el backend). Aquí se comprueba que al abortar NO quede nada guardado.
 -- Requiere haber cargado esquema.sql y datos_demo.sql.
@@ -111,6 +111,7 @@ BEGIN
   INSERT INTO resultados VALUES ('BD-07 precio histórico',
     CASE WHEN precio_linea = 38900 AND total_pedido = 76800 THEN 'OK' ELSE 'FALLA' END,
     format('línea=%s total=%s (esperado 38900 y 76800)', precio_linea, total_pedido));
+  UPDATE productos SET precio_base = precio_base - 10000 WHERE id = 1;   -- deja el catálogo como estaba
 END $$;
 
 -- BD-08 · Estado fuera de PENDIENTE / EN_PREPARACION / ENTREGADO
@@ -241,9 +242,34 @@ EXCEPTION WHEN OTHERS THEN
   INSERT INTO resultados VALUES ('BD-14 precio cambiado no se registra', 'FALLA', 'Error inesperado: ' || SQLERRM);
 END $$;
 
+-- BD-15 · T4-09: una línea no puede apuntar a una variante de OTRO producto (FK compuesta)
+DO $$ BEGIN
+  BEGIN
+    INSERT INTO detalle_pedido (pedido_id, producto_id, variante_id, nombre_producto_historico, nombre_variante_historico, cantidad, precio_unitario_historico)
+    VALUES (1044, 4, 2, 'Margarita', 'Mediana', 1, 32900);   -- la variante 2 es de Pamplona (producto 1), no de Margarita (4)
+    INSERT INTO resultados VALUES ('BD-15 variante de otro producto', 'FALLA', 'La base aceptó una línea con producto y variante que no se corresponden');
+  EXCEPTION WHEN foreign_key_violation THEN
+    INSERT INTO resultados VALUES ('BD-15 variante de otro producto', 'OK', 'Rechazada (fk_detalle_producto_variante)');
+  WHEN OTHERS THEN   -- si algo inesperado pasa, se anota y la prueba sigue
+    INSERT INTO resultados VALUES ('BD-15 variante de otro producto', 'FALLA', 'Error inesperado: ' || SQLERRM);
+  END;
+END $$;
+
+-- BD-16 · El correo de un usuario debe guardarse en minúsculas (el backend lo asume al buscar por correo)
+DO $$ BEGIN
+  BEGIN
+    INSERT INTO usuarios (nombre, email, password_hash, rol) VALUES ('Prueba Mayúsculas', 'Mayus@Correo.CO', repeat('x', 60), 'CLIENTE');
+    INSERT INTO resultados VALUES ('BD-16 correo en mayúsculas', 'FALLA', 'La base aceptó un correo con mayúsculas');
+  EXCEPTION WHEN check_violation THEN
+    INSERT INTO resultados VALUES ('BD-16 correo en mayúsculas', 'OK', 'Rechazado (ck_usuarios_email_minusculas)');
+  WHEN OTHERS THEN
+    INSERT INTO resultados VALUES ('BD-16 correo en mayúsculas', 'FALLA', 'Error inesperado: ' || SQLERRM);
+  END;
+END $$;
+
 SELECT caso, resultado, detalle FROM resultados ORDER BY caso;
 SELECT count(*) FILTER (WHERE resultado = 'OK') AS ok, count(*) FILTER (WHERE resultado <> 'OK') AS fallas FROM resultados;
 
 ROLLBACK;   -- no queda nada de la prueba
-\echo 'Pedidos después de la prueba (deben seguir siendo 6):'
+\echo 'Pedidos después de la prueba (conteo informativo; comparar con el conteo inicial):'
 SELECT count(*) AS pedidos FROM pedidos;
