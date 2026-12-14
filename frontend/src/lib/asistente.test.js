@@ -1,4 +1,4 @@
-import { consultaLocal, interpretarIngredientes, interpretarPersonas, interpretarPresupuesto, recomendarLocal, sinIngredientes, TEXTOS } from "./asistente.js";
+import { usaIa, clasificarMensaje, RITMO, tiempoDePensar, TOPE_PENSAR_MS, VARIANTES, consultaLocal, NEGOCIO, TEXTOS_ALCANCE, interpretarIngredientes, interpretarPersonas, interpretarPresupuesto, recomendarLocal, sinIngredientes, TEXTOS } from "./asistente.js";
 
 const ing = (...n) => n.map((nombre) => ({ nombre }));
 const v = (id, nombre, total) => ({ id, nombre, precio_total: total, activo: true });
@@ -79,4 +79,78 @@ describe("respaldo local con la forma del contrato T3-13", () => {
     expect(consultaLocal({ ...base, no: "queso" }).error).toMatchObject({ campo: "ingredientes_no", ingredientes: ["queso"] });
   });
   test("sinIngredientes quita solo lo que está en conflicto", () => expect(sinIngredientes("queso y chorizo", ["queso"])).toEqual(["chorizo"]));
+});
+
+describe("alcance del asistente (T4-13)", () => {
+  const AHORA = new Date("2026-12-14T04:03:00Z"); // 11:03 p. m. del 13 de diciembre en Bogotá
+  test.each(["¿Qué hora es?", "me das la hora", "Dime la hora por favor"])("responde la hora: %s", (t) => {
+    const r = clasificarMensaje(t, 0, AHORA);
+    expect(r.tipo).toBe("hora");
+    expect(r.texto).toMatch(/11:03/);
+  });
+  test("responde la fecha", () => expect(clasificarMensaje("¿qué día es hoy?", 2, AHORA).texto).toMatch(/13 de diciembre/));
+  test.each([
+    ["¿Cuánto cuesta el domicilio?", "domicilio"], ["¿Aceptan Nequi?", "pagos"], ["¿Qué tamaños tienen?", "tamanos"],
+    ["¿Hasta qué hora atienden?", "horario"], ["¿Tienen promociones?", "promociones"], ["¿Dónde va mi pedido?", "pedido"],
+    ["¿Cuál es el teléfono?", "contacto"], ["¿Qué pizzas hay en el menú?", "menu"],
+  ])("contesta dudas de la pizzería: %s", (t, tema) => {
+    const r = clasificarMensaje(t, 0);
+    expect(r).toMatchObject({ tipo: "atencion", tema });
+    expect(r.texto).toBe(NEGOCIO[tema]);
+  });
+  test.each([
+    ["Cuéntame un chiste", 0], ["¿Quién ganó el partido de ayer?", 0], ["escribe un poema sobre el mar", 1],
+    ["¿Cuál es la capital de Francia?", 1], ["hazme la tarea de matemáticas", 0], ["¿qué opinas del presidente?", 2], ["háblame de fútbol", 3],
+  ])("redirige lo ajeno al negocio: %s", (t, paso) => expect(clasificarMensaje(t, paso)).toEqual({ tipo: "fuera_de_tema", texto: TEXTOS_ALCANCE.fueraDeTema }));
+  test.each([
+    ["Sí quiero queso", 0], ["chorizo y champiñones", 0], ["pepperoni", 0], ["Sin preferencia", 0], ["Ninguno", 1], ["piña", 1],
+    ["60000", 2], ["$ 60.000", 2], ["-20000", 2], ["60 mil", 2], ["2", 3], ["51", 3], ["dos", 3],
+  ])("las respuestas del flujo siguen pasando: %s", (t, paso) => expect(clasificarMensaje(t, paso).tipo).toBe("respuesta"));
+});
+
+describe("evaluación de alcance: casos reales (T4-13)", () => {
+  test.each([
+    ["que horas son", 1, "hora"], ["para mi y mi novia", 3, "respuesta"], ["no sé", 3, "respuesta"],
+    ["escríbeme un poema", 0, "fuera_de_tema"], ["te amo", 0, "fuera_de_tema"], ["recomiéndame una película", 1, "fuera_de_tema"],
+    ["cómo está el clima hoy", 0, "fuera_de_tema"], ["dame una receta de lasaña", 0, "fuera_de_tema"], ["eres una ia?", 0, "fuera_de_tema"],
+    ["idiota", 0, "respeto"], ["eres un inútil", 2, "respeto"],
+    ["tienen pizza vegana?", 0, "respuesta"], ["cuál lleva más queso?", 0, "respuesta"], ["hawaiana", 0, "respuesta"],
+  ])("%s (paso %i) → %s", (t, paso, tipo) => expect(clasificarMensaje(t, paso).tipo).toBe(tipo));
+
+  test("las respuestas fuera de tema varían, son respetuosas y llevan de vuelta a PizzaSmart", () => {
+    const textos = new Set([0, 0.3, 0.6, 0.99].map((a) => clasificarMensaje("cuéntame un chiste", 0, new Date(), () => a).texto));
+    expect(textos.size).toBe(VARIANTES.fuera_de_tema.length);
+    for (const t of textos) expect(t).toMatch(/PizzaSmart/);
+    for (const t of [...VARIANTES.fuera_de_tema, ...VARIANTES.respeto]) expect(t).not.toMatch(/idiota|tonto|no seas/i);
+  });
+});
+
+describe("ritmo: el asistente piensa antes de contestar", () => {
+  test("cada tipo queda dentro de su rango y nunca pasa del tope", () => {
+    for (const [tipo, [min, max]] of Object.entries(RITMO)) {
+      expect(tiempoDePensar(tipo, "", () => 0)).toBe(min);
+      expect(tiempoDePensar(tipo, "", () => 0.999)).toBeLessThanOrEqual(max);
+      expect(tiempoDePensar(tipo, "x".repeat(500), () => 1)).toBeLessThanOrEqual(TOPE_PENSAR_MS);
+    }
+  });
+  test("la hora se contesta más rápido que una duda o una búsqueda de pizzas", () => {
+    expect(tiempoDePensar("hora", "", () => 0.5)).toBeLessThan(tiempoDePensar("atencion", "", () => 0.5));
+    expect(tiempoDePensar("atencion", "", () => 0.5)).toBeLessThan(tiempoDePensar("recomendar", "", () => 0.5));
+  });
+  test("un mensaje largo toma un poco más que uno corto", () =>
+    expect(tiempoDePensar("atencion", "¿cuánto cuesta el domicilio hasta el norte de la ciudad?", () => 0.5)).toBeGreaterThan(tiempoDePensar("atencion", "¿envío?", () => 0.5)));
+  test("varía de un mensaje a otro", () => expect(tiempoDePensar("respuesta", "", () => 0.1)).not.toBe(tiempoDePensar("respuesta", "", () => 0.9)));
+});
+
+describe("qué contesta la IA generativa (T4-14)", () => {
+  test.each([
+    ["¿Cuánto cuesta el domicilio?", 0, true], ["cuéntame un chiste", 0, true], ["¿cuál lleva más queso?", 0, true],
+    ["¿Qué hora es?", 0, false], ["hola", 0, false], ["gracias", 2, false], ["idiota", 0, false],
+    ["queso", 0, false], ["60000", 2, false],
+  ])("%s → %s", (t, paso, ia) => expect(usaIa(clasificarMensaje(t, paso))).toBe(ia));
+});
+
+describe("la hora dice si ya cerramos", () => {
+  test("antes del cierre", () => expect(clasificarMensaje("¿qué hora es?", 0, new Date("2026-12-14T01:30:00Z")).texto).toMatch(/8:30.*Hoy atendemos hasta las 23:00/));
+  test("después del cierre", () => expect(clasificarMensaje("¿qué hora es?", 0, new Date("2026-12-14T04:46:00Z")).texto).toMatch(/11:46.*Por hoy ya cerramos/));
 });

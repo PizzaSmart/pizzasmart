@@ -1,0 +1,40 @@
+============================= test session starts ==============================
+platform linux -- Python 3.13.18, pytest-8.3.4, pluggy-1.6.0 -- /usr/local/bin/python
+cachedir: .pytest_cache
+rootdir: backend
+configfile: pytest.ini
+plugins: anyio-4.15.1, platformdirs-4.13.5
+collecting ... collected 30 items
+
+tests/test_asistente_ia.py::test_responde_con_la_ia_sin_iniciar_sesion PASSED [  3%]
+tests/test_asistente_ia.py::test_lo_que_se_envia_a_la_ia_limita_el_alcance_y_lleva_datos_reales PASSED [  6%]
+tests/test_asistente_ia.py::test_sin_clave_responde_503_y_no_llama_a_la_ia[] PASSED [ 10%]
+tests/test_asistente_ia.py::test_sin_clave_responde_503_y_no_llama_a_la_ia[   ] PASSED [ 13%]
+tests/test_asistente_ia.py::test_si_la_ia_falla_responde_503_para_que_el_chat_use_sus_reglas[<lambda>0] PASSED [ 16%]
+tests/test_asistente_ia.py::test_si_la_ia_falla_responde_503_para_que_el_chat_use_sus_reglas[<lambda>1] PASSED [ 20%]
+tests/test_asistente_ia.py::test_si_la_ia_falla_responde_503_para_que_el_chat_use_sus_reglas[<lambda>2] PASSED [ 23%]
+tests/test_asistente_ia.py::test_si_la_ia_falla_responde_503_para_que_el_chat_use_sus_reglas[<lambda>3] PASSED [ 26%]
+tests/test_asistente_ia.py::test_demora_de_la_ia_responde_503 PASSED     [ 30%]
+tests/test_asistente_ia.py::test_valida_el_mensaje[cuerpo0] PASSED       [ 33%]
+tests/test_asistente_ia.py::test_valida_el_mensaje[cuerpo1] PASSED       [ 36%]
+tests/test_asistente_ia.py::test_valida_el_mensaje[cuerpo2] PASSED       [ 40%]
+tests/test_asistente_ia.py::test_no_muestra_respuestas_que_filtran_las_reglas PASSED [ 43%]
+tests/test_asistente_ia.py::test_revisar_salida_limpia_y_recorta PASSED  [ 46%]
+tests/test_asistente_ia.py::test_hora_de_colombia_en_las_instrucciones PASSED [ 50%]
+tests/test_validacion_hu09.py::test_cp09_maximo_tres_variantes_elegibles_con_precio_real_y_motivo[gustos0-evitar0-60000-2] PASSED [ 53%]
+tests/test_validacion_hu09.py::test_cp09_maximo_tres_variantes_elegibles_con_precio_real_y_motivo[gustos1-evitar1-40000-1] PASSED [ 56%]
+tests/test_validacion_hu09.py::test_cp09_maximo_tres_variantes_elegibles_con_precio_real_y_motivo[gustos2-evitar2-100000-4] PASSED [ 60%]
+tests/test_validacion_hu09.py::test_cp09_maximo_tres_variantes_elegibles_con_precio_real_y_motivo[gustos3-evitar3-250000-10] PASSED [ 63%]
+tests/test_validacion_hu09.py::test_cp09_maximo_tres_variantes_elegibles_con_precio_real_y_motivo[gustos4-evitar4-39000-2] PASSED [ 66%]
+tests/test_validacion_hu09.py::test_cp10_sin_coincidencias_sugiere_ajustar[gustos0-evitar0-60000-SIN_COINCIDENCIAS] PASSED [ 70%]
+tests/test_validacion_hu09.py::test_cp10_sin_coincidencias_sugiere_ajustar[gustos1-evitar1-60000-SIN_COINCIDENCIAS] PASSED [ 73%]
+tests/test_validacion_hu09.py::test_cp10_sin_coincidencias_sugiere_ajustar[gustos2-evitar2-60000-SIN_COINCIDENCIAS] PASSED [ 76%]
+tests/test_validacion_hu09.py::test_cp10_sin_coincidencias_sugiere_ajustar[gustos3-evitar3-1000-PRESUPUESTO_INSUFICIENTE] PASSED [ 80%]
+tests/test_validacion_hu09.py::test_cp11_ranking_solo_cuenta_unidades_entregadas PASSED [ 83%]
+tests/test_validacion_hu09.py::test_sin_ventas_entregadas_destacados_sin_afirmar_popularidad PASSED [ 86%]
+tests/test_validacion_hu09.py::test_funciona_sin_red PASSED              [ 90%]
+tests/test_validacion_hu09.py::test_mismo_pedido_misma_respuesta PASSED  [ 93%]
+tests/test_validacion_hu09.py::test_el_backend_no_importa_librerias_de_ia_ni_clientes_http PASSED [ 96%]
+tests/test_validacion_hu09.py::test_las_recomendaciones_no_dependen_del_modulo_de_ia PASSED [100%]
+
+============================== 30 passed in 1.25s ==============================

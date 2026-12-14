@@ -132,3 +132,8 @@ Las validaciones se declaran con tipos de Pydantic y `Query`/`Path`, por ejemplo
 * Primer administrador: `ADMIN_PASSWORD=... python -m scripts.crear_usuarios --admin-email ...`.
 * Contrato completo para el frontend: `docs/contratos/api_sprint2.md`. Despliegue: `docs/despliegue.md`.
 * Base ya creada en el Sprint 1: `python -m scripts.inicializar_bd --migrar` y luego `python -m scripts.inicializar_bd`.
+
+## IA generativa del chat (T4-14, opcional)
+`POST /api/v1/asistente/mensaje` contesta con IA las dudas libres del chat, siempre dentro de la pizzería.
+Sin `IA_API_KEY` responde `503` y el chat usa sus reglas. Variables: `IA_API_KEY`, `IA_URL`, `IA_MODELO`,
+`IA_TIMEOUT_S` (ver `.env.example`). Detalles: `docs/evidencias/sprint4/T4-14_informe.md`.
