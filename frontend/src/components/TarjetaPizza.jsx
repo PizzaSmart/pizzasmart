@@ -1,8 +1,15 @@
 import { useNavigate } from "react-router-dom";
 import { precio } from "../lib/formato.js";
 
+export const IMAGEN_RESPALDO = "/img/pizza-0.jpg";
+
+/** Si la imagen del producto no carga (archivo inexistente, URL rota) se muestra la imagen genérica en vez del icono roto. */
+export const alFallarImagen = (e) => {
+  if (!e.currentTarget.src.endsWith(IMAGEN_RESPALDO)) e.currentTarget.src = IMAGEN_RESPALDO;
+};
+
 export function ImagenPizza({ producto, ...props }) {
-  return <img src={producto.imagen_url || "/img/pizza-0.jpg"} alt={`Pizza ${producto.nombre}`} loading="lazy" {...props} />;
+  return <img src={producto.imagen_url || IMAGEN_RESPALDO} alt={`Pizza ${producto.nombre}`} loading="lazy" onError={alFallarImagen} {...props} />;
 }
 
 /** Tarjeta de la carta (T2-17/T2-18). `precio_desde` lo calcula el backend; si falta, se usa el precio base. */

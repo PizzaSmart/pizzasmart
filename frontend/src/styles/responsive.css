@@ -1,0 +1,54 @@
+/* Sprint 4 · T4-05 y T4-06 (Luis): correcciones de catálogo/carrito y visualización móvil (CP-15).
+   Se carga después de extras.css y solo ajusta lo que la revisión en 375, 768 y 1280 px encontró. */
+
+/* Carrito: el precio y «Retirar» iban pegados; botones táctiles de al menos 40 px. */
+.cart-item strong{display:inline-block;margin-right:14px}
+.cart-item .remove-link{display:inline-block;padding:8px 2px;font-size:12px;min-height:32px}
+.cart-item p{font-size:12px}
+.quantity button{min-width:40px;min-height:40px}
+
+/* Encabezado: «Iniciar sesión» y «Registrarse» en una sola línea y con tamaño legible. */
+.header-actions .login-button,.header-actions .register-button{white-space:nowrap;font-size:12px}
+@media (max-width:480px){.header-actions .login-button{padding:8px 6px}.header-actions .register-button{padding:10px 12px}}
+
+/* Menú: filtros y tarjetas con textos legibles. */
+.filters button{min-height:40px;font-size:12px}
+.pizza-content p,.card-label{font-size:12px}
+
+/* Panel interno en pantallas pequeñas: el nombre del usuario pasa a su propia línea. */
+@media (max-width:640px){
+  .panel-tabs{gap:0}
+  .panel-user{flex-basis:100%;margin:0 0 6px;order:-1}
+  .panel-tabs a{padding:12px 14px;font-size:13px}
+}
+
+/* Panel: pestañas, botones principales y avisos con tamaño legible (T4-03: mínimo 12 px). */
+.panel-user{font-size:12px}
+.panel-shell .admin-topbar p{font-size:12px}
+.panel-shell .admin-actions button{min-height:40px;font-size:12px}
+
+/* Textos de apoyo del menú y del pie de página: mínimo 12 px. */
+.category-title small,footer small,footer a,.footer-bottom span{font-size:12px}
+.footer-main small{font-size:12px;color:#9b9997}
+.promo-code small,.delivery-options small,.gateway-badge small,.demo-list small{font-size:12px}
+
+/* Formularios y diálogos del panel (productos): botones de 12 px y 40 px de alto como mínimo. */
+.panel-shell .admin-actions button.primary,
+.form-actions button,
+.form-actions .primary,
+.variants-head button,
+.image-upload{font-size:12px;min-height:40px}
+footer a{display:inline-block;padding:10px 4px}
+
+/* Cabecera en celular (360 a 480 px): con el texto a 12 px, «Iniciar sesión» se montaba sobre el logo.
+   «Registrarse» se oculta aquí (el registro sigue en el enlace «¿No tienes cuenta? Regístrate» de la ventana de
+   inicio de sesión) y, en pantallas de menos de 360 px, se reduce un poco el logo y el carrito. */
+@media (max-width:480px){
+  .header-actions .register-button{display:none}
+  .header-actions .login-button{padding:8px 10px}
+}
+@media (max-width:359px){
+  .brand{font-size:13px}
+  .cart-button{padding-left:8px;padding-right:8px}
+  .header-actions .login-button{padding:8px 6px}
+}

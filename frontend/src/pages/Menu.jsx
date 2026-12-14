@@ -71,7 +71,7 @@ export default function Menu() {
       </div>
       <div className="filters" role="group" aria-label="Filtrar por categoría">
         {[{ id: null, nombre: "Todas" }, ...lista].map((c) => (
-          <button key={c.id ?? "todas"} className={c.id === (categoriaActual?.id ?? null) ? "active" : ""} onClick={() => elegir(c.id)}>{c.nombre}</button>
+          <button key={c.id ?? "todas"} className={c.id === (categoriaActual?.id ?? null) ? "active" : ""} aria-pressed={c.id === (categoriaActual?.id ?? null)} onClick={() => elegir(c.id)}>{c.nombre}</button>
         ))}
         {categorias.error && <button className="filter-error" onClick={categorias.reintentar}>No se cargaron las categorías · Reintentar</button>}
       </div>

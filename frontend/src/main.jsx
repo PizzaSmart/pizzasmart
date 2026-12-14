@@ -8,6 +8,7 @@ import { ToastProvider } from "./context/Toast.jsx";
 import "./styles/fuentes.css";
 import "./styles/pizzasmart.css";
 import "./styles/extras.css";
+import "./styles/responsive.css";
 
 ReactDOM.createRoot(document.getElementById("root")).render(
   <React.StrictMode>

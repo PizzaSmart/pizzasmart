@@ -1,3 +1,4 @@
+import { IMAGEN_RESPALDO, alFallarImagen } from "./TarjetaPizza.jsx";
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { crearPedido } from "../api/pedidos.js";
@@ -210,7 +211,7 @@ export default function CartDrawer() {
             <div className="cart-items">
               {c.items.map((i) => (
                 <article className="cart-item" key={i.clave}>
-                  <img src={i.imagen || "/img/pizza-0.jpg"} alt="" />
+                  <img src={i.imagen || IMAGEN_RESPALDO} alt="" onError={alFallarImagen} />
                   <div>
                     <h3>{i.nombre}</h3>
                     <p>{i.tamano} · {precio(i.precio)} c/u</p>
