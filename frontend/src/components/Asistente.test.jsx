@@ -181,3 +181,51 @@ test("piensa antes de contestar: muestra el indicador y bloquea el envío mientr
   expect(screen.getByRole("status", { name: "Escribiendo…" })).toBeInTheDocument();
   expect(await screen.findByText(/Perfecto\. ¿Qué ingredientes no quieres/)).toBeInTheDocument();
 });
+
+/** Igual que simular(), pero /asistente/mensaje responde con `ia(cuerpo)` (T4-14). */
+function simularConIa(ia) {
+  simular();
+  const base = globalThis.fetch;
+  const llamadas = [];
+  globalThis.fetch = vi.fn(async (url, init = {}) => {
+    if (String(url).endsWith("/asistente/mensaje")) { const cuerpo = JSON.parse(init.body); llamadas.push(cuerpo); return ia(cuerpo); }
+    return base(url, init);
+  });
+  return llamadas;
+}
+const ok = (texto) => ({ ok: true, status: 200, json: async () => ({ texto, fuente: "ia" }) });
+const caida = { ok: false, status: 503, json: async () => ({ error: { codigo: "SERVICIO_NO_DISPONIBLE", mensaje: "no" } }) };
+
+test("con IA: contesta dudas y temas ajenos con la IA, repite la pregunta y no lo toma como respuesta (T4-14)", async () => {
+  const llamadas = simularConIa((c) => ok(c.mensaje.includes("fútbol")
+    ? "Eso se sale de lo que manejo, pero con gusto te ayudo con tu pizza."
+    : "La Margarita lleva tomate y fior di latte; la Mediana cuesta $ 32.900."));
+  abrir();
+  await decir("¿Cuál pizza lleva tomate?");
+  expect(await screen.findByText(/La Margarita lleva tomate.*¿Qué ingredientes sí quieres\?/)).toBeInTheDocument();
+  await decir("háblame de fútbol");
+  expect(await screen.findByText(/Eso se sale de lo que manejo.*¿Qué ingredientes sí quieres\?/)).toBeInTheDocument();
+  expect(llamadas).toEqual([{ mensaje: "¿Cuál pizza lleva tomate?", paso: 0 }, { mensaje: "háblame de fútbol", paso: 0 }]);
+  await decir("¿Qué hora es?"); // la hora la dicen las reglas, sin IA
+  expect(await screen.findByText(/^Son las .*hora de Colombia/)).toBeInTheDocument();
+  expect(llamadas).toHaveLength(2);
+  await decir("queso");
+  expect(await screen.findByText(/Perfecto\. ¿Qué ingredientes no quieres/)).toBeInTheDocument();
+});
+
+test("si la IA no está disponible (503) contestan las reglas y no se vuelve a esperar por ella", async () => {
+  const llamadas = simularConIa(() => caida);
+  abrir();
+  await decir("cuéntame un chiste");
+  expect(await screen.findByText(/PizzaSmart.*¿Qué ingredientes sí quieres\?/)).toBeInTheDocument();
+  await decir("¿Cuánto cuesta el domicilio?");
+  expect(await screen.findByText(/\$ 5\.000 hasta 3 km/)).toBeInTheDocument();
+  expect(llamadas).toHaveLength(1);
+});
+
+test("sin IA, una pregunta sobre ingredientes sigue funcionando como respuesta del paso", async () => {
+  simularConIa(() => caida);
+  abrir();
+  await decir("¿con queso?");
+  expect(await screen.findByText(/Perfecto\. ¿Qué ingredientes no quieres/)).toBeInTheDocument();
+});

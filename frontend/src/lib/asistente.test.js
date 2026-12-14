@@ -1,4 +1,4 @@
-import { clasificarMensaje, RITMO, tiempoDePensar, TOPE_PENSAR_MS, VARIANTES, consultaLocal, NEGOCIO, TEXTOS_ALCANCE, interpretarIngredientes, interpretarPersonas, interpretarPresupuesto, recomendarLocal, sinIngredientes, TEXTOS } from "./asistente.js";
+import { usaIa, clasificarMensaje, RITMO, tiempoDePensar, TOPE_PENSAR_MS, VARIANTES, consultaLocal, NEGOCIO, TEXTOS_ALCANCE, interpretarIngredientes, interpretarPersonas, interpretarPresupuesto, recomendarLocal, sinIngredientes, TEXTOS } from "./asistente.js";
 
 const ing = (...n) => n.map((nombre) => ({ nombre }));
 const v = (id, nombre, total) => ({ id, nombre, precio_total: total, activo: true });
@@ -140,4 +140,12 @@ describe("ritmo: el asistente piensa antes de contestar", () => {
   test("un mensaje largo toma un poco más que uno corto", () =>
     expect(tiempoDePensar("atencion", "¿cuánto cuesta el domicilio hasta el norte de la ciudad?", () => 0.5)).toBeGreaterThan(tiempoDePensar("atencion", "¿envío?", () => 0.5)));
   test("varía de un mensaje a otro", () => expect(tiempoDePensar("respuesta", "", () => 0.1)).not.toBe(tiempoDePensar("respuesta", "", () => 0.9)));
+});
+
+describe("qué contesta la IA generativa (T4-14)", () => {
+  test.each([
+    ["¿Cuánto cuesta el domicilio?", 0, true], ["cuéntame un chiste", 0, true], ["¿cuál lleva más queso?", 0, true],
+    ["¿Qué hora es?", 0, false], ["hola", 0, false], ["gracias", 2, false], ["idiota", 0, false],
+    ["queso", 0, false], ["60000", 2, false],
+  ])("%s → %s", (t, paso, ia) => expect(usaIa(clasificarMensaje(t, paso))).toBe(ia));
 });

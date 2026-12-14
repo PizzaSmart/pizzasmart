@@ -97,13 +97,30 @@ def test_mismo_pedido_misma_respuesta():
     assert len(respuestas) == 1
 
 
+# T4-14 agregó la IA generativa del chat en su propio módulo (app/modules/asistente_ia), que es opcional.
+# Las recomendaciones (HU-09) y el resto del backend siguen sin IA externa ni clientes HTTP.
+MODULO_IA = APP / "modules" / "asistente_ia"
+
+
+def _importaciones(archivo):
+    usadas = set()
+    for nodo in ast.walk(ast.parse(archivo.read_text(encoding="utf-8"))):
+        if isinstance(nodo, ast.Import):
+            usadas |= {a.name for a in nodo.names}
+        elif isinstance(nodo, ast.ImportFrom) and nodo.module and nodo.level == 0:
+            usadas.add(nodo.module)
+    return usadas
+
+
 def test_el_backend_no_importa_librerias_de_ia_ni_clientes_http():
     usadas = set()
     for archivo in APP.rglob("*.py"):
-        arbol = ast.parse(archivo.read_text(encoding="utf-8"))
-        for nodo in ast.walk(arbol):
-            if isinstance(nodo, ast.Import):
-                usadas |= {a.name.split(".")[0] for a in nodo.names}
-            elif isinstance(nodo, ast.ImportFrom) and nodo.module and nodo.level == 0:
-                usadas.add(nodo.module.split(".")[0])
+        if MODULO_IA in archivo.parents:
+            continue
+        usadas |= {u.split(".")[0] for u in _importaciones(archivo)}
     assert not usadas & LIBRERIAS_IA, usadas & LIBRERIAS_IA
+
+
+def test_las_recomendaciones_no_dependen_del_modulo_de_ia():
+    for archivo in (APP / "modules" / "recomendaciones").rglob("*.py"):
+        assert not any(u.startswith("app.modules.asistente_ia") for u in _importaciones(archivo)), archivo

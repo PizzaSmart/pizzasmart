@@ -315,16 +315,23 @@ export function clasificarMensaje(texto, paso = 0, ahora = new Date(), azar = ()
     || Object.values(GRUPOS).flat().some((w) => t.includes(w));
   // Pasos de ingredientes: una lista corta («chorizo y queso», «pepperoni») sigue siendo respuesta aunque el
   // ingrediente no esté en las listas; el servidor lo valida. Es fuera de tema si pregunta otra cosa o es largo sin nada de pizza.
+  const pregunta = /[?¿]/.test(crudo) || INTERROGATIVAS.test(t);
   if (paso <= 1) {
-    if (hablaDePizza) return { tipo: "respuesta" };
-    const pregunta = /[?¿]/.test(crudo) || INTERROGATIVAS.test(t);
+    // «¿cuál lleva más queso?»: es del negocio pero es una pregunta. Con IA (T4-14) se contesta; sin IA
+    // se toma como respuesta del paso, como antes.
+    if (hablaDePizza) return pregunta ? { tipo: "respuesta", pregunta: true } : { tipo: "respuesta" };
     if (!pregunta && palabras.length <= 4) return { tipo: "respuesta" };
     return fuera;
   }
   // Presupuesto y personas sin números: si menciona pizza o ingredientes es una respuesta mal escrita (el flujo
   // ya tiene su mensaje de corrección); cualquier otra cosa es fuera de tema.
+  if (hablaDePizza && pregunta) return { tipo: "respuesta", pregunta: true };
   return hablaDePizza ? { tipo: "respuesta" } : fuera;
 }
+
+/** Tipos de mensaje que contesta la IA generativa cuando está disponible (T4-14). La hora, la fecha, los
+ *  saludos, los agradecimientos y los llamados al respeto siempre los contestan las reglas: son exactos e inmediatos. */
+export const usaIa = (c) => c.tipo === "atencion" || c.tipo === "fuera_de_tema" || c.pregunta === true;
 
 /* ---------------------------------------------------------------------------------------------
  * Ritmo de la conversación: el asistente «piensa» antes de contestar. La espera depende de lo que
@@ -338,6 +345,7 @@ export const RITMO = {
   atencion: [1100, 2100],        // duda de la pizzería
   fuera_de_tema: [900, 1700], respeto: [1000, 1700],
   recomendar: [1600, 2800],      // «Buscando pizzas…» antes de mostrar las tarjetas
+  ia: [1200, 2400],              // pregunta libre que contesta la IA (incluye el tiempo real del servicio)
 };
 export const TOPE_PENSAR_MS = 3500;
 
@@ -349,5 +357,5 @@ export function tiempoDePensar(tipo, texto = "", azar = Math.random) {
 }
 
 /** Lo que muestra el indicador mientras piensa. */
-export const ETIQUETA_PENSANDO = { recomendar: "Buscando pizzas…", atencion: "Revisando…" };
+export const ETIQUETA_PENSANDO = { recomendar: "Buscando pizzas…", atencion: "Revisando…", ia: "Pensando…" };
 export const etiquetaPensando = (tipo) => ETIQUETA_PENSANDO[tipo] ?? "Escribiendo…";

@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { cargarCatalogoCompleto, pedirRecomendaciones } from "../api/recomendaciones.js";
+import { iaSigueDisponible, preguntarIa } from "../api/asistente.js";
 import { IconoPizza } from "./Iconos.jsx";
-import { PASO_DE_CAMPO, RAPIDAS, TEXTOS, clasificarMensaje, consultaLocal, etiquetaPensando, preguntaDelPaso, sinIngredientes, tiempoDePensar } from "../lib/asistente.js";
+import { PASO_DE_CAMPO, RAPIDAS, TEXTOS, clasificarMensaje, consultaLocal, etiquetaPensando, preguntaDelPaso, sinIngredientes, tiempoDePensar, usaIa } from "../lib/asistente.js";
 
 // En las pruebas el asistente contesta de inmediato; en la tienda «piensa» un momento (ver RITMO en asistente.js).
 const RITMO_POR_DEFECTO = import.meta.env?.MODE === "test" ? () => 0 : tiempoDePensar;
@@ -29,6 +30,7 @@ export default function Asistente({ abierto, onCerrar, onAbrir, ritmo = RITMO_PO
   const [conflicto, setConflicto] = useState(null); // {ingredientes:[...]}
   const [texto, setTexto] = useState("");
   const [pensando, setPensando] = useState(false); // false o el texto del indicador («Escribiendo…», «Buscando pizzas…»)
+  const iaRef = useRef(true); // pasa a false si el servidor no tiene IA: no se vuelve a esperar por ella
   const turnoRef = useRef(0); // cambia al reiniciar: una respuesta que llega tarde de una conversación anterior se descarta
 
   /** El asistente «piensa» antes de contestar. Devuelve false si mientras tanto se reinició la conversación. */
@@ -124,16 +126,41 @@ export default function Asistente({ abierto, onCerrar, onAbrir, ritmo = RITMO_PO
     setTexto("");
     agregar({ rol: "usuario", texto: respuesta });
 
-    // Alcance (T4-13): la hora, la fecha y las dudas de la pizzería se contestan; lo ajeno al negocio se
-    // redirige. En ambos casos el asistente repite la pregunta en curso y NO la toma como respuesta.
+    // Alcance (T4-14): la hora, la fecha y las dudas de la pizzería se contestan; lo ajeno al negocio se
+    // redirige con respeto. Si la IA generativa está disponible, ella contesta las dudas, las preguntas sobre
+    // pizzas y lo fuera de tema (siempre dentro de la pizzería); si no, contestan las reglas. En todos los casos
+    // el asistente repite la pregunta en curso y NO toma el mensaje como respuesta.
     if (!conflicto) {
       const c = clasificarMensaje(respuesta, paso, new Date(), Math.random);
-      if (c.tipo !== "respuesta") {
-        if (!(await pausa(c.tipo, respuesta))) return;
+      if (c.tipo !== "respuesta" || c.pregunta) {
+        const deIa = usaIa(c) ? await contestarConIa(respuesta) : null;
+        if (deIa === false) return; // se reinició mientras pensaba
+        if (deIa === null && c.tipo === "respuesta") { setPensando(false); return guardarRespuesta(respuesta); } // sin IA: como antes
+        if (deIa === null && !(await pausa(c.tipo, respuesta))) return;
         setPensando(false);
-        return agregar({ rol: "bot", texto: `${c.texto} ${preguntaDelPaso(paso)}`.trim() });
+        return agregar({ rol: "bot", texto: `${deIa ?? c.texto} ${preguntaDelPaso(paso)}`.trim() });
       }
     }
+    return guardarRespuesta(respuesta);
+  }
+
+  /** Pide la respuesta a la IA (T4-14). Devuelve el texto, null si hay que usar las reglas o false si se reinició. */
+  async function contestarConIa(mensaje) {
+    if (!iaRef.current) return null;
+    const turno = turnoRef.current;
+    const inicio = Date.now();
+    setPensando(etiquetaPensando("ia"));
+    try {
+      const r = await preguntarIa({ mensaje, paso });
+      if (!(await pausa("ia", mensaje, Date.now() - inicio))) return false;
+      return r?.texto || null;
+    } catch (e) {
+      if (!iaSigueDisponible(e)) iaRef.current = false;
+      return turno === turnoRef.current ? null : false;
+    }
+  }
+
+  async function guardarRespuesta(respuesta) {
     if (conflicto) { // «Sí lo quiero» (se quita de «no») / «No lo quiero» (se quita de «sí»)
       const quiere = /^s[ií]/i.test(respuesta);
       const campo = quiere ? "no" : "si";

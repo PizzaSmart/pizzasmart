@@ -27,6 +27,7 @@ RUTAS_PUBLICAS = {
     ("POST", "/pedidos/cotizacion"),
     ("POST", "/recomendaciones"),               # asistente HU-09: lo usa el cliente sin iniciar sesión
     ("GET", "/recomendaciones/mas-vendidas"),
+    ("POST", "/asistente/mensaje"),             # chat con IA (T4-14): también sin iniciar sesión
 }
 
 
