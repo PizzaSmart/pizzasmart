@@ -6,10 +6,13 @@ Los módulos lanzan ErrorApp (o sus subclases) y este archivo los convierte en J
 """
 import logging
 
+import psycopg
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
+
+from app.core.config import get_settings
 
 log = logging.getLogger("pizzasmart")
 
@@ -121,9 +124,20 @@ MENSAJES_EN_ESPANOL = {
 }
 
 
+def _cabeceras_cors(request: Request) -> dict[str, str]:
+    """El 500 lo arma el middleware más externo de Starlette, por fuera de CORS: sin estas cabeceras el
+    navegador descarta la respuesta y el frontend ve «sin conexión» en vez del mensaje de error."""
+    origen = request.headers.get("origin")
+    if origen and origen in get_settings().lista_cors:
+        return {"access-control-allow-origin": origen, "vary": "Origin"}
+    return {}
+
+
 def registrar_manejadores(app: FastAPI) -> None:
     @app.exception_handler(ErrorApp)
-    async def _error_app(_: Request, exc: ErrorApp):
+    async def _error_app(request: Request, exc: ErrorApp):
+        if exc.status >= 500:
+            log.warning("%s %s -> %s %s: %s", request.method, request.url.path, exc.status, exc.codigo, exc.mensaje)
         return respuesta_error(exc.status, exc.codigo, exc.mensaje, exc.detalles, exc.headers)
 
     @app.exception_handler(RequestValidationError)
@@ -135,13 +149,24 @@ def registrar_manejadores(app: FastAPI) -> None:
         return respuesta_error(422, "DATOS_INVALIDOS", "Los datos enviados no son válidos.", detalles)
 
     @app.exception_handler(StarletteHTTPException)
-    async def _http(_: Request, exc: StarletteHTTPException):
+    async def _http(request: Request, exc: StarletteHTTPException):
         mensaje = exc.detail if isinstance(exc.detail, str) else "Error en la solicitud."
         mensaje = MENSAJES_EN_ESPANOL.get(mensaje, mensaje)
+        if exc.status_code >= 500:
+            log.error("%s %s -> %s: %s", request.method, request.url.path, exc.status_code, mensaje)
         return respuesta_error(exc.status_code, CODIGOS_HTTP.get(exc.status_code, "ERROR_HTTP"), mensaje)
 
+    @app.exception_handler(psycopg.OperationalError)
+    @app.exception_handler(psycopg.InterfaceError)
+    async def _base_no_disponible(request: Request, exc: Exception):
+        # La base se cayó, se cortó la conexión o venció el tiempo a mitad de la petición.
+        log.error("Base de datos no disponible en %s %s: %s", request.method, request.url.path, exc)
+        return respuesta_error(503, "SERVICIO_NO_DISPONIBLE", "No se pudo conectar con la base de datos. Intenta de nuevo en un momento.")
+
     @app.exception_handler(Exception)
-    async def _inesperado(_: Request, exc: Exception):
-        log.exception("Error no controlado", exc_info=exc)
+    async def _inesperado(request: Request, exc: Exception):
+        log.exception("Error no controlado en %s %s", request.method, request.url.path, exc_info=exc)
         # No se expone el detalle interno al cliente.
-        return respuesta_error(500, "ERROR_INTERNO", "Ocurrió un error inesperado. Intenta de nuevo.")
+        r = respuesta_error(500, "ERROR_INTERNO", "Ocurrió un error inesperado. Intenta de nuevo.")
+        r.headers.update(_cabeceras_cors(request))
+        return r

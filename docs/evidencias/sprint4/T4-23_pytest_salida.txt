@@ -1,0 +1,20 @@
+tests/test_errores_respuestas.py::test_500_formato_comun_sin_trazas PASSED
+tests/test_errores_respuestas.py::test_500_lleva_cabeceras_cors_para_que_el_navegador_lo_lea PASSED
+tests/test_errores_respuestas.py::test_500_no_abre_cors_a_otros_origenes PASSED
+tests/test_errores_respuestas.py::test_500_se_registra_en_el_log_con_la_ruta PASSED
+tests/test_errores_respuestas.py::test_404_de_ruta_inexistente PASSED
+tests/test_errores_respuestas.py::test_404_fuera_del_prefijo_de_la_api PASSED
+tests/test_errores_respuestas.py::test_405_metodo_no_permitido[post] PASSED
+tests/test_errores_respuestas.py::test_405_metodo_no_permitido[put] PASSED
+tests/test_errores_respuestas.py::test_405_metodo_no_permitido[delete] PASSED
+tests/test_errores_respuestas.py::test_405_metodo_no_permitido[patch] PASSED
+tests/test_errores_respuestas.py::test_base_de_datos_caida_a_mitad_de_la_peticion_da_503 PASSED
+tests/test_api_base.py::test_salud_responde_ok PASSED
+tests/test_api_base.py::test_ruta_inexistente_da_404_con_formato_comun PASSED
+tests/test_api_base.py::test_error_de_negocio_no_encontrado PASSED
+tests/test_api_base.py::test_error_de_negocio_conflicto PASSED
+tests/test_api_base.py::test_validacion_de_parametro PASSED
+tests/test_api_base.py::test_validacion_de_cuerpo PASSED
+tests/test_api_base.py::test_error_inesperado_no_filtra_detalles PASSED
+tests/test_api_base.py::test_cors_permite_el_frontend PASSED
+======================== 19 passed, 1 warning in 0.43s =========================
