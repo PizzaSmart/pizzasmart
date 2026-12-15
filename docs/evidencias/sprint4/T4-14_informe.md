@@ -63,10 +63,12 @@ Saludos, agradecimientos, redirecciones y llamados al respeto tienen varias reda
 |---|---|---|
 | `IA_API_KEY` | vacío | Sin clave el chat funciona solo con reglas. Nunca se sube al repositorio ni llega al navegador. |
 | `IA_URL` | Gemini, endpoint compatible con OpenAI | Cualquier proveedor con «chat completions» compatible con OpenAI. |
-| `IA_MODELO` | `gemini-2.5-flash` | Modelo del proveedor. |
+| `IA_MODELO` | `gemini-3.5-flash-lite` | Modelo del proveedor. `gemini-2.5-flash` se retiró para cuentas nuevas (error 404). |
 | `IA_TIMEOUT_S` | `8` | Espera máxima antes de pasar a las reglas. |
 
 Gemini tiene plan gratuito: la clave se crea en https://aistudio.google.com/apikey.
+
+Con `paso` en la petición, el servidor quita del final de la respuesta de la IA las preguntas e invitaciones («¿Qué ingredientes sí quieres?», «cuéntame…»): el chat ya repite su propia pregunta y, sin este filtro, el cliente la veía dos veces (T4-22).
 
 ## Pruebas y evaluación
 | Comprobación | Resultado |

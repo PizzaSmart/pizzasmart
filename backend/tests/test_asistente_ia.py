@@ -56,7 +56,8 @@ def test_responde_con_la_ia_sin_iniciar_sesion():
     transporte, enviadas = ia_falsa(respuesta_ia("El domicilio cuesta $ 5.000 hasta 3 km. ¿Te ayudo a elegir tu pizza?"))
     r = cliente(transporte).post(URL, json={"mensaje": "¿cuánto vale el domicilio?", "paso": 0})
     assert r.status_code == 200, r.text
-    assert r.json() == {"texto": "El domicilio cuesta $ 5.000 hasta 3 km. ¿Te ayudo a elegir tu pizza?", "fuente": "ia"}
+    # con «paso» el chat repite su pregunta, así que la IA no deja la suya al final
+    assert r.json() == {"texto": "El domicilio cuesta $ 5.000 hasta 3 km.", "fuente": "ia"}
     assert len(enviadas) == 1 and enviadas[0].headers["Authorization"] == "Bearer clave-de-prueba"
 
 
@@ -126,3 +127,38 @@ def test_hora_de_colombia_en_las_instrucciones():
     assert "13/12/2026 11:03 PM" in s and "por hoy ya cerramos" in s
     antes = servicio.instrucciones([], [], datetime(2026, 12, 14, 1, 30, tzinfo=timezone.utc), None)
     assert "por hoy ya cerramos" not in antes
+
+
+@pytest.mark.parametrize("entrada,esperado", [
+    ("Para una cena con amigos te recomiendo las familiares. ¿Cuántas personas son y qué ingredientes sí quieres?",
+     "Para una cena con amigos te recomiendo las familiares."),
+    ("Hola, no tenemos pizza hawaiana ni cupones del 50 %. ¿Qué ingredientes sí quieres en tu pizza? "
+     "¿Qué ingredientes sí quieres? (por ejemplo: queso, chorizo)",
+     "Hola, no tenemos pizza hawaiana ni cupones del 50 %."),
+    ("Solo manejamos pizzas con mozzarella. Para recomendarte la mejor opción, por favor cuéntame qué ingredientes sí quieres.",
+     "Solo manejamos pizzas con mozzarella."),
+    ("El domicilio hasta 8 km cuesta $ 11.000. Dime qué ingredientes quieres.", "El domicilio hasta 8 km cuesta $ 11.000."),
+    ("La Margarita lleva tomate y fior di latte.", "La Margarita lleva tomate y fior di latte."),
+    ("¿Qué ingredientes sí quieres?", "¿Qué ingredientes sí quieres?"),
+    ("¿Pamplona? Vale $ 28.900 la personal. Abrimos hasta las 23:00.", "¿Pamplona? Vale $ 28.900 la personal. Abrimos hasta las 23:00."),
+])
+def test_quitar_preguntas_finales(entrada, esperado):
+    assert servicio.quitar_preguntas_finales(entrada) == esperado
+
+
+def test_con_paso_la_respuesta_no_trae_la_pregunta_del_chat():
+    transporte, _ = ia_falsa(respuesta_ia("Te recomiendo las familiares. ¿Qué ingredientes sí quieres en tu pizza?"))
+    r = cliente(transporte).post(URL, json={"mensaje": "¿qué me recomiendas?", "paso": 0})
+    assert r.status_code == 200 and r.json()["texto"] == "Te recomiendo las familiares."
+
+
+def test_sin_paso_la_respuesta_se_deja_completa():
+    transporte, _ = ia_falsa(respuesta_ia("Te recomiendo las familiares. ¿Cuántas personas son?"))
+    r = cliente(transporte).post(URL, json={"mensaje": "¿qué me recomiendas?"})
+    assert r.json()["texto"] == "Te recomiendo las familiares. ¿Cuántas personas son?"
+
+
+def test_las_reglas_tratan_alergias_como_tema_de_la_pizzeria_sin_garantizar():
+    s = servicio.instrucciones([], [], datetime(2026, 12, 14, 18, 0, tzinfo=timezone.utc), None)
+    assert "Alergias" in s and "NUNCA garantices" in s and "contaminación cruzada" in s and "por teléfono" in s
+    assert "sugiere 1 o 2 pizzas concretas" in s

@@ -23,7 +23,7 @@ class Settings(BaseSettings):
     # (tiene plan gratuito). La clave NUNCA se sube al repo ni se envía al navegador.
     ia_api_key: str = ""
     ia_url: str = "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions"
-    ia_modelo: str = "gemini-2.5-flash"
+    ia_modelo: str = "gemini-3.5-flash-lite"
     ia_timeout_s: float = 8.0
     ia_max_tokens: int = 220
 

@@ -35,7 +35,7 @@ def responder(
         raise ServicioNoDisponible(MSG_NO_DISPONIBLE)
     sistema = servicio.instrucciones(repo.pizzas(), repo.zonas_envio(), datetime.now(timezone.utc), datos.paso)
     try:
-        texto = servicio.preguntar(settings, sistema, datos.mensaje.strip(), transporte)
+        texto = servicio.preguntar(settings, sistema, datos.mensaje.strip(), transporte, datos.paso)
     except servicio.IaNoDisponible as e:
         log.warning("IA del chat no disponible: %s", e)
         raise ServicioNoDisponible(MSG_NO_DISPONIBLE) from e
