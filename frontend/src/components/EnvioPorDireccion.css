@@ -1,0 +1,12 @@
+/* Cálculo de envío por dirección (T4-29). Texto mínimo de 12 px. */
+.envio-dir{display:grid;gap:10px;margin-top:12px}
+.envio-fila{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.envio-ayuda{color:#bdb9b4;font-size:12px;flex:1;min-width:160px}
+.envio-boton{border:1px solid var(--line);background:transparent;color:#fff;border-radius:6px;min-height:40px;padding:0 14px;font-size:12px;font-weight:600;cursor:pointer}
+.envio-boton:disabled{opacity:.5;cursor:not-allowed}
+.envio-calculando{display:flex;gap:10px;align-items:center;margin:0;font-size:13px;color:#e8e3dc}
+.envio-resultado{display:grid;gap:4px;border:1px solid #2e7d4f;background:#2e7d4f14;border-radius:8px;padding:12px 14px;font-size:13px}
+.envio-resultado strong{font-size:14px}
+.envio-resultado small{color:#9b9997;font-size:12px}
+.envio-enlace{justify-self:start;background:none;border:0;color:var(--orange);text-decoration:underline;font-size:12px;cursor:pointer;padding:8px 0;min-height:36px}
+.envio-mapa{display:grid;gap:6px}

@@ -28,6 +28,8 @@ function simularApi() {
     if (ruta === "/categorias") return json(CATEGORIAS);
     if (ruta === "/productos/1") return json(detalle(precioActual));
     if (ruta === "/auth/login") return respuestaLogin();
+    if (ruta === "/envio/zonas") return json([{ id: 1, nombre: "Zona cercana", km_min: "0", km_max: "3", precio: "5000.00" }]);
+    if (ruta === "/envio/estimar") return json({ direccion_encontrada: "Calle 106 # 18A-32", distancia_km: "1.4", zona: { id: 1, nombre: "Zona cercana", precio: "5000.00" }, costo_envio: "5000.00" });
     if (ruta === "/pedidos") {
       const cuerpo = JSON.parse(init.body);
       pedidosEnviados.push({ cuerpo, auth: init.headers.Authorization });
@@ -97,6 +99,7 @@ test("login, pago y comprobante enviando el token", async () => {
   expect(await within(panel).findByText("Pago seguro")).toBeInTheDocument();
   await userEvent.type(within(panel).getByLabelText(/Teléfono/), "3005550198");
   await userEvent.type(within(panel).getByLabelText(/Dirección/), "Calle 106 # 18A-32");
+  expect(await within(panel).findByText(/Estás a 1,4 km|Estás a 1\.4 km/, {}, { timeout: 4000 })).toBeInTheDocument();
   await userEvent.click(within(panel).getByRole("button", { name: /Pagar ahora/ }));
   expect(await within(panel).findByText("Ya estamos calentando el horno.")).toBeInTheDocument();
   await waitFor(() => expect(within(panel).getByText("Total pagado")).toBeInTheDocument());
@@ -114,6 +117,7 @@ test("error 409: actualiza los precios y avisa antes de volver a cobrar", async 
   await within(panel).findByText("Pago seguro");
   await userEvent.type(within(panel).getByLabelText(/Teléfono/), "3005550198");
   await userEvent.type(within(panel).getByLabelText(/Dirección/), "Calle 106 # 18A-32");
+  expect(await within(panel).findByText(/Estás a 1,4 km|Estás a 1\.4 km/, {}, { timeout: 4000 })).toBeInTheDocument();
   precioActual = 40900; // el administrador cambió el precio mientras el cliente compraba
   await userEvent.click(within(panel).getByRole("button", { name: /Pagar ahora/ }));
   expect(await within(panel).findByText("Los precios cambiaron")).toBeInTheDocument();
@@ -149,6 +153,7 @@ test("pizza agotada mientras está en el carrito: se retira y el carrito no qued
   await within(panel).findByText("Pago seguro");
   await userEvent.type(within(panel).getByLabelText(/Teléfono/), "3005550198");
   await userEvent.type(within(panel).getByLabelText(/Dirección/), "Calle 106 # 18A-32");
+  expect(await within(panel).findByText(/Estás a 1,4 km|Estás a 1\.4 km/, {}, { timeout: 4000 })).toBeInTheDocument();
   agotada = true; // el detalle responde 200 con disponible:false y el pedido se rechaza con 404
   await userEvent.click(within(panel).getByRole("button", { name: /Pagar ahora/ }));
   expect(await within(panel).findByText(/Ya no está disponible: Pamplona Mediana/)).toBeInTheDocument();

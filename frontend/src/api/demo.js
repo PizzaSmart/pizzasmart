@@ -187,6 +187,13 @@ export async function demoFetch(ruta, init = {}) {
     }
   }
 
+  // ---- Cupones del carrito (T4-42): en modo demo solo existen estos dos ----
+  let mc = metodo === "GET" && camino.match(/^\/cupones\/([^/]+)$/);
+  if (mc) {
+    const codigo = decodeURIComponent(mc[1]).toUpperCase();
+    return ["PIZZA10", "PRIMERPEDIDO"].includes(codigo) ? ok({ codigo, porcentaje: 10 }) : falla(404, "NO_ENCONTRADO", "Ese cupón no existe o ya no está activo.");
+  }
+
   // ---- Más vendidas (T4-08; backend T3-14, ruta pública) ----
   if (metodo === "GET" && camino === "/recomendaciones/mas-vendidas") {
     return ok(masVendidasDemo(Number(new URLSearchParams(ruta.split("?")[1] ?? "").get("limite")) || 5));

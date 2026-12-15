@@ -2,19 +2,38 @@ import { IMAGEN_RESPALDO, alFallarImagen } from "./TarjetaPizza.jsx";
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { crearPedido } from "../api/pedidos.js";
-import { MODO_DEMO } from "../api/demo.js";
+import { validarCupon } from "../api/cuponCarrito.js";
 import { useAuth } from "../context/AuthContext.jsx";
 import { useCart } from "../context/CartContext.jsx";
 import { armarPedido, normalizarPedido, validarCheckout } from "../lib/checkout.js";
-import { costoEnvio, OPCIONES_DISTANCIA, zonaPorKm } from "../lib/envio.js";
 import { precio } from "../lib/formato.js";
 import { etiquetaPedido, guardarPedido } from "../lib/pedidosLocales.js";
+import EnvioPorDireccion from "./EnvioPorDireccion.jsx";
 import { Flecha, IconoCarrito } from "./Iconos.jsx";
 
-const CUPONES = { PIZZA10: 10, PRIMERPEDIDO: 10 }; // solo demostración; el backend no tiene cupones en el Sprint 2
-const CUPONES_ACTIVOS = MODO_DEMO || import.meta.env.VITE_CUPONES === "true";
 const METODOS = ["Tarjeta", "PSE", "Nequi", "Daviplata", "Efectivo"];
 const BANCOS = ["Bancolombia", "Davivienda", "Banco de Bogotá", "BBVA Colombia", "Banco de Occidente", "Banco AV Villas", "Banco Caja Social", "Scotiabank Colpatria", "Banco Popular", "Itaú Colombia", "Nequi", "Daviplata"];
+
+/** Avisos del carrito (T4-40): deshacer un retiro, cantidad mínima y fallo al actualizar precios con «Reintentar». */
+function AvisosCarrito({ c, reintentando, onReintentar }) {
+  return (
+    <>
+      {c.errorActualizacion && (
+        <div className="inline-notice error" role="alert">
+          <strong>No pudimos actualizar tu carrito</strong><span>{c.errorActualizacion}</span>
+          <div className="notice-actions"><button type="button" className="notice-button" disabled={reintentando} onClick={onReintentar}>{reintentando ? "Reintentando…" : "Reintentar"}</button></div>
+        </div>
+      )}
+      {c.retirada && (
+        <div className="inline-notice undo" role="status">
+          <span>Retiraste {c.retirada.linea.nombre} · {c.retirada.linea.tamano}</span>
+          <button type="button" className="notice-button" onClick={c.deshacerRetiro}>Deshacer</button>
+        </div>
+      )}
+      {c.avisoMinimo && <div className="inline-notice warning" role="status"><strong>Cantidad mínima</strong><span>Es 1. Para quitar la pizza usa «Retirar».</span></div>}
+    </>
+  );
+}
 
 /** Aviso de cambio de precio (T2-04): se muestra tras un 409 y deja claro qué cambió antes de volver a pagar. */
 function AvisoPrecios({ aviso, onEntendido }) {
@@ -41,9 +60,11 @@ export default function CartDrawer() {
   const c = useCart();
   const ir = useNavigate();
   const [cupon, setCupon] = useState("");
-  const [estadoCupon, setEstadoCupon] = useState(null);
+  const [estadoCupon, setEstadoCupon] = useState(null); // null | verificando | success | vacio | error | sesion | red
+  const [cuponAplicado, setCuponAplicado] = useState(null); // {codigo, porcentaje} confirmado por el servidor (T4-42)
   const [tipo, setTipo] = useState("Domicilio");
-  const [km, setKm] = useState(2);
+  // Resultado del cálculo de envío (T4-29): lo informa <EnvioPorDireccion /> y viaja con el pedido.
+  const [envioInfo, setEnvioInfo] = useState({ listo: false, costo: 0, km: null, zona: null, estado: "escribiendo" });
   const [metodo, setMetodo] = useState("Tarjeta");
   const [form, setForm] = useState({ nombre: "", telefono: "", direccion: "", numeroTarjeta: "4242 4242 4242 4242", vencimiento: "12 / 28", cvv: "123", nombreTarjeta: "", banco: "", celularPago: "" });
   const [enviando, setEnviando] = useState(false);
@@ -54,9 +75,10 @@ export default function CartDrawer() {
   useEffect(() => { if (c.vista !== "pago") setError(null); }, [c.vista]);
 
   const cambiar = (campo) => (e) => { setForm((f) => ({ ...f, [campo]: e.target.value })); setError(null); };
-  const zona = zonaPorKm(km);
-  const envio = costoEnvio(tipo, km);
-  const porcentaje = estadoCupon === "success" ? CUPONES[cupon.trim().toUpperCase()] ?? 0 : 0;
+  const domicilio = tipo === "Domicilio";
+  const envioPendiente = domicilio && !envioInfo.listo; // sin costo de envío todavía: no se puede pagar
+  const envio = domicilio && envioInfo.listo ? envioInfo.costo : 0;
+  const porcentaje = estadoCupon === "success" ? cuponAplicado?.porcentaje ?? 0 : 0;
   const descuento = Math.round(c.subtotal * porcentaje / 100);
   const total = c.subtotal - descuento + envio;
   const esCliente = usuario?.rol === "CLIENTE";
@@ -65,17 +87,34 @@ export default function CartDrawer() {
 
   const seguirPedido = (navegar = true) => {
     const id = c.pedidoCreado?.id;
-    c.terminarPedido(); setCupon(""); setEstadoCupon(null);
+    c.terminarPedido(); setCupon(""); setEstadoCupon(null); setCuponAplicado(null);
     if (navegar) ir(id ? `/pedidos/${id}` : "/pedidos");
+  };
+
+  /** T4-42: el servidor dice si el cupón existe, está activo y de cuánto es; el pedido lo vuelve a comprobar. */
+  const aplicarCupon = async () => {
+    const codigo = cupon.trim();
+    setCuponAplicado(null);
+    if (!codigo) { setEstadoCupon("vacio"); return; }
+    if (!usuario) { setEstadoCupon("sesion"); return; }
+    setEstadoCupon("verificando");
+    try {
+      const r = await validarCupon(codigo);
+      setCuponAplicado({ codigo: r.codigo, porcentaje: Number(r.porcentaje) });
+      setEstadoCupon("success");
+    } catch (e) {
+      setEstadoCupon(e.esNoEncontrado ? "error" : e.esNoAutenticado || e.esProhibido ? "sesion" : "red");
+    }
   };
 
   const pagar = async () => {
     const datos = { ...form, tipo, metodo };
     const errores = validarCheckout(datos);
     if (errores.length) { setError({ titulo: "Revisa tus datos", mensaje: errores[0] }); return; }
+    if (envioPendiente) { setError({ titulo: "Falta el costo de envío", mensaje: "Escribe tu dirección y espera el cálculo, o elige tu zona de la lista." }); return; }
     setEnviando(true); setError(null);
     try {
-      const resp = await crearPedido(armarPedido({ items: c.items, form: datos, costoEnvio: envio, total, km, cupon: porcentaje > 0 ? cupon.trim().toUpperCase() : null }));
+      const resp = await crearPedido(armarPedido({ items: c.items, form: datos, costoEnvio: envio, total, km: envioInfo.km, cupon: porcentaje > 0 ? cuponAplicado.codigo : null }));
       const pedido = normalizarPedido(resp, c.items, { costoEnvio: envio, form });
       guardarPedido(usuario.email, pedido);
       c.confirmarPedido(pedido);
@@ -97,6 +136,9 @@ export default function CartDrawer() {
 
   // Si tras reconciliar el carrito quedó vacío, volvemos a la vista del carrito.
   useEffect(() => { if (c.vista === "pago" && c.items.length === 0) c.setVista("carrito"); }, [c.items.length, c.vista]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const [reintentando, setReintentando] = useState(false);
+  const reintentar = async () => { setReintentando(true); try { await c.reconciliarPrecios(); } finally { setReintentando(false); } };
 
   const titulo = c.vista === "exito" ? "¡Pedido recibido!" : c.vista === "pago" ? "Pago seguro" : `${c.unidades} ${c.unidades === 1 ? "pizza" : "pizzas"}`;
   const etiqueta = c.vista === "pago" ? "PAGO" : "TU PEDIDO";
@@ -129,6 +171,7 @@ export default function CartDrawer() {
             <button className="checkout-back" onClick={() => c.setVista("carrito")}>← Volver al carrito</button>
             <div className="checkout-progress"><span className="done">1</span><i /><span className="active">2</span><i /><span>3</span></div>
             {c.cambiosPrecio && <AvisoPrecios aviso={c.cambiosPrecio} onEntendido={() => c.setCambiosPrecio(null)} />}
+            {c.errorActualizacion && <AvisosCarrito c={{ errorActualizacion: c.errorActualizacion }} reintentando={reintentando} onReintentar={reintentar} />}
             <section>
               <span className="checkout-step">01 · ENTREGA</span>
               <h3>¿Cómo lo recibes?</h3>
@@ -141,16 +184,7 @@ export default function CartDrawer() {
                 <label>Dirección<input value={form.direccion} onChange={cambiar("direccion")} autoComplete="street-address" placeholder={tipo === "Recoger" ? "No aplica" : "Calle 106 # 18A–32"} disabled={tipo === "Recoger"} /></label>
                 <label>Teléfono<input value={form.telefono} onChange={cambiar("telefono")} autoComplete="tel" inputMode="tel" placeholder="300 555 0198" /></label>
               </div>
-              {tipo === "Domicilio" && (
-                <div className="distance-calculator">
-                  <label>Distancia estimada desde el local
-                    <select value={km} onChange={(e) => setKm(Number(e.target.value))}>
-                      {OPCIONES_DISTANCIA.map((o) => <option key={o.km} value={o.km}>{o.etiqueta}</option>)}
-                    </select>
-                  </label>
-                  <div><span>{zona.nombre}</span><strong>{precio(envio)}</strong></div>
-                </div>
-              )}
+              {domicilio && <EnvioPorDireccion direccion={form.direccion} onCambio={setEnvioInfo} onRecoger={() => setTipo("Recoger")} />}
             </section>
             <section>
               <span className="checkout-step">02 · PAGO SEGURO</span>
@@ -190,8 +224,9 @@ export default function CartDrawer() {
             {error && <div className="inline-notice error" role="alert"><strong>{error.titulo}</strong><span>{error.mensaje}</span></div>}
             <div className="payment-summary">
               <div className="gateway-badge"><span>PS</span><div><strong>PizzaSmart Pay</strong><small>Pasarela de demostración · pago protegido</small></div></div>
-              <p><span>Total a pagar</span><strong>{precio(total)}</strong></p>
-              <button onClick={pagar} disabled={enviando}>
+              <p><span>{envioPendiente ? "Total sin envío" : "Total a pagar"}</span><strong>{precio(total)}</strong></p>
+              {envioPendiente && <small className="envio-pendiente" role="status">Pagar se activa cuando tengamos tu costo de envío.</small>}
+              <button onClick={pagar} disabled={enviando || envioPendiente}>
                 {enviando ? <><i className="payment-spinner" /> Procesando pago...</> : <>Pagar ahora <span>{precio(total)}</span></>}
               </button>
               <small>Transacción cifrada · No almacenamos los datos de tu tarjeta</small>
@@ -200,6 +235,7 @@ export default function CartDrawer() {
         ) : c.items.length === 0 ? (
           <div className="empty-cart">
             {c.cambiosPrecio && <AvisoPrecios aviso={c.cambiosPrecio} onEntendido={() => c.setCambiosPrecio(null)} />}
+            <AvisosCarrito c={c} reintentando={reintentando} onReintentar={reintentar} />
             <IconoCarrito />
             <h3>Tu carrito está vacío</h3>
             <p>Aún no has agregado pizzas. Explora el menú y arma tu pedido.</p>
@@ -208,6 +244,7 @@ export default function CartDrawer() {
         ) : (
           <>
             {c.cambiosPrecio && <AvisoPrecios aviso={c.cambiosPrecio} onEntendido={() => c.setCambiosPrecio(null)} />}
+            <AvisosCarrito c={c} reintentando={reintentando} onReintentar={reintentar} />
             <div className="cart-items">
               {c.items.map((i) => (
                 <article className="cart-item" key={i.clave}>
@@ -219,7 +256,7 @@ export default function CartDrawer() {
                     <button className="remove-link" onClick={() => c.retirar(i.clave)}>Retirar</button>
                   </div>
                   <div className="quantity">
-                    <button onClick={() => c.cambiarCant(i.clave, -1)} disabled={i.cantidad === 1} aria-label={`Menos ${i.nombre} ${i.tamano}`}>−</button>
+                    <button onClick={() => c.cambiarCant(i.clave, -1)} aria-disabled={i.cantidad === 1} className={i.cantidad === 1 ? "en-minimo" : undefined} aria-label={`Menos ${i.nombre} ${i.tamano}`}>−</button>
                     <span aria-live="polite">{i.cantidad}</span>
                     <button onClick={() => c.cambiarCant(i.clave, 1)} aria-label={`Más ${i.nombre} ${i.tamano}`}>+</button>
                   </div>
@@ -227,25 +264,27 @@ export default function CartDrawer() {
               ))}
             </div>
             {c.errorLimite && <div className="inline-notice error" role="alert"><strong>Cantidad máxima</strong><span>{c.errorLimite}</span></div>}
-            {CUPONES_ACTIVOS && (
-              <>
-                <div className="coupon-row">
-                  <input placeholder="Código de cupón" value={cupon} onChange={(e) => { setCupon(e.target.value); setEstadoCupon(null); }} />
-                  <button onClick={() => setEstadoCupon(CUPONES[cupon.trim().toUpperCase()] ? "success" : "error")}>Aplicar</button>
-                </div>
-                {estadoCupon && (
-                  <div className={`coupon-feedback ${estadoCupon}`} role="status">
-                    <strong>{estadoCupon === "success" ? "Cupón aplicado" : "Cupón no válido"}</strong>
-                    <span>{estadoCupon === "success" ? `Tu descuento del ${porcentaje}% ya está en el total.` : "Revisa el código e inténtalo de nuevo."}</span>
-                  </div>
-                )}
-              </>
+            <div className="coupon-row">
+              <input placeholder="Código de cupón" aria-label="Código de cupón" value={cupon} onChange={(e) => { setCupon(e.target.value); setEstadoCupon(null); setCuponAplicado(null); }} onKeyDown={(e) => { if (e.key === "Enter") aplicarCupon(); }} />
+              <button type="button" onClick={aplicarCupon} disabled={estadoCupon === "verificando"}>{estadoCupon === "verificando" ? "Verificando…" : "Aplicar"}</button>
+            </div>
+            {estadoCupon && estadoCupon !== "verificando" && (
+              <div className={`coupon-feedback ${estadoCupon === "success" ? "success" : "error"}`} role="status">
+                <strong>{{ success: "Cupón aplicado", vacio: "Escribe tu código", error: "Cupón no válido", sesion: "Inicia sesión", red: "No pudimos verificar el cupón" }[estadoCupon]}</strong>
+                <span>{{
+                  success: `Tu descuento del ${porcentaje}% ya está en el total.`,
+                  vacio: "Escribe el código del cupón y vuelve a presionar «Aplicar».",
+                  error: "Revisa el código o pide uno vigente. Puede haber caducado.",
+                  sesion: "Entra a tu cuenta de cliente para aplicar un cupón.",
+                  red: "Revisa tu conexión e inténtalo de nuevo.",
+                }[estadoCupon]}</span>
+              </div>
             )}
             <div className="cart-totals">
               <p><span>Subtotal preliminar</span><strong>{precio(c.subtotal)}</strong></p>
-              <p><span>Envío{tipo === "Domicilio" ? ` · ${zona.nombre}` : ""}</span><strong>{envio === 0 ? "Gratis" : precio(envio)}</strong></p>
+              <p><span>Envío{domicilio && envioInfo.listo ? ` · ${envioInfo.zona}` : ""}</span><strong>{envioPendiente ? "Se calcula con tu dirección" : envio === 0 ? "Gratis" : precio(envio)}</strong></p>
               {descuento > 0 && <p className="discount"><span>Descuento</span><strong>− {precio(descuento)}</strong></p>}
-              <p className="total"><span>Total</span><strong>{precio(total)}</strong></p>
+              <p className="total"><span>{envioPendiente ? "Total sin envío" : "Total"}</span><strong>{precio(total)}</strong></p>
             </div>
             <button className="checkout-button" onClick={c.irAlPago}>Ir al pago <span>{precio(total)}</span></button>
             <small className="secure-note">{esCliente ? "Pago seguro · Entrega estimada 35–45 min" : "Necesitas iniciar sesión como cliente para pagar"}</small>
