@@ -52,7 +52,7 @@ def _pesos(valor) -> str:
     return "$ " + f"{int(Decimal(str(valor))):,}".replace(",", ".")
 
 
-def datos_del_negocio(pizzas: list[dict], zonas: list[dict], ahora: datetime) -> str:
+def datos_del_negocio(pizzas: list[dict], zonas: list[dict], ahora: datetime, sede: dict | None = None) -> str:
     local = ahora.astimezone(ZONA)
     lineas = [
         f"Fecha y hora actual en Colombia: {local.strftime('%d/%m/%Y %I:%M %p')}.",
@@ -63,6 +63,9 @@ def datos_del_negocio(pizzas: list[dict], zonas: list[dict], ahora: datetime) ->
         "Pagos: tarjeta, PSE, Nequi, Daviplata o efectivo. Recoger en el local no tiene costo de envío.",
         "Cupones: se aplican en el carrito al pagar. Estado de pedidos: sección «Mis pedidos» con la cuenta del cliente.",
     ]
+    if sede and sede.get("direccion"):
+        lineas.append(f"Ubicación del local: {sede.get('nombre') or 'PizzaSmart'}, {sede['direccion']}, Pamplona, Norte de Santander. "
+                      "Solo entregamos a domicilio en Pamplona.")
     if zonas:
         tarifas = "; ".join(f"hasta {Decimal(str(z['km_max'])).normalize():f} km {_pesos(z['precio'])}" for z in zonas)
         lineas.append(f"Domicilio según distancia: {tarifas}.")
@@ -74,8 +77,8 @@ def datos_del_negocio(pizzas: list[dict], zonas: list[dict], ahora: datetime) ->
     return "\n".join(lineas)
 
 
-def instrucciones(pizzas: list[dict], zonas: list[dict], ahora: datetime, paso: int | None) -> str:
-    texto = f"{REGLAS}\n\nDATOS DEL NEGOCIO:\n{datos_del_negocio(pizzas, zonas, ahora)}"
+def instrucciones(pizzas: list[dict], zonas: list[dict], ahora: datetime, paso: int | None, sede: dict | None = None) -> str:
+    texto = f"{REGLAS}\n\nDATOS DEL NEGOCIO:\n{datos_del_negocio(pizzas, zonas, ahora, sede)}"
     if paso is not None:
         texto += (f"\n\nEn este momento el chat le está preguntando al cliente {PREGUNTAS_DEL_CHAT[paso]}. "
                   "Después de responder, el chat repetirá esa pregunta: no la hagas tú, no pidas ingredientes, "

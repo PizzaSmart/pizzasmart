@@ -43,4 +43,4 @@ La validación vive en el servicio; si existe la restricción `ex_zonas_envio_si
 segunda barrera. Mientras se guarda, la tabla se bloquea para que dos administradores no creen cruces a la vez.
 
 ## T4-28 · Estimación por dirección
-Pendiente. Debe ser `POST /envio/estimar`, **pública** (la lista de seguridad ya la admite).
+Ver `api_sprint4_estimar.md` (`POST /envio/estimar`, pública).

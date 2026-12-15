@@ -162,3 +162,14 @@ def test_las_reglas_tratan_alergias_como_tema_de_la_pizzeria_sin_garantizar():
     s = servicio.instrucciones([], [], datetime(2026, 12, 14, 18, 0, tzinfo=timezone.utc), None)
     assert "Alergias" in s and "NUNCA garantices" in s and "contaminación cruzada" in s and "por teléfono" in s
     assert "sugiere 1 o 2 pizzas concretas" in s
+
+
+def test_la_ubicacion_del_local_va_en_las_instrucciones():
+    local = {"nombre": "PizzaSmart", "direccion": "Calle 6 # 5-23"}
+    s = servicio.instrucciones([], [], datetime(2026, 12, 14, 18, 0, tzinfo=timezone.utc), None, local)
+    assert "Ubicación del local: PizzaSmart, Calle 6 # 5-23, Pamplona" in s and "solo entregamos a domicilio en pamplona" in s.lower()
+
+
+def test_sin_local_configurado_no_se_inventa_ninguna_direccion():
+    s = servicio.instrucciones([], [], datetime(2026, 12, 14, 18, 0, tzinfo=timezone.utc), None, None)
+    assert "Ubicación del local" not in s

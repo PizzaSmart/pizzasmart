@@ -1,6 +1,6 @@
 """Envío por zonas (Sprint 4). Reúne los routers del módulo en uno solo: `router`.
 
-Cada tarea aporta su propio archivo con un `router` (zonas.py = T4-26, estimar.py = T4-28...).
+Cada tarea aporta su propio archivo con un `router` (zonas.py = T4-26, estimar.py y local.py = T4-28...).
 Los que aún no existen se omiten, así las tareas se pueden subir en cualquier orden.
 Este router se monta desde `app/modules/catalogo/router.py`, que ninguna otra tarea modifica.
 """
@@ -10,7 +10,7 @@ from fastapi import APIRouter
 
 router = APIRouter()
 
-for _nombre in ("zonas", "estimar"):
+for _nombre in ("zonas", "estimar", "local"):
     _ruta = f"{__name__}.{_nombre}"
     try:
         router.include_router(import_module(_ruta).router)

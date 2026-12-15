@@ -33,7 +33,8 @@ def responder(
 ):
     if not settings.ia_configurada:
         raise ServicioNoDisponible(MSG_NO_DISPONIBLE)
-    sistema = servicio.instrucciones(repo.pizzas(), repo.zonas_envio(), datetime.now(timezone.utc), datos.paso)
+    sistema = servicio.instrucciones(repo.pizzas(), repo.zonas_envio(), datetime.now(timezone.utc), datos.paso,
+                                  getattr(repo, "local", lambda: None)())
     try:
         texto = servicio.preguntar(settings, sistema, datos.mensaje.strip(), transporte, datos.paso)
     except servicio.IaNoDisponible as e:

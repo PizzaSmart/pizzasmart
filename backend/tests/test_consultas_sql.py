@@ -21,7 +21,7 @@ def test_el_esquema_se_lee_completo():
 
 
 def test_las_consultas_del_backend_y_los_scripts_coinciden_con_el_esquema():
-    tablas = vc.leer_esquema()
+    tablas = vc.leer_esquema_completo()
     fuentes = _fuentes()
     assert len(fuentes) >= 40, "el revisor casi no encontró consultas: ¿cambió la estructura del backend?"
     problemas = [f"{a}:{n}: {e}" for a, n, sql in fuentes for e in vc.revisar(sql, tablas)]
@@ -30,7 +30,7 @@ def test_las_consultas_del_backend_y_los_scripts_coinciden_con_el_esquema():
 
 def test_el_revisor_detecta_errores_reales():
     """Si esto falla, el revisor dejó de servir (daría 'todo bien' aunque hubiera errores)."""
-    tablas = vc.leer_esquema()
+    tablas = vc.leer_esquema_completo()
     assert vc.revisar("SELECT p.nombre_x FROM productos p JOIN categorias c ON c.id = p.categoria_id", tablas)
     assert vc.revisar("INSERT INTO pedidos (usuario_id, zona_envio) VALUES (1, 2)", tablas)
     assert vc.revisar("UPDATE productos SET precio = 1 WHERE id = 1", tablas)

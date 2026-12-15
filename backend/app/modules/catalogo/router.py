@@ -85,8 +85,14 @@ def detalle_producto(
     }
 
 
-# T4-26: el módulo de envío (zonas, estimación) se monta aquí para que cada tarea del sprint 4
-# pueda subirse sin tocar `main.py`. Rutas: /envio/... y /admin/envio/...
-from app.modules.envio import router as _envio  # noqa: E402
+# Sprint 4: los módulos nuevos se montan aquí para que cada tarea se pueda subir en cualquier orden
+# sin tocar `main.py`. Un módulo que aún no existe se omite; cualquier otro error sí se muestra.
+from importlib import import_module  # noqa: E402
 
-router.include_router(_envio)
+for _modulo in ("envio", "admin_categorias", "admin_cupones", "admin_usuarios"):
+    _ruta = f"app.modules.{_modulo}"
+    try:
+        router.include_router(import_module(_ruta).router)
+    except ModuleNotFoundError as _exc:
+        if _exc.name != _ruta:
+            raise

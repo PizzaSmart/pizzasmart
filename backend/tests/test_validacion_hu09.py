@@ -112,11 +112,14 @@ def _importaciones(archivo):
     return usadas
 
 
+MODULO_ENVIO = APP / "modules" / "envio"
+
+
 def test_el_backend_no_importa_librerias_de_ia_ni_clientes_http():
     usadas = set()
     for archivo in APP.rglob("*.py"):
-        if MODULO_IA in archivo.parents:
-            continue
+        if MODULO_IA in archivo.parents or MODULO_ENVIO in archivo.parents:
+            continue  # asistente_ia (IA) y envio (T4-28: geocodificador por HTTP) son los únicos que hablan con servicios externos
         usadas |= {u.split(".")[0] for u in _importaciones(archivo)}
     assert not usadas & LIBRERIAS_IA, usadas & LIBRERIAS_IA
 

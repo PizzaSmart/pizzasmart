@@ -40,6 +40,19 @@ def leer_esquema(ruta: Path = ESQUEMA) -> dict[str, set[str]]:
     return tablas
 
 
+# Tablas que crean las migraciones del Sprint 4 (no están en esquema.sql): también son válidas para las consultas.
+MIGRACIONES_TABLAS = [RAIZ / "database" / "migracion_sprint4_envio.sql"]
+
+
+def leer_esquema_completo() -> dict[str, set[str]]:
+    """Esquema base + las tablas nuevas de las migraciones (si el archivo existe)."""
+    tablas = leer_esquema()
+    for ruta in MIGRACIONES_TABLAS:
+        if ruta.exists():
+            tablas.update(leer_esquema(ruta))
+    return tablas
+
+
 def consultas_python(carpeta: Path = APP):
     """(archivo, línea, sql) de cada cadena de .py que parece una consulta."""
     for ruta in sorted(carpeta.rglob("*.py")):
@@ -102,7 +115,7 @@ def revisar(sql: str, tablas: dict[str, set[str]]) -> list[str]:
 
 def main(argv=None) -> int:
     detalle = "--detalle" in (argv or sys.argv[1:])
-    tablas = leer_esquema()
+    tablas = leer_esquema_completo()
     total, malas = 0, []
     fuentes = list(consultas_python())
     for ruta in SQL_DB:
