@@ -5,6 +5,7 @@ import App from "./App.jsx";
 import { configurarSesionApi } from "./api/cliente.js";
 import { AuthProvider } from "./context/AuthContext.jsx";
 import { CartProvider } from "./context/CartContext.jsx";
+import { guardarSesion } from "./lib/sesion.js";
 import { ToastProvider } from "./context/Toast.jsx";
 
 const CATEGORIAS = [{ id: 1, nombre: "Clásicas", descripcion: null }];
@@ -152,4 +153,65 @@ test("pizza agotada mientras está en el carrito: se retira y el carrito no qued
   await userEvent.click(within(panel).getByRole("button", { name: /Pagar ahora/ }));
   expect(await within(panel).findByText(/Ya no está disponible: Pamplona Mediana/)).toBeInTheDocument();
   expect(within(panel).getByText("Tu carrito está vacío")).toBeInTheDocument();
+});
+
+const conSesion = (rol, nombre) => guardarSesion({ token: JWT(rol), usuario: { id: 2, nombre, email: "p@x.co", rol } }, true);
+
+test.each([["ADMIN", "Andrea Mora"], ["EMPLEADO", "Carlos Ibarra"]])("%s no ve el carrito ni «Agregar al carrito»", async (rol, nombre) => {
+  conSesion(rol, nombre);
+  abrir();
+  expect(await screen.findByText(/Vista de consulta para el personal/)).toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: /^Carrito/ })).not.toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: /Agregar al carrito/ })).not.toBeInTheDocument();
+  expect(screen.queryByRole("complementary", { hidden: true })).not.toBeInTheDocument();
+});
+
+test("al entrar como administrador desde la tienda, el carrito desaparece", async () => {
+  respuestaLogin = async () => ({ ok: true, status: 200, json: async () => ({ access_token: JWT("ADMIN"), token_type: "bearer", usuario: { id: 3, nombre: "Andrea Mora", email: "a@x.co", rol: "ADMIN" } }) });
+  abrir();
+  await userEvent.click(await screen.findByRole("button", { name: /Agregar al carrito/ })); // como visitante sí puede
+  expect(screen.getByRole("button", { name: /^Carrito, 1/ })).toBeInTheDocument();
+  await userEvent.click(screen.getAllByRole("button", { name: "Iniciar sesión" })[0]);
+  await userEvent.type(await dlg().findByLabelText("Correo electrónico"), "a@x.co");
+  await userEvent.type(dlg().getByLabelText("Contraseña"), "Admin123*");
+  await userEvent.click(dlg().getByRole("button", { name: /^Iniciar sesión/, selector: ".login-submit" }));
+  await waitFor(() => expect(screen.queryByRole("button", { name: /^Carrito/ })).not.toBeInTheDocument());
+});
+
+test("el cliente con sesión sigue viendo el carrito", async () => {
+  conSesion("CLIENTE", "Camila Rojas");
+  abrir();
+  expect(await screen.findByRole("button", { name: /Agregar al carrito/ })).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: /^Carrito/ })).toBeInTheDocument();
+});
+
+test("el empleado no ve el enlace «Menú» ni el carrito; el administrador sí ve «Menú» pero sin carrito", async () => {
+  conSesion("EMPLEADO", "Carlos Ibarra");
+  const { unmount } = abrir("/panel/pedidos");
+  const navEmpleado = await screen.findByRole("navigation", { name: "Principal" });
+  expect(within(navEmpleado).queryByRole("link", { name: "Menú" })).not.toBeInTheDocument();
+  expect(within(navEmpleado).getByRole("link", { name: "Panel" })).toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: /^Carrito/ })).not.toBeInTheDocument();
+  unmount();
+  conSesion("ADMIN", "Andrea Mora");
+  abrir("/panel/pedidos");
+  const navAdmin = await screen.findByRole("navigation", { name: "Principal" });
+  expect(within(navAdmin).getByRole("link", { name: "Menú" })).toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: /^Carrito/ })).not.toBeInTheDocument();
+});
+
+test("el botón flotante del asistente no aparece en el panel, pero sí en la tienda", async () => {
+  conSesion("ADMIN", "Andrea Mora");
+  const { unmount } = abrir("/panel/pedidos");
+  await screen.findByRole("navigation", { name: "Principal" });
+  expect(screen.queryByRole("button", { name: /asistente PizzaSmart/i })).not.toBeInTheDocument();
+  unmount();
+  abrir("/pizza/1");
+  expect(await screen.findByRole("button", { name: /Abrir asistente PizzaSmart/i })).toBeInTheDocument();
+});
+
+test("el visitante y el cliente conservan el enlace «Menú»", async () => {
+  abrir("/pizza/1");
+  const nav = await screen.findByRole("navigation", { name: "Principal" });
+  expect(within(nav).getByRole("link", { name: "Menú" })).toBeInTheDocument();
 });

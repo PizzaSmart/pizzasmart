@@ -5,11 +5,12 @@ import { useCart } from "../context/CartContext.jsx";
 import { esPersonal, nombreRol } from "../lib/sesion.js";
 import { IconoCarrito } from "./Iconos.jsx";
 
-/** Cabecera del mockup V6 (T2-16): marca, navegación, sesión y carrito con contador. */
+/** Cabecera del mockup V6 (T2-16): marca, navegación, sesión y carrito con contador.
+ *  El carrito no aparece para administrador ni empleados: ellos gestionan la pizzería desde el panel. */
 export default function Header() {
   const { pathname } = useLocation();
   const { usuario, abrirLogin, abrirRegistro, cerrarSesion } = useAuth();
-  const { unidades, abrir } = useCart();
+  const { unidades, abrir, usaCarrito } = useCart();
   const [menuAbierto, setMenuAbierto] = useState(false);
   useEffect(() => setMenuAbierto(false), [pathname]);
 
@@ -21,7 +22,8 @@ export default function Header() {
       <Link className="brand" to="/" aria-label="PizzaSmart, inicio">PIZZA<span>SMART</span></Link>
       <nav className={menuAbierto ? "nav-links open" : "nav-links"} aria-label="Principal">
         <Link to="/" className={actual(pathname === "/")}>Inicio</Link>
-        <Link to="/menu" className={actual(pathname === "/menu" || pathname.startsWith("/pizza/"))}>Menú</Link>
+        {/* El empleado trabaja solo desde el panel: no necesita el menú de la tienda. */}
+        {usuario?.rol !== "EMPLEADO" && <Link to="/menu" className={actual(pathname === "/menu" || pathname.startsWith("/pizza/"))}>Menú</Link>}
         {usuario && !esPersonal(usuario.rol) && <Link to="/pedidos" className={actual(pathname.startsWith("/pedidos"))}>Mis pedidos</Link>}
         {usuario && esPersonal(usuario.rol) && <Link to="/panel" className={actual(pathname.startsWith("/panel"))}>Panel</Link>}
       </nav>
@@ -39,9 +41,11 @@ export default function Header() {
             <button className="register-button" onClick={abrirRegistro}>Registrarse</button>
           </>
         )}
+        {usaCarrito && (
         <button className="cart-button" onClick={abrir} aria-label={`Carrito, ${unidades} ${unidades === 1 ? "producto" : "productos"}`}>
           <IconoCarrito /><span>Carrito</span><b>{unidades}</b>
         </button>
+        )}
       </div>
       <button className={menuAbierto ? "menu-toggle active" : "menu-toggle"} onClick={() => setMenuAbierto((v) => !v)}
         aria-label="Abrir menú" aria-expanded={menuAbierto}><i /><i /></button>

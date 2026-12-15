@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState } 
 import { obtenerProducto } from "../api/catalogo.js";
 import { actualizarPrecios, agregar, cambiarCantidad, quitar, subtotal, totalUnidades } from "../lib/carrito.js";
 import { useAuth } from "./AuthContext.jsx";
+import { esPersonal } from "../lib/sesion.js";
 
 const CartCtx = createContext(null);
 export const useCart = () => useContext(CartCtx);
@@ -50,6 +51,11 @@ export function CartProvider({ children }) {
     if (pagoPendiente && !esCliente && modal === null) setPagoPendiente(false);
   }, [pagoPendiente, esCliente, modal]);
 
+  // El carrito es solo para clientes y visitantes: administrador y empleados gestionan la pizzería
+  // desde el panel y no compran. Si alguien entra con uno de esos roles, el carrito se descarta.
+  const usaCarrito = !usuario || !esPersonal(usuario.rol);
+  useEffect(() => { if (!usaCarrito) { setItems([]); setAbierto(false); setVista("carrito"); setPedidoCreado(null); setCambiosPrecio(null); setPagoPendiente(false); } }, [usaCarrito]);
+
   // Si la sesión termina, el carrito y el pago se descartan (como en el mockup).
   useEffect(() => { if (!usuario) { setItems([]); setAbierto(false); setVista("carrito"); setPedidoCreado(null); setCambiosPrecio(null); } }, [usuario]);
 
@@ -78,11 +84,12 @@ export function CartProvider({ children }) {
   const terminarPedido = useCallback(() => { setPedidoCreado(null); vaciar(); setAbierto(false); setVista("carrito"); }, [vaciar]);
 
   const valor = useMemo(() => ({
+    usaCarrito,
     items, unidades: totalUnidades(items), subtotal: subtotal(items), errorLimite,
     abierto, vista, setVista, pedidoCreado, cambiosPrecio, setCambiosPrecio,
     agregarPizza, cambiarCant, retirar, vaciar, abrir, cerrar, irAlPago,
     reconciliarPrecios, confirmarPedido, terminarPedido,
-  }), [items, errorLimite, abierto, vista, pedidoCreado, cambiosPrecio, agregarPizza, cambiarCant, retirar, vaciar, abrir, cerrar, irAlPago, reconciliarPrecios, confirmarPedido, terminarPedido]);
+  }), [usaCarrito, items, errorLimite, abierto, vista, pedidoCreado, cambiosPrecio, agregarPizza, cambiarCant, retirar, vaciar, abrir, cerrar, irAlPago, reconciliarPrecios, confirmarPedido, terminarPedido]);
 
   return <CartCtx.Provider value={valor}>{children}</CartCtx.Provider>;
 }
