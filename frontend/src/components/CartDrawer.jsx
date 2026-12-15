@@ -6,7 +6,7 @@ import { validarCupon } from "../api/cuponCarrito.js";
 import { useAuth } from "../context/AuthContext.jsx";
 import { useCart } from "../context/CartContext.jsx";
 import { armarPedido, normalizarPedido, validarCheckout } from "../lib/checkout.js";
-import { precio } from "../lib/formato.js";
+import { precio, limpiarTelefono } from "../lib/formato.js";
 import { etiquetaPedido, guardarPedido } from "../lib/pedidosLocales.js";
 import EnvioPorDireccion from "./EnvioPorDireccion.jsx";
 import { Flecha, IconoCarrito } from "./Iconos.jsx";
@@ -69,12 +69,20 @@ export default function CartDrawer() {
   const [form, setForm] = useState({ nombre: "", telefono: "", direccion: "", numeroTarjeta: "4242 4242 4242 4242", vencimiento: "12 / 28", cvv: "123", nombreTarjeta: "", banco: "", celularPago: "" });
   const [enviando, setEnviando] = useState(false);
   const [error, setError] = useState(null);
+  const [avisoNumero, setAvisoNumero] = useState({}); // campos donde se escribieron letras y se quitaron
 
   // Datos de contacto: se rellenan con el nombre de la cuenta la primera vez que se abre el pago.
   useEffect(() => { if (usuario) setForm((f) => ({ ...f, nombre: f.nombre || usuario.nombre, nombreTarjeta: f.nombreTarjeta || usuario.nombre })); }, [usuario]);
   useEffect(() => { if (c.vista !== "pago") setError(null); }, [c.vista]);
 
   const cambiar = (campo) => (e) => { setForm((f) => ({ ...f, [campo]: e.target.value })); setError(null); };
+  /** Teléfonos: solo números. Si se escribe una letra se quita y se avisa por qué. */
+  const cambiarNumero = (campo) => (e) => {
+    const { valor, quitoLetras } = limpiarTelefono(e.target.value);
+    setForm((f) => ({ ...f, [campo]: valor }));
+    setAvisoNumero((a) => ({ ...a, [campo]: quitoLetras }));
+    setError(null);
+  };
   const domicilio = tipo === "Domicilio";
   const envioPendiente = domicilio && !envioInfo.listo; // sin costo de envío todavía: no se puede pagar
   const envio = domicilio && envioInfo.listo ? envioInfo.costo : 0;
@@ -182,7 +190,7 @@ export default function CartDrawer() {
               <div className="checkout-fields">
                 <label className="field-full">Nombre de quien recibe *<input value={form.nombre} onChange={cambiar("nombre")} autoComplete="name" maxLength={100} required /></label>
                 <label>Dirección<input value={form.direccion} onChange={cambiar("direccion")} autoComplete="street-address" placeholder={tipo === "Recoger" ? "No aplica" : "Calle 106 # 18A–32"} disabled={tipo === "Recoger"} /></label>
-                <label>Teléfono<input value={form.telefono} onChange={cambiar("telefono")} autoComplete="tel" inputMode="tel" placeholder="300 555 0198" /></label>
+                <label>Teléfono<input value={form.telefono} onChange={cambiarNumero("telefono")} autoComplete="tel" inputMode="tel" maxLength={16} placeholder="300 555 0198" aria-describedby="aviso-telefono" />{avisoNumero.telefono && <small id="aviso-telefono" className="campo-aviso" role="status">Este campo es solo para números.</small>}</label>
               </div>
               {domicilio && <EnvioPorDireccion direccion={form.direccion} onCambio={setEnvioInfo} onRecoger={() => setTipo("Recoger")} />}
             </section>
@@ -214,7 +222,8 @@ export default function CartDrawer() {
               {(metodo === "Nequi" || metodo === "Daviplata") && (
                 <div className="alternate-payment">
                   <strong>Pagar con {metodo}</strong><p>Recibirás una notificación en la app para aprobar el pago.</p>
-                  <input type="tel" value={form.celularPago} onChange={cambiar("celularPago")} placeholder="300 555 0198" aria-label="Número de celular" />
+                  <input type="tel" value={form.celularPago} onChange={cambiarNumero("celularPago")} inputMode="tel" maxLength={16} placeholder="300 555 0198" aria-label="Número de celular" aria-describedby="aviso-celular" />
+                  {avisoNumero.celularPago && <small id="aviso-celular" className="campo-aviso" role="status">Este campo es solo para números.</small>}
                 </div>
               )}
               {metodo === "Efectivo" && (

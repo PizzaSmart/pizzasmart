@@ -17,10 +17,15 @@ describe("presupuesto", () => {
   test("negativo", () => expect(interpretarPresupuesto("-20000")).toEqual({ ok: false, motivo: "negativo" }));
   test.each(["0", "abc", ""])("cero o no numérico: %j", (t) => expect(interpretarPresupuesto(t).motivo).toBe("cero"));
   test("rango", () => expect(interpretarPresupuesto("40000-60000").motivo).toBe("rango"));
+  test.each([["Mi presupuesto es de 350.000", 350000], ["tengo 60 mil pesos", 60000], ["unos $80.000 para 4 personas", 80000], ["son 45000", 45000]])("dentro de una frase: %s", (t, n) =>
+    expect(interpretarPresupuesto(t)).toEqual({ ok: true, valor: n }));
+  test("frase con dos cantidades de dinero es rango", () => expect(interpretarPresupuesto("entre 30 mil y 50 mil").motivo).toBe("rango"));
+  test("frase sin número es cero", () => expect(interpretarPresupuesto("no sé cuánto").motivo).toBe("cero"));
 });
 
 describe("personas", () => {
   test("1 a 50", () => { expect(interpretarPersonas("2").valor).toBe(2); expect(interpretarPersonas("50").valor).toBe(50); });
+  test.each([["somos 15", 15], ["para 15 personas", 15], ["15 personas", 15], ["somos 5 en total", 5]])("acepta frases: %s", (t, n) => expect(interpretarPersonas(t).valor).toBe(n));
   test("más de 50 deriva al teléfono", () => expect(interpretarPersonas("51").motivo).toBe("grupo_grande"));
   test.each(["0", "-3", "dos", "2.5", ""])("inválido: %j", (t) => expect(interpretarPersonas(t).motivo).toBe("invalido"));
 });

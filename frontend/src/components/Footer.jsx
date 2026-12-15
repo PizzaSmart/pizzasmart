@@ -1,6 +1,41 @@
+import { useState } from "react";
 import { Link } from "react-router-dom";
 import { Flecha } from "./Iconos.jsx";
 import SeccionesOscurecen from "./SeccionesOscurecen.jsx";
+
+const CORREO_VALIDO = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+
+/** «¿Quieres novedades?»: valida el correo y, al enviar, reemplaza el campo por un agradecimiento.
+ *  Es una versión de demostración: el correo no se guarda en ningún servidor. */
+function Novedades() {
+  const [correo, setCorreo] = useState("");
+  const [error, setError] = useState("");
+  const [listo, setListo] = useState(false);
+
+  const enviar = (e) => {
+    e.preventDefault();
+    if (!CORREO_VALIDO.test(correo.trim())) { setError("Escribe un correo válido, por ejemplo tu@email.com."); return; }
+    setError(""); setCorreo(""); setListo(true);
+  };
+
+  if (listo) {
+    return (
+      <p className="newsletter-ok" role="status">
+        ¡Gracias por suscribirte! <small>Versión de demostración: aún no enviamos correos.</small>
+      </p>
+    );
+  }
+  return (
+    <form className="newsletter-form" onSubmit={enviar} noValidate>
+      <div className="newsletter">
+        <input type="email" value={correo} onChange={(e) => { setCorreo(e.target.value); setError(""); }} placeholder="tu@email.com"
+          aria-label="Correo electrónico" aria-invalid={Boolean(error)} aria-describedby={error ? "novedades-error" : undefined} autoComplete="email" />
+        <button type="submit" aria-label="Suscribirme"><Flecha /></button>
+      </div>
+      {error && <small id="novedades-error" className="newsletter-error" role="alert">{error}</small>}
+    </form>
+  );
+}
 
 /** Pie de página del mockup V4 (T2-16). */
 export default function Footer() {
@@ -16,17 +51,14 @@ export default function Footer() {
         <div><small>LOCAL PAMPLONA</small><strong>Calle 106 # 18A–32</strong><p>+57 601 555 0198</p></div>
         <div>
           <small>¿QUIERES NOVEDADES?</small>
-          <div className="newsletter">
-            <input type="email" placeholder="tu@email.com" aria-label="Correo electrónico" />
-            <button type="button" aria-label="Suscribirme"><Flecha /></button>
-          </div>
+          <Novedades />
         </div>
       </div>
       <div className="footer-bottom">
         <span>© 2026 PizzaSmart</span>
         <div>
-          <Link to="/">Términos</Link>
-          <Link to="/">Privacidad</Link>
+          <Link to="/terminos">Términos</Link>
+          <Link to="/privacidad">Privacidad</Link>
           <a href="mailto:hola@pizzasmart.co">Contacto</a>
         </div>
       </div>

@@ -1,0 +1,28 @@
+import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { MemoryRouter } from "react-router-dom";
+import Footer from "./Footer.jsx";
+
+const montar = () => render(<MemoryRouter><Footer /></MemoryRouter>);
+
+test("Términos y Privacidad llevan a sus páginas", () => {
+  montar();
+  expect(screen.getByRole("link", { name: "Términos" })).toHaveAttribute("href", "/terminos");
+  expect(screen.getByRole("link", { name: "Privacidad" })).toHaveAttribute("href", "/privacidad");
+});
+
+test("novedades: un correo inválido muestra el aviso y el campo sigue ahí", async () => {
+  montar();
+  await userEvent.type(screen.getByLabelText("Correo electrónico"), "no-es-un-correo");
+  await userEvent.click(screen.getByRole("button", { name: "Suscribirme" }));
+  expect(screen.getByRole("alert")).toHaveTextContent("correo válido");
+  expect(screen.getByLabelText("Correo electrónico")).toBeInTheDocument();
+});
+
+test("novedades: al enviar un correo válido el campo desaparece y se agradece", async () => {
+  montar();
+  await userEvent.type(screen.getByLabelText("Correo electrónico"), "ana@correo.co{enter}");
+  expect(screen.getByRole("status")).toHaveTextContent("¡Gracias por suscribirte!");
+  expect(screen.queryByLabelText("Correo electrónico")).not.toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "Suscribirme" })).not.toBeInTheDocument();
+});

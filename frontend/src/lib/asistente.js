@@ -79,13 +79,21 @@ export function interpretarIngredientes(texto, ingredientesCatalogo = []) {
   return claves.length ? { ok: true, claves, patrones } : { ok: false, motivo: "no_entendi" };
 }
 
-/** Acepta 60000, 60.000, $60.000, 60 mil, 60mil, 60k. Rechaza negativos, cero, texto y rangos. */
+/** Acepta 60000, 60.000, $60.000, 60 mil, 60mil, 60k y también dentro de una frase («Mi presupuesto es de 350.000»,
+ *  «tengo 60 mil pesos»). Rechaza negativos, cero, texto sin número y rangos. */
 export function interpretarPresupuesto(texto) {
-  const t = sinTildes(texto).replace(/\$|cop|pesos?/g, "").trim();
+  const t = sinTildes(texto).replace(/\$|\bcop\b|pesos?/g, "").trim();
   if (/^\d[\d.,\s]*(mil|k)?\s*(-|a|hasta)\s*\$?\d/.test(t) && /\d\s*(-|a|hasta)\s*\d/.test(t)) return { ok: false, motivo: "rango" };
   if (/^-/.test(t)) return /\d/.test(t) ? { ok: false, motivo: "negativo" } : { ok: false, motivo: "cero" };
-  const m = t.match(/^(\d+(?:[.,\s]\d{3})*|\d+(?:[.,]\d+)?)\s*(mil|k)?$/);
-  if (!m) return { ok: false, motivo: "cero" };
+  let m = t.match(/^(\d+(?:[.,\s]\d{3})*|\d+(?:[.,]\d+)?)\s*(mil|k)?$/);
+  if (!m) {
+    // Frase con palabras: se toma la cantidad de dinero, sin contar «4 personas» o «2 pizzas».
+    const cifras = [...t.matchAll(/(\d+(?:[.,]\d{3})*(?:[.,]\d+)?)\s*(mil|k)?(?![\d])(\s*(?:personas?|pizzas?|gente|amigos?))?/g)].filter((c) => !c[3]);
+    if (cifras.length === 0) return { ok: false, motivo: "cero" };
+    if (cifras.length > 1) return { ok: false, motivo: "rango" };
+    if (/(^|\s)-\s*\d/.test(t)) return { ok: false, motivo: "negativo" };
+    m = cifras[0];
+  }
   let n;
   if (m[2]) n = Number(m[1].replace(",", ".").replace(/\s/g, "")) * 1000;
   else n = Number(m[1].replace(/[.,\s]/g, ""));
@@ -95,7 +103,7 @@ export function interpretarPresupuesto(texto) {
 
 /** Entero de 1 a 50. Más de 50 deriva a atención telefónica. */
 export function interpretarPersonas(texto) {
-  const t = sinTildes(texto).replace(/\b(personas?|somos|para|gente)\b/g, "").trim();
+  const t = sinTildes(texto).replace(/\b(personas?|somos|para|gente|de|en total|mi familia|familia|amigos|y yo|con)\b/g, "").replace(/\s+/g, " ").trim();
   if (!/^\d+$/.test(t)) return { ok: false, motivo: "invalido" };
   const n = Number(t);
   if (n < 1) return { ok: false, motivo: "invalido" };

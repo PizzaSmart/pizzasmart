@@ -18,6 +18,7 @@ export default function AuthModal() {
   const [enviando, setEnviando] = useState(false);
   const caja = useRef(null);
   const primero = useRef(null);
+  const pulsoFondo = useRef(false); // el clic empezó en el fondo (no al seleccionar texto dentro del cuadro)
 
   useEffect(() => { if (modal) { setModo(modal.modo); setError(""); } }, [modal]);
   useEffect(() => { if (modal) primero.current?.focus(); }, [modal, modo]);
@@ -62,7 +63,7 @@ export default function AuthModal() {
   };
 
   return (
-    <div className="login-overlay visible" onClick={cerrarModal}>
+    <div className="login-overlay visible" onMouseDown={(e) => { pulsoFondo.current = e.target === e.currentTarget; }} onClick={(e) => { if (pulsoFondo.current && e.target === e.currentTarget) cerrarModal(); pulsoFondo.current = false; }}>
       <div className="login-modal" ref={caja} role="dialog" aria-modal="true" aria-labelledby="auth-title" onKeyDown={atraparTab} onClick={(e) => e.stopPropagation()}>
         <button className="login-close" onClick={cerrarModal} aria-label="Cerrar">×</button>
         <div className="login-brand">PIZZA<span>SMART</span></div>

@@ -25,6 +25,14 @@ const abrir = () => render(<MemoryRouter><Asistente abierto onAbrir={() => {}} o
 const decir = async (t) => { await userEvent.type(screen.getByLabelText("Tu respuesta"), `${t}{enter}`); };
 afterEach(() => vi.restoreAllMocks());
 
+/** Último mensaje del asistente (sin contar el indicador «pensando»). */
+const ultimoDelBot = () => { const ps = document.querySelectorAll(".chat-msg:not(.user):not(.thinking) > p"); return ps[ps.length - 1]?.textContent ?? ""; };
+/** La respuesta a una duda o tema ajeno NO termina repitiendo la pregunta del paso (los botones ya muestran el paso). */
+const esperarRespuestaSinPregunta = async (patron) => {
+  await waitFor(() => expect(ultimoDelBot()).toMatch(patron));
+  expect(ultimoDelBot()).not.toMatch(/Qué ingredientes/);
+};
+
 test("flujo completo con el cálculo local: tarjetas con precio, motivo y botón", async () => {
   simular();
   abrir();
@@ -156,7 +164,7 @@ test("alcance: contesta la hora, redirige lo ajeno y no lo toma como respuesta (
   await decir("¿Qué hora es?");
   expect(await screen.findByText(/^Son las .*hora de Colombia/)).toBeInTheDocument();
   await decir("cuéntame un chiste");
-  expect(await screen.findByText(/PizzaSmart.*¿Qué ingredientes sí quieres\?/)).toBeInTheDocument();
+  await esperarRespuestaSinPregunta(/PizzaSmart/);
   expect(screen.queryByText(/Qué ingredientes no quieres/i)).not.toBeInTheDocument(); // sigue en la primera pregunta
   await decir("¿Cuánto cuesta el domicilio?");
   expect(await screen.findByText(/\$ 5\.000 hasta 3 km/)).toBeInTheDocument();
@@ -197,15 +205,15 @@ function simularConIa(ia) {
 const ok = (texto) => ({ ok: true, status: 200, json: async () => ({ texto, fuente: "ia" }) });
 const caida = { ok: false, status: 503, json: async () => ({ error: { codigo: "SERVICIO_NO_DISPONIBLE", mensaje: "no" } }) };
 
-test("con IA: contesta dudas y temas ajenos con la IA, repite la pregunta y no lo toma como respuesta (T4-14)", async () => {
+test("con IA: contesta dudas y temas ajenos con la IA, sin repetir la pregunta del paso y sin tomarlo como respuesta (T4-14)", async () => {
   const llamadas = simularConIa((c) => ok(c.mensaje.includes("fútbol")
     ? "Eso se sale de lo que manejo, pero con gusto te ayudo con tu pizza."
     : "La Margarita lleva tomate y fior di latte; la Mediana cuesta $ 32.900."));
   abrir();
   await decir("¿Cuál pizza lleva tomate?");
-  expect(await screen.findByText(/La Margarita lleva tomate.*¿Qué ingredientes sí quieres\?/)).toBeInTheDocument();
+  await esperarRespuestaSinPregunta(/La Margarita lleva tomate/);
   await decir("háblame de fútbol");
-  expect(await screen.findByText(/Eso se sale de lo que manejo.*¿Qué ingredientes sí quieres\?/)).toBeInTheDocument();
+  await esperarRespuestaSinPregunta(/Eso se sale de lo que manejo/);
   expect(llamadas).toEqual([{ mensaje: "¿Cuál pizza lleva tomate?", paso: 0 }, { mensaje: "háblame de fútbol", paso: 0 }]);
   await decir("¿Qué hora es?"); // la hora la dicen las reglas, sin IA
   expect(await screen.findByText(/^Son las .*hora de Colombia/)).toBeInTheDocument();
@@ -218,7 +226,7 @@ test("si la IA no está disponible (503) contestan las reglas y no se vuelve a e
   const llamadas = simularConIa(() => caida);
   abrir();
   await decir("cuéntame un chiste");
-  expect(await screen.findByText(/PizzaSmart.*¿Qué ingredientes sí quieres\?/)).toBeInTheDocument();
+  await esperarRespuestaSinPregunta(/PizzaSmart/);
   await decir("¿Cuánto cuesta el domicilio?");
   expect(await screen.findByText(/\$ 5\.000 hasta 3 km/)).toBeInTheDocument();
   expect(llamadas).toHaveLength(1);
@@ -341,4 +349,25 @@ describe("T4-41 · más vendidas y accesibilidad", () => {
     await userEvent.click(screen.getByRole("button", { name: "Empezar de nuevo" }));
     expect(screen.queryByRole("list", { name: "Pizzas más vendidas" })).not.toBeInTheDocument();
   });
+});
+
+test("el campo de texto recupera el cursor después de que el asistente contesta (sin tocar el cuadro otra vez)", async () => {
+  simular();
+  abrir();
+  const campo = screen.getByLabelText("Tu respuesta");
+  campo.focus();
+  await decir("queso");
+  await waitFor(() => expect(screen.getByLabelText("Tu respuesta")).not.toBeDisabled());
+  await waitFor(() => expect(screen.getByLabelText("Tu respuesta")).toHaveFocus());
+});
+
+test("un presupuesto escrito en una frase («Mi presupuesto es de 350.000») no devuelve al cliente a esa pregunta", async () => {
+  simular();
+  abrir();
+  await decir("queso");
+  await decir("ninguno");
+  await decir("Mi presupuesto es de 350.000");
+  await decir("15");
+  expect(screen.queryByText(/Necesito un número mayor que cero/)).not.toBeInTheDocument();
+  expect((await screen.findAllByRole("button", { name: "Ver detalle y pedir" })).length).toBeGreaterThan(0);
 });
