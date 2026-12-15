@@ -5,7 +5,7 @@ import { useCart } from "../context/CartContext.jsx";
 import { esPersonal, nombreRol } from "../lib/sesion.js";
 import { IconoCarrito } from "./Iconos.jsx";
 
-/** Cabecera del mockup V6 (T2-16): marca, navegación, sesión y carrito con contador.
+/** Cabecera del mockup V4 (T2-16): marca, navegación, sesión y carrito con contador.
  *  El carrito no aparece para administrador ni empleados: ellos gestionan la pizzería desde el panel. */
 export default function Header() {
   const { pathname } = useLocation();

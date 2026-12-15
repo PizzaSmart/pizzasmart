@@ -1,0 +1,7 @@
+flowchart TD
+    A["Abrir tablero"] --> B["GET /admin/pedidos"]
+    B --> C{"¿Autorizado?"}
+    C -- No --> D["401/403"]
+    C -- Sí --> E["Mostrar lista y detalles"]
+    E --> F["Filtrar por estado"]
+    F --> G["Refrescar resultados"]

@@ -1,0 +1,22 @@
+sequenceDiagram
+    actor C as Cliente
+    participant W as Frontend
+    participant API as API pedidos
+    participant DB as PostgreSQL
+    C->>W: Confirmar carrito y nombre
+    W->>API: POST /pedidos (ids, cantidades, precio_visto por línea)
+    API->>API: Validar cantidades y nombre
+    API->>DB: BEGIN + consultar variantes y productos activos
+    DB-->>API: Precios vigentes
+    alt Variante no válida o precio modificado
+      API->>DB: ROLLBACK
+      API-->>W: 409 cambio o 422 validación
+      W-->>C: Corregir y reconfirmar
+    else Carrito válido
+      API->>API: Recalcular subtotales y total
+      API->>DB: INSERT pedidos + detalles
+      DB-->>API: IDs persistidos
+      API->>DB: COMMIT
+      API-->>W: 201 código, total, PENDIENTE
+      W-->>C: Mostrar confirmación
+    end

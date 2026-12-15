@@ -1,0 +1,57 @@
+﻿Tarea,HU,Descripción,Responsable oficial,Autores de commits en develop (n),Estado
+T1-01,HU-01,Diseñar flujo de navegación de catálogo y categorías,D01 (UX),"David (3), JaimeDSajonero (2)","Coincide con nota: David — organización del repositorio por el Scrum Master (mover carpetas, estructura, .gitignore, package-lock); no es autoría del entregable"
+T1-02,HU-02,"Producir wireframe de detalle, estados vacío/error",D01 (UX),JaimeDSajonero (1),Coincide
+T1-03,HU-01,"Definir paleta, componentes y estilos responsivos",D02 (UX),"JaimeDSajonero (1), andrax-xpp (1)",Coincide con nota: JaimeDSajonero — orden y consolidación de la documentación de UX en el repositorio
+T1-04,HU-02,Wireframe login/admin para integración siguiente,D02 (UX),JaimeDSajonero (2),Coincide con nota: JaimeDSajonero — orden y consolidación de la documentación de UX en el repositorio
+T1-05,HU-01,"Configurar React, rutas y tarjetas de catálogo",D03 (Frontend),luisvalencia14 (1),Coincide
+T1-06,HU-01,Consumir API categorías y aplicar filtro activos,D03 (Frontend),luisvalencia14 (1),Coincide
+T1-07,HU-02,Construir página detalle con ingredientes y variantes,D04 (Frontend),JulianL666 (1),Coincide
+T1-08,HU-02,"Cubrir loading, vacío, error y layout móvil",D04 (Frontend),JulianL666 (1),Coincide
+T1-09,HU-01,"Crear DDL 8 tablas, PK/FK, índices iniciales",D05 (BD),Giovanny (2),Coincide
+T1-10,HU-01,Crear endpoints públicos de categorías/productos,D05 (Backend),—,Sin commits con ese ID en develop (pendiente de subir)
+T1-11,HU-02,Crear endpoint detalle con variantes/ingredientes,D06 (Backend),lealdidier2018-blip (1),Coincide
+T1-12,HU-01,"Configurar FastAPI, middleware errores y validación",D06 (Backend),lealdidier2018-blip (1),Coincide
+T1-13,HU-01,"Crear seed de categorías, productos e ingredientes",D07 (BD),Giovanny (1),"Colaboración: tarea de D07 (Chaparro) realizada con apoyo de Giovanny (D05, base de datos)"
+T1-14,HU-02,Ejecutar CP-01/02 y corregir contrato catálogo,D07 (QA/Integración),chaparr005 (1),Coincide
+T2-01,HU-03,"Diseñar flujo carrito, cambios y confirmación",D01 (UX),JaimeDSajonero (4),Coincide
+T2-02,HU-03,Revisar estados responsivos carrito,D01 (UX),JaimeDSajonero (6),Coincide
+T2-03,HU-05,Diseñar login y mensajes autorización,D02 (UX),"JaimeDSajonero (3), andrax-xpp (5)",Coincide con nota: JaimeDSajonero — orden y consolidación de la documentación de UX en el repositorio
+T2-04,HU-04,Diseñar confirmación y estado error de precio,D02 (UX),"JaimeDSajonero (1), andrax-xpp (1)",Coincide con nota: JaimeDSajonero — orden y consolidación de la documentación de UX en el repositorio
+T2-05,HU-03,Implementar carrito en memoria con límites,D03 (Frontend),luisvalencia14 (1),Coincide
+T2-06,HU-04,"Crear checkout, formulario y POST pedido",D03 (Frontend),luisvalencia14 (1),Coincide
+T2-07,HU-05,Conectar login y ocultar rutas no autorizadas,D04 (Frontend),JulianL666 (1),Coincide
+T2-08,HU-04,Mostrar ticket de pedido y gestionar 409,D04 (Frontend),JulianL666 (1),Coincide
+T2-09,HU-04,Crear consultas transaccionales y snapshots,D05 (BD),Giovanny (1),Coincide
+T2-10,HU-04,"Probar sumas, FK y cancelación transacción",D05 (QA/BD),Giovanny (1),Coincide
+T2-11,HU-04,Programar POST pedidos y revalidación servidor,D06 (Backend),lealdidier2018-blip (3),Coincide
+T2-12,HU-05,Hash de contraseñas y login seguro,D06 (Backend),lealdidier2018-blip (1),Coincide
+T2-13,HU-05,Configurar autenticación por rol y token,D07 (Backend),"Chaparro (1), Claude (1)",Colaboración: trabajo conjunto de Chaparro (D07) con la cuenta Claude (asistente)
+T2-14,HU-04,Prueba integrada carrito→pedido y roles,D07 (QA/Integración),"Chaparro (2), Claude (2)",Colaboración: trabajo conjunto de Chaparro (D07) con la cuenta Claude (asistente)
+T3-01,HU-08,Definir diálogo guiado y estados de chat,D01 (UX),JaimeDSajonero (6),Coincide
+T3-02,HU-09,Diseñar tarjetas recomendadas y sin coincidencias,D01 (UX),JaimeDSajonero (4),Coincide
+T3-03,HU-06,Ajustar prototipos del editor administrativo,D02 (UX),andrax-xpp (1),Coincide
+T3-04,HU-07,Diseñar tablero y cambios de estado,D02 (UX),"JaimeDSajonero (2), andrax-xpp (3)",Coincide con nota: JaimeDSajonero — orden y consolidación de la documentación de UX en el repositorio
+T3-05,HU-06,Construir formularios admin y listas,D03 (Frontend),luisvalencia14 (1),Coincide
+T3-06,HU-06,Probar validaciones y desactivación en UI,D03 (QA/Frontend),luisvalencia14 (1),Coincide
+T3-07,HU-07,Implementar tablero pedidos y estados,D04 (Frontend),—,Sin commits con ese ID en develop (pendiente de subir)
+T3-08,HU-08,Construir diálogo guiado y resultados en chat,D04 (Frontend),—,Sin commits con ese ID en develop (pendiente de subir)
+T3-09,HU-06,Crear POST/PUT/PATCH de catálogo,D05 (Backend),Giovanny (1),Coincide
+T3-10,HU-06,Sincronizar variantes e ingredientes,D05 (BD),Giovanny (1),Coincide
+T3-11,HU-07,Implementar GET pedidos y PATCH estado,D06 (Backend),lealdidier2018-blip (2),Coincide
+T3-12,HU-07,Bloquear transiciones y probar concurrencia,D06 (QA/Backend),lealdidier2018-blip (2),Coincide
+T3-13,HU-09,Implementar motor filtros/presupuesto/porciones,D07 (Backend/IA),Chaparro (4),Coincide
+T3-14,HU-09,Agregar popularidad ENTREGADO y fallback,D07 (Backend/IA),Chaparro (5),Coincide
+T4-01,HU-09,Corregir experiencia chat y mensajes accesibles,D01 (UX/QA),JaimeDSajonero (3),Coincide
+T4-02,HABILITADOR,Documentar recorrido cliente con capturas,D01 (Documentación),JaimeDSajonero (2),Coincide
+T4-03,HU-06,Ejecutar prueba uso del panel administrativo,D02 (UX/QA),andrax-xpp (3),Coincide
+T4-04,HABILITADOR,Completar sistema visual/documentación de pantallas,D02 (Documentación),andrax-xpp (1),Coincide
+T4-05,HU-03,Corregir incidencias FE catálogo/carrito,D03 (Frontend),—,Sin commits con ese ID en develop (pendiente de subir)
+T4-06,HABILITADOR,Pruebas finales de responsive e integración,D03 (Frontend/QA),—,Sin commits con ese ID en develop (pendiente de subir)
+T4-07,HU-09,Corregir UI asistente y manejo red,D04 (Frontend),—,Sin commits con ese ID en develop (pendiente de subir)
+T4-08,HU-10,"Incluir panel top 5, solo si aprueban prioridad",D04 (Frontend),—,Sin commits con ese ID en develop (pendiente de subir)
+T4-09,HU-04,Verificar integridad de pedidos y consultas SQL,D05 (BD/QA),—,Sin commits con ese ID en develop (pendiente de subir)
+T4-10,HU-10,"Crear consulta API top 5, condicionado a capacidad",D05 (Backend),—,Sin commits con ese ID en develop (pendiente de subir)
+T4-11,HU-05,"Pruebas autorización, validación y hardening básico",D06 (Backend/QA),lealdidier2018-blip (1),Coincide
+T4-12,HABILITADOR,E2E carrito pedido entrega y prueba instalación,D06 (QA/DevOps),lealdidier2018-blip (1),Coincide
+T4-13,HU-09,Probar recomendaciones y fallback sin proveedor,D07 (Backend/QA),Chaparro (4),Coincide
+T4-14,HU-11,Probar adaptador IA externo si hay clave y permiso,D07 (Backend/IA),Chaparro (3),Coincide

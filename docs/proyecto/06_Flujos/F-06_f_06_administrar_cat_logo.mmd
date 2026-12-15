@@ -1,0 +1,13 @@
+flowchart TD
+    A["ADMIN abre editor"] --> B{"¿Crear, editar o desactivar?"}
+    B -- Crear --> C["Capturar producto, categoría y variantes"]
+    B -- Editar --> D["Cargar y editar datos"]
+    B -- Desactivar --> E["PATCH activo=false"]
+    C --> F["Validar nombre, categoría, precio > 0"]
+    D --> F
+    F --> G{"¿Datos válidos y rol ADMIN?"}
+    G -- No --> H["400/403; mostrar errores"]
+    G -- Sí --> I["Guardar transacción producto/variantes"]
+    E --> J["Desactivar sin borrar ventas históricas"]
+    I --> K["Refrescar catálogo"]
+    J --> K

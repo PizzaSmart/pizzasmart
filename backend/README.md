@@ -16,7 +16,7 @@ source .venv/bin/activate
 pip install -r requirements.txt
 cp .env.example .env        # en Windows: copy .env.example .env
 # Edita .env: pon DATABASE_URL y un JWT_SECRET de 32+ caracteres
-python -m scripts.inicializar_bd          # esquema + cuentas demo (cliente/empleado/admin) + datos del mockup V3
+python -m scripts.inicializar_bd          # esquema + cuentas demo (cliente/empleado/admin) + datos del mockup V4
 uvicorn app.main:app --reload
 ```
 

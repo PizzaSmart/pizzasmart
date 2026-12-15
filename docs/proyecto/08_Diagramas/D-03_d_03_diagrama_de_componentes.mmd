@@ -1,0 +1,23 @@
+flowchart TB
+    subgraph CLIENTES["Navegador web"]
+      UI["React: catálogo, carrito, chat, panel"]
+    end
+    subgraph SERVIDOR["API Python / FastAPI"]
+      ROUTES["Rutas + autenticación + validadores"]
+      PRODUCTOS["Servicio catálogo"]
+      PEDIDOS["Servicio pedidos + transacciones"]
+      RECOM["Motor recomendaciones + ranking"]
+      ADMIN["Servicio gestión interna"]
+    end
+    DB[("PostgreSQL")]
+    LLM["Servicio LLM (opcional)"]
+    UI -->|"HTTP JSON"| ROUTES
+    ROUTES --> PRODUCTOS
+    ROUTES --> PEDIDOS
+    ROUTES --> RECOM
+    ROUTES --> ADMIN
+    PRODUCTOS --> DB
+    PEDIDOS --> DB
+    RECOM --> DB
+    ADMIN --> DB
+    RECOM -.->|"contexto validado sin PII"| LLM

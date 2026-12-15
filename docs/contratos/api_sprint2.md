@@ -4,7 +4,7 @@ Base: `/api/v1`. Errores siempre como `{"error": {"codigo", "mensaje", "detalles
 Autenticación: cabecera `Authorization: Bearer <access_token>`.
 
 ## Roles
-`CLIENTE`, `EMPLEADO`, `ADMIN` (los 3 perfiles del mockup V3; el mockup muestra «Administrador»). El registro solo crea clientes.
+`CLIENTE`, `EMPLEADO`, `ADMIN` (los 3 perfiles del mockup V4; el mockup muestra «Administrador»). El registro solo crea clientes.
 Cuentas demo (crear con `python -m scripts.crear_usuarios --demo`): `cliente@pizzasmart.co / Cliente123*`,
 `empleado@pizzasmart.co / Empleado123*`, `admin@pizzasmart.co / Admin123*`.
 

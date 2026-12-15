@@ -2,7 +2,7 @@
  *  en el modo demostración (sin servidor) y como valor por defecto de las funciones. */
 import { precio } from "./formato.js";
 
-/** Zonas del mockup V6, solo para el modo demostración. */
+/** Zonas del mockup V4, solo para el modo demostración. */
 export const ZONAS = [
   { id: "near", nombre: "Zona cercana", minKm: 0, maxKm: 3, precio: 5000 },
   { id: "mid", nombre: "Zona intermedia", minKm: 3, maxKm: 6, precio: 7500 },

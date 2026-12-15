@@ -23,7 +23,7 @@ Lo que el frontend (T2-05…T2-08) envía y espera. Todos los errores usan `{"er
   "telefono_cliente": "3005550198",
   "direccion_envio": "Calle 106 # 18A-32",        // "Recoger en local" si se recoge
   "tipo_entrega": "DOMICILIO",                    // o "RECOGER" (envío 0)
-  "distancia_km": 5,                              // solo domicilio: 2, 5, 8 o 12 (el servidor calcula la zona)
+  "distancia_km": 5,                              // solo domicilio: cualquier distancia > 0 y hasta 15 km (el servidor calcula la zona)
   "metodo_pago": "Tarjeta",                       // informativo; nunca se envían datos de tarjeta
   "costo_envio": 7500,                            // lo que vio el cliente; debe ser una tarifa real (5.000 / 7.500 / 11.000 / 15.000)
   "total_esperado": 46400,                        // solo para comparar; no se usa para cobrar
@@ -44,13 +44,15 @@ El servidor recalcula todo y guarda el precio histórico por línea.
 | 5xx / red | — | «No pudimos enviar tu pedido. Tu carrito sigue guardado.» |
 
 ## 4. Precio «Desde» (T2-18)
-`GET /productos` y `GET /categorias/{id}/productos` devuelven `precio_desde` = `precio_base` + menor `precio_adicional` de variantes activas. Con los datos del mockup V6 (Personal = base − 10.000) Pamplona = **$ 28.900**. Si falta, el front muestra el precio base.
+`GET /productos` y `GET /categorias/{id}/productos` devuelven `precio_desde` = `precio_base` + menor `precio_adicional` de variantes activas. Con los datos del mockup V4 (Personal = base − 10.000) Pamplona = **$ 28.900**. Si falta, el front muestra el precio base.
 
 ## 5. Cupones (opcional, no incluido)
 El backend los soporta con `cupon` en el pedido y `POST /pedidos/cotizacion`. El front solo muestra el campo en modo demo (`VITE_CUPONES=true`); integrarlo sería una tarea aparte.
+
+Zonas de envío (tabla `zonas_envio`; el límite superior es inclusivo): hasta 3 km = $5.000 · 3–6 km = $7.500 · 6–10 km = $11.000 · 10–15 km = $15.000. Más de 15 km → 422 «fuera de la zona de cobertura».
 
 ## 6. CORS
 Al desplegar (T2-20), agregar la URL del frontend a `CORS_ORIGENES`.
 
 ## 7. Fuera de este sprint
-Listado de pedidos del cliente (T3-11). «Mis pedidos» guarda por ahora en el navegador los comprobantes de los pedidos hechos desde él.
+El backend ya expone `GET /pedidos/mis` (pedidos del cliente de la sesión), pero el frontend todavía no lo consume: «Mis pedidos» sigue guardando en el navegador los comprobantes de los pedidos hechos desde él.

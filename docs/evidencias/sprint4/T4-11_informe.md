@@ -22,3 +22,6 @@ Responsable: lealdidier2018-blip · Estado: **ejecutado** · 2026-12-06.
   salida (la consola en cp1252 no imprime «✔»). Ahora fuerzan UTF-8.
 - **Pendiente (recomendación, no bloquea):** el login no limita intentos fallidos. Para producción conviene un
   límite por IP/correo (p. ej. 5 intentos por minuto) en el proxy o en la API.
+
+---
+> **Alcance y autoría:** esta tarea se rige por `docs/NOTA_ALCANCE_Y_AUTORIA.md` (adicionales y responsable real de cada commit).

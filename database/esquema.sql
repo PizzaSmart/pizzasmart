@@ -15,7 +15,7 @@ SET client_encoding = 'UTF8';
 -- En Windows, antes de ejecutar psql:   chcp 65001   y   set PGCLIENTENCODING=UTF8
 -- o ejecuta con:  psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f database/esquema.sql
 --
--- Decisiones (alineadas con el mockup V6):
+-- Decisiones (alineadas con el mockup V4):
 --   * rol: CLIENTE, EMPLEADO, ADMIN (igual que el contrato del frontend ya probado).
 --   * Tamaños del mockup: Personal (25 cm), Mediana (33 cm, precio base) y Familiar (40 cm).
 --   * precio_adicional puede ser negativo (Personal resta respecto de la Mediana).

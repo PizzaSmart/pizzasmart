@@ -63,7 +63,7 @@ git rm -f frontend/postcss.config.js frontend/tailwind.config.js frontend/src/in
 
 git status                                           # solo deben aparecer tus archivos (nada de node_modules, dist ni .env)
 git add -A
-git commit -m "feat(frontend): carrito, checkout, inicio y menu por categoria segun mockup V6 (T2-05, T2-06, T2-15, T2-17)"
+git commit -m "feat(frontend): carrito, checkout, inicio y menu por categoria segun mockup V4 (T2-05, T2-06, T2-15, T2-17)"
 git push -u origin feature/T2-05-carrito-checkout
 ```
 En GitHub: **Compare & pull request** → base **`develop`** → en el botón verde elige **Create draft pull request**. Cuando los bloqueos de la sección 1 estén en `develop`: **Ready for review**.

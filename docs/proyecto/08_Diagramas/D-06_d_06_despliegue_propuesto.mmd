@@ -1,0 +1,6 @@
+flowchart TB
+    N["Navegador del cliente o personal"] -->|"HTTP local / HTTPS remoto"| A["Servidor backend FastAPI"]
+    A -->|"Conexión BD"| B[("PostgreSQL")]
+    A -.->|"HTTPS opcional"| C["API LLM"]
+    A -->|"sirve API"| N
+    F["Frontend React (servidor dev o hosting estático)"] --> N

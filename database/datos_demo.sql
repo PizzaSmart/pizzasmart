@@ -1,7 +1,7 @@
 SET client_encoding = 'UTF8';
 
 -- =====================================================================
--- PizzaSmart · Datos de demostración · Sprint 2 (idénticos al mockup V6)
+-- PizzaSmart · Datos de demostración · Sprint 2 (idénticos al mockup V4)
 -- Archivo guardado en UTF-8 (sin BOM).
 --
 -- ¡OJO! Es solo para DEMO/BETA: BORRA el contenido de las 9 tablas del catálogo y pedidos

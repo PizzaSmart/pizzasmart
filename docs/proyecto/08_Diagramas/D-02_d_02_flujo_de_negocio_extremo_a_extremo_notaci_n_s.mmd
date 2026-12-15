@@ -1,0 +1,21 @@
+flowchart TD
+    A(["Inicio: cliente entra a la pizzería web"]) --> B["Consultar catálogo"]
+    B --> C{"¿Tiene una elección?"}
+    C -- "No" --> D["Solicitar ayuda al asistente"]
+    D --> E["Preguntar preferencias y presupuesto"]
+    E --> F["Recomendar opciones activas"]
+    F --> G["Elegir producto/tamaño"]
+    C -- "Sí" --> G
+    G --> H["Agregar al carrito"]
+    H --> I{"¿Confirmar pedido?"}
+    I -- "No" --> B
+    I -- "Sí" --> J["Validar carrito y precio servidor"]
+    J --> K{"¿Datos vigentes?"}
+    K -- "No" --> L["Actualizar precio y pedir nueva confirmación"]
+    L --> H
+    K -- "Sí" --> M["Registrar pedido pendiente"]
+    M --> N["Empleado prepara pedido"]
+    N --> O["Marcar LISTO"]
+    O --> Q["Marcar ENTREGADO"]
+    Q --> R["Actualizar ranking de ventas"]
+    R --> S(["Fin"])

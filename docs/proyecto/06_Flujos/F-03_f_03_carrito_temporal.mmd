@@ -1,0 +1,9 @@
+flowchart TD
+    A["Añadir variante"] --> B{"¿Cantidad entre 1 y 10?"}
+    B -- No --> C["Mostrar validación"]
+    B -- Sí --> D["Insertar o sumar ítem"]
+    D --> E["Recalcular total preliminar"]
+    E --> F{"¿Cliente modifica?"}
+    F -- "Cambiar cantidad" --> B
+    F -- "Quitar" --> G["Quitar línea y recalcular"]
+    F -- "Confirmar" --> H["Ir a F-04"]

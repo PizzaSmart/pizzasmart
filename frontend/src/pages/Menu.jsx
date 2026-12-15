@@ -6,7 +6,7 @@ import { Flecha } from "../components/Iconos.jsx";
 import { Aviso, EsqueletoTarjetas, EstadoVacio } from "../components/Estados.jsx";
 import "./Menu.css";
 
-/** Menú agrupado por categoría según el mockup V6 (T2-17). «Todas» muestra un bloque por categoría;
+/** Menú agrupado por categoría según el mockup V4 (T2-17). «Todas» muestra un bloque por categoría;
  *  la categoría activa vive en ?categoria=ID. */
 export default function Menu() {
   const [params, setParams] = useSearchParams();

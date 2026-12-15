@@ -1,0 +1,8 @@
+flowchart TD
+    A{"¿Qué evento ocurre?"}
+    A -- "Cerrar sesión" --> B["Eliminar token de memoria"]
+    B --> C["Redirigir a acceso"]
+    A -- "IA agotó tiempo" --> D["Activar respuesta motor REGLAS"]
+    D --> E["Mostrar recomendaciones validadas"]
+    A -- "Red interrumpida" --> F["Mostrar error y permitir reintento manual"]
+    F --> G["No duplicar pedido automáticamente"]

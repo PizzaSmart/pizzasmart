@@ -10,6 +10,9 @@ Todas las rutas exigen token de **ADMIN** (401 `NO_AUTENTICADO`, 403 `SIN_PERMIS
 | `POST /admin/productos` | Crear producto con variantes. |
 | `PUT /admin/productos/{id}` | Editar datos y variantes. |
 | `PATCH /admin/productos/{id}` con `{"activo": bool}` | Desactivar / reactivar. No borra: el historial de pedidos se conserva. |
+| `DELETE /admin/productos/{id}` | Elimina un producto **sin pedidos** (204). Si tiene pedidos responde `409 CONFLICTO` y hay que desactivarlo. El frontend actual no lo usa. |
+| `POST /admin/productos/{id}/variantes` · `PATCH` · `DELETE /admin/productos/{id}/variantes/{variante_id}` | Gestión de una variante suelta. El frontend actual edita las variantes dentro del PUT del producto. |
+| `GET /admin/ingredientes` | Lista de ingredientes (id, nombre, es_vegetariano, calorias_aprox) para el formulario. |
 
 ## Cuerpo de POST/PUT que envía el frontend
 ```json

@@ -1,0 +1,9 @@
+flowchart TD
+    A(["Abrir catálogo"]) --> B["GET /categorias + GET /productos"]
+    B --> C{"¿Respuesta 200?"}
+    C -- No --> D["Mostrar error y opción de reintentar"]
+    C -- Sí --> E{"¿Hay productos activos?"}
+    E -- No --> F["Mostrar estado vacío"]
+    E -- Sí --> G["Mostrar tarjetas de producto"]
+    G --> H["Cliente selecciona categoría"]
+    H --> I["Filtrar y mostrar activos"]

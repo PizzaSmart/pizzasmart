@@ -22,7 +22,7 @@ from app.modules.auth.repositorio import RepositorioUsuarios, get_repositorio_us
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
-# Mismo mensaje del mockup V6. Es igual si el correo no existe o la clave es incorrecta,
+# Mismo mensaje del mockup V4. Es igual si el correo no existe o la clave es incorrecta,
 # para no revelar qué correos están registrados.
 MENSAJE_CREDENCIALES = "El correo o la contraseña no coinciden. Revisa los datos e inténtalo de nuevo."
 

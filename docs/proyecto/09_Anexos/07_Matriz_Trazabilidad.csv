@@ -1,0 +1,12 @@
+﻿HU,Título,Prioridad,RF,Flujos,API/Pantalla,Caso de prueba,Sprint,Evidencia
+HU-01,Consultar catálogo,Debe,RF-CAT-01,F-01,"GET /categorias, /productos; UI-01",CP-01,1,CP-01; captura UI-01; consulta API
+HU-02,"Ver ingredientes, tamaños y precios",Debe,RF-CAT-02,F-02,GET /productos/{id}; UI-02,CP-02,1,CP-02; vista UI-02
+HU-03,Gestionar carrito,Debe,RF-CAR-01,F-03,Carrito local; UI-03,CP-03,2,CP-03; video carrito
+HU-04,Registrar pedido,Debe,RF-PED-01,F-04,POST /pedidos; UI-03,CP-04/05/17,2,CP-04; CP-05; consulta SQL
+HU-05,Ingresar como personal autorizado,Debe,RF-SEG-01; RF-SEG-02,F-05,POST /auth/login; UI-05,CP-06/07,2,CP-06; CP-07; captura UI-05
+HU-06,Administrar productos y variantes,Debe,RF-ADM-01,F-06,POST/PUT/PATCH /admin/productos; UI-06,CP-17/14,3,CP-17; UI-06; consulta SQL
+HU-07,Consultar y actualizar pedidos,Debe,RF-PED-02; RF-PED-03,F-07; F-08,GET/PATCH /admin/pedidos; UI-07,CP-08,3,CP-08; UI-07
+HU-08,Dialogar para definir preferencias,Debe,RF-REC-01,F-09,POST /asistente/recomendar; UI-04,CP-09,3,CP-09; UI-04
+HU-09,Obtener recomendaciones verificadas,Debe,RF-REC-02; RF-REC-03,F-10; F-11,POST /asistente/recomendar; UI-04,CP-09/10/11,3,CP-09; CP-10; CP-11
+HU-10,Consultar top de productos,Debería,RF-REP-01,F-11,GET /admin/estadisticas/top; UI-08,CP-18,4,CP-18; UI-08
+HU-11,Recibir respuesta asistida por LLM,Debería,RF-REC-04,F-10; F-12,Adaptador LLM con fallback; UI-04,CP-12/13,4,CP-12; CP-13; evidencia fallback
