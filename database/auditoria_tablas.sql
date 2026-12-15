@@ -61,7 +61,7 @@ SELECT email, rol, left(password_hash, 7) AS inicio_hash, activo,
        CASE WHEN rol IN ('CLIENTE','EMPLEADO','ADMIN') AND length(password_hash) >= 50 THEN 'OK' ELSE 'REVISAR' END AS resultado
 FROM usuarios ORDER BY id;
 
-\echo '== 8. Catálogo = mockup V6 =='
+\echo '== 8. Catálogo = mockup V4 =='
 SELECT c.orden, c.nombre AS categoria, count(p.id) FILTER (WHERE p.activo) AS pizzas_activas
 FROM categorias c LEFT JOIN productos p ON p.categoria_id = c.id GROUP BY c.id ORDER BY c.orden;
 SELECT p.id, p.nombre, p.activo, p.disponible, MIN(p.precio_base + v.precio_adicional) FILTER (WHERE v.activo) AS desde

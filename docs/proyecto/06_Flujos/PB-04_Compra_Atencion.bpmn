@@ -1,0 +1,172 @@
+<?xml version='1.0' encoding='utf-8'?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" id="Definitions_PizzaSmart" targetNamespace="https://pizzasmart.edu/modelos">
+  <bpmn:process id="PB_04_Pedido" name="Compra y atención de pedido - PizzaSmart" isExecutable="false">
+    <bpmn:laneSet id="lanes">
+      <bpmn:lane id="lane_Cliente" name="Cliente">
+        <bpmn:flowNodeRef>n_start</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>n_catalogo</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>n_decision</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>n_seleccion</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>n_carrito</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>n_confirmar</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>n_actualizar</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="lane_SistemaPizzaSmart" name="Sistema PizzaSmart">
+        <bpmn:flowNodeRef>n_asistente</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>n_validacion</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>n_vigente</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>n_registrar</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="lane_Empleado" name="Empleado">
+        <bpmn:flowNodeRef>n_preparacion</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>n_listo</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>n_entrega</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>n_end</bpmn:flowNodeRef>
+      </bpmn:lane>
+    </bpmn:laneSet>
+    <bpmn:startEvent id="n_start" name="Inicio" />
+    <bpmn:task id="n_catalogo" name="Consultar catálogo" />
+    <bpmn:exclusiveGateway id="n_decision" name="¿Solicita ayuda?" />
+    <bpmn:task id="n_asistente" name="Recibir recomendación" />
+    <bpmn:task id="n_seleccion" name="Seleccionar pizza" />
+    <bpmn:task id="n_carrito" name="Agregar al carrito" />
+    <bpmn:task id="n_confirmar" name="Confirmar pedido" />
+    <bpmn:task id="n_validacion" name="Validar precio y disponibilidad" />
+    <bpmn:exclusiveGateway id="n_vigente" name="¿Datos vigentes?" />
+    <bpmn:task id="n_actualizar" name="Reconfirmar cambios" />
+    <bpmn:task id="n_registrar" name="Registrar pedido" />
+    <bpmn:task id="n_preparacion" name="Preparar pedido" />
+    <bpmn:task id="n_listo" name="Marcar listo" />
+    <bpmn:task id="n_entrega" name="Entregar pedido" />
+    <bpmn:endEvent id="n_end" name="Fin" />
+    <bpmn:sequenceFlow id="flow_01" sourceRef="n_start" targetRef="n_catalogo" />
+    <bpmn:sequenceFlow id="flow_02" sourceRef="n_catalogo" targetRef="n_decision" />
+    <bpmn:sequenceFlow id="flow_03" sourceRef="n_decision" targetRef="n_asistente" name="Sí" />
+    <bpmn:sequenceFlow id="flow_04" sourceRef="n_decision" targetRef="n_seleccion" name="No" />
+    <bpmn:sequenceFlow id="flow_05" sourceRef="n_asistente" targetRef="n_seleccion" />
+    <bpmn:sequenceFlow id="flow_06" sourceRef="n_seleccion" targetRef="n_carrito" />
+    <bpmn:sequenceFlow id="flow_07" sourceRef="n_carrito" targetRef="n_confirmar" />
+    <bpmn:sequenceFlow id="flow_08" sourceRef="n_confirmar" targetRef="n_validacion" />
+    <bpmn:sequenceFlow id="flow_09" sourceRef="n_validacion" targetRef="n_vigente" />
+    <bpmn:sequenceFlow id="flow_10" sourceRef="n_vigente" targetRef="n_actualizar" name="No" />
+    <bpmn:sequenceFlow id="flow_11" sourceRef="n_actualizar" targetRef="n_confirmar" />
+    <bpmn:sequenceFlow id="flow_12" sourceRef="n_vigente" targetRef="n_registrar" name="Sí" />
+    <bpmn:sequenceFlow id="flow_13" sourceRef="n_registrar" targetRef="n_preparacion" />
+    <bpmn:sequenceFlow id="flow_14" sourceRef="n_preparacion" targetRef="n_listo" />
+    <bpmn:sequenceFlow id="flow_15" sourceRef="n_listo" targetRef="n_entrega" />
+    <bpmn:sequenceFlow id="flow_16" sourceRef="n_entrega" targetRef="n_end" />
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="BPMNDiagram_PizzaSmart">
+    <bpmndi:BPMNPlane id="BPMNPlane_PizzaSmart" bpmnElement="PB_04_Pedido">
+      <bpmndi:BPMNShape id="shape_start" bpmnElement="n_start">
+        <dc:Bounds x="80" y="135" width="38" height="38" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="shape_catalogo" bpmnElement="n_catalogo">
+        <dc:Bounds x="160" y="110" width="108" height="70" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="shape_decision" bpmnElement="n_decision">
+        <dc:Bounds x="305" y="125" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="shape_asistente" bpmnElement="n_asistente">
+        <dc:Bounds x="410" y="290" width="108" height="70" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="shape_seleccion" bpmnElement="n_seleccion">
+        <dc:Bounds x="560" y="110" width="108" height="70" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="shape_carrito" bpmnElement="n_carrito">
+        <dc:Bounds x="700" y="110" width="108" height="70" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="shape_confirmar" bpmnElement="n_confirmar">
+        <dc:Bounds x="840" y="110" width="108" height="70" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="shape_validacion" bpmnElement="n_validacion">
+        <dc:Bounds x="990" y="290" width="108" height="70" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="shape_vigente" bpmnElement="n_vigente">
+        <dc:Bounds x="1130" y="310" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="shape_actualizar" bpmnElement="n_actualizar">
+        <dc:Bounds x="1200" y="110" width="108" height="70" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="shape_registrar" bpmnElement="n_registrar">
+        <dc:Bounds x="1270" y="290" width="108" height="70" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="shape_preparacion" bpmnElement="n_preparacion">
+        <dc:Bounds x="1420" y="480" width="108" height="70" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="shape_listo" bpmnElement="n_listo">
+        <dc:Bounds x="1550" y="480" width="108" height="70" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="shape_entrega" bpmnElement="n_entrega">
+        <dc:Bounds x="1680" y="480" width="108" height="70" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="shape_end" bpmnElement="n_end">
+        <dc:Bounds x="1825" y="515" width="38" height="38" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="edge_01" bpmnElement="flow_01">
+        <di:waypoint x="99" y="154" />
+        <di:waypoint x="214" y="145" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="edge_02" bpmnElement="flow_02">
+        <di:waypoint x="214" y="145" />
+        <di:waypoint x="330" y="150" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="edge_03" bpmnElement="flow_03">
+        <di:waypoint x="330" y="150" />
+        <di:waypoint x="464" y="325" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="edge_04" bpmnElement="flow_04">
+        <di:waypoint x="330" y="150" />
+        <di:waypoint x="614" y="145" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="edge_05" bpmnElement="flow_05">
+        <di:waypoint x="464" y="325" />
+        <di:waypoint x="614" y="145" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="edge_06" bpmnElement="flow_06">
+        <di:waypoint x="614" y="145" />
+        <di:waypoint x="754" y="145" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="edge_07" bpmnElement="flow_07">
+        <di:waypoint x="754" y="145" />
+        <di:waypoint x="894" y="145" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="edge_08" bpmnElement="flow_08">
+        <di:waypoint x="894" y="145" />
+        <di:waypoint x="1044" y="325" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="edge_09" bpmnElement="flow_09">
+        <di:waypoint x="1044" y="325" />
+        <di:waypoint x="1155" y="335" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="edge_10" bpmnElement="flow_10">
+        <di:waypoint x="1155" y="335" />
+        <di:waypoint x="1254" y="145" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="edge_11" bpmnElement="flow_11">
+        <di:waypoint x="1254" y="145" />
+        <di:waypoint x="894" y="145" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="edge_12" bpmnElement="flow_12">
+        <di:waypoint x="1155" y="335" />
+        <di:waypoint x="1324" y="325" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="edge_13" bpmnElement="flow_13">
+        <di:waypoint x="1324" y="325" />
+        <di:waypoint x="1474" y="515" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="edge_14" bpmnElement="flow_14">
+        <di:waypoint x="1474" y="515" />
+        <di:waypoint x="1604" y="515" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="edge_15" bpmnElement="flow_15">
+        <di:waypoint x="1604" y="515" />
+        <di:waypoint x="1734" y="515" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="edge_16" bpmnElement="flow_16">
+        <di:waypoint x="1734" y="515" />
+        <di:waypoint x="1844" y="534" />
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

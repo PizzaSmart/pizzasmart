@@ -1,0 +1,8 @@
+flowchart TD
+    A["Seleccionar producto"] --> B["GET /productos/{id}"]
+    B --> C{"¿Existe y está activo?"}
+    C -- No --> D["Avisar que no está disponible"]
+    C -- Sí --> E["Mostrar ingredientes y variantes activas"]
+    E --> F{"¿Tiene variante activa?"}
+    F -- No --> G["Deshabilitar comprar"]
+    F -- Sí --> H["Seleccionar tamaño y precio"]

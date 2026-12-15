@@ -1,6 +1,6 @@
 # T2-22 · Auditoría de tablas (esquema Sprint 2)
 
-Se comparó el esquema con el mockup V6 y con las reglas del sprint. Verificado en `backend/tests/test_pedidos_bd.py` (necesita `TEST_DATABASE_URL`) y `test_sql_utf8.py`.
+Se comparó el esquema con el mockup V4 y con las reglas del sprint. Verificado en `backend/tests/test_pedidos_bd.py` (necesita `TEST_DATABASE_URL`) y `test_sql_utf8.py`.
 
 | Tabla | Filas demo | Cambios Sprint 2 | Restricciones clave |
 |---|---|---|---|

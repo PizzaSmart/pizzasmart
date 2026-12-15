@@ -10,7 +10,7 @@ const PASOS = [
 ];
 const CINTA = ["MASA MADRE", "HORNO DE PIEDRA", "INGREDIENTES FRESCOS", "ENTREGA EN CALIENTE"];
 
-/** Pantalla de Inicio según el mockup V6 (T2-15). */
+/** Pantalla de Inicio según el mockup V4 (T2-15). */
 export default function Inicio() {
   const ir = useNavigate();
   useAnimacionesInicio();

@@ -9,7 +9,7 @@ que se hace con este script, una sola vez, con acceso a la base de datos.
     # Mismo script con contraseña por variable de entorno (útil en despliegues):
     ADMIN_PASSWORD='una-clave-larga' python -m scripts.crear_usuarios --admin-email ...
 
-    # Las 3 cuentas del mockup V3 (cliente/empleado/administrador) para demo y QA:
+    # Las 3 cuentas del mockup V4 (cliente/empleado/administrador) para demo y QA:
     python -m scripts.crear_usuarios --demo
 
 --demo usa contraseñas conocidas (están en el mockup). Se niega a correr si APP_ENTORNO=produccion
@@ -28,7 +28,7 @@ from app.core.config import get_settings
 from app.core.seguridad import PASSWORD_MIN, hashear_password
 from app.modules.auth.repositorio import RepositorioUsuarios
 
-# Cuentas del mockup V3
+# Cuentas del mockup V4
 USUARIOS_DEMO = [
     ("Camila Rojas", "cliente@pizzasmart.co", "Cliente123*", "CLIENTE"),
     ("Carlos Ibarra", "empleado@pizzasmart.co", "Empleado123*", "EMPLEADO"),
@@ -51,7 +51,7 @@ def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--admin-email")
     ap.add_argument("--admin-nombre", default="Administrador")
-    ap.add_argument("--demo", action="store_true", help="Crea las 3 cuentas del mockup V3")
+    ap.add_argument("--demo", action="store_true", help="Crea las 3 cuentas del mockup V4")
     ap.add_argument("--forzar", action="store_true", help="Permite --demo con APP_ENTORNO=produccion")
     args = ap.parse_args(argv)
 

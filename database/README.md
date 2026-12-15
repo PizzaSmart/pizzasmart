@@ -4,7 +4,7 @@
 |---|---|
 | `esquema.sql` | Esquema completo vigente (10 tablas, con las reglas de T3-10 y T4-09). Base **nueva**, y también se puede volver a ejecutar sobre una base existente (idempotente). |
 | `migracion_sprint2.sql` | Solo si ya tenías la base del Sprint 1 (agrega columnas, tablas y CHECK). |
-| `datos_demo.sql` | Datos **idénticos al mockup V6**. Borra y recarga las tablas (solo demo/beta). |
+| `datos_demo.sql` | Datos **idénticos al mockup V4**. Borra y recarga las tablas (solo demo/beta). |
 | `auditoria_tablas.sql` | T2-22: solo lee; tablas, restricciones, integridad, UTF-8 (cada bloque dice OK/FALLA). |
 | `migraciones/T4-09_integridad_pedidos.sql` | T4-09: para una base **ya existente** (p. ej. Neon). Agrega la FK compuesta producto/variante de cada línea y el CHECK del correo en minúsculas. Idempotente. Haz respaldo antes. |
 | `pruebas/validacion_t4_09.sql` | T4-09: solo lee. Cuenta anomalías de pedidos, líneas y precios históricos (todas deben ser 0). Úsalo **antes y después** de migrar. |

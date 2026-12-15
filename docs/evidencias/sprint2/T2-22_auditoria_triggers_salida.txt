@@ -1,0 +1,42 @@
+-- Evidencia T2-22 (tabla auditoria + triggers). Generada 2026-12-14 sobre PostgreSQL 16.15 (Ubuntu 16.15-0ubuntu0.24.04.1) con database/esquema.sql + database/auditoria_triggers.sql
+== 1. Columnas de la tabla auditoria
+  column_name   |          data_type          
+----------------+-----------------------------
+ id             | integer
+ tabla          | text
+ fila           | bigint
+ accion         | character varying
+ fecha          | timestamp without time zone
+ usuario_id     | integer
+ datos_antiguos | jsonb
+ datos_nuevos   | jsonb
+ ip             | inet
+ user_agent     | text
+ detalle        | text
+(11 rows)
+
+== 2. Triggers de auditoria
+       tabla        |           trigger_name           |       eventos        
+--------------------+----------------------------------+----------------------
+ categorias         | trg_auditoria_categorias         | DELETE,INSERT,UPDATE
+ detalle_pedido     | trg_auditoria_detalle_pedido     | DELETE,INSERT,UPDATE
+ pedidos            | trg_auditoria_pedidos            | DELETE,INSERT,UPDATE
+ productos          | trg_auditoria_productos          | DELETE,INSERT,UPDATE
+ usuarios           | trg_auditoria_usuarios           | DELETE,INSERT,UPDATE
+ variantes_producto | trg_auditoria_variantes_producto | DELETE,INSERT,UPDATE
+(6 rows)
+
+== 3. Prueba: UPDATE en usuarios (dentro de transaccion, se revierte)
+BEGIN
+ filas_antes 
+-------------
+           0
+(1 row)
+
+UPDATE 1
+  tabla   | accion | fila | nuevos_tiene_password_hash | antiguos_tiene_password_hash 
+----------+--------+------+----------------------------+------------------------------
+ usuarios | UPDATE |    1 | f                          | f
+(1 row)
+
+ROLLBACK

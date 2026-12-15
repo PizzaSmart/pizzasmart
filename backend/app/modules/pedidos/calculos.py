@@ -66,7 +66,7 @@ def calcular_descuento(subtotal: Decimal, porcentaje: int | None) -> Decimal:
 
 
 def zona_para(distancia_km, zonas: list[dict]) -> dict | None:
-    """Zona cuyo rango contiene la distancia: km_min < km <= km_max (como el mockup V3)."""
+    """Zona cuyo rango contiene la distancia: km_min < km <= km_max (como el mockup V4)."""
     km = a_decimal(distancia_km)
     for zona in sorted(zonas, key=lambda z: a_decimal(z["km_min"])):
         if a_decimal(zona["km_min"]) < km <= a_decimal(zona["km_max"]):

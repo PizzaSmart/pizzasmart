@@ -15,7 +15,7 @@ Probada en Windows 10 con PostgreSQL 18, Python 3.11 y Node 26; sirve igual en L
 ```bash
 git clone https://github.com/PizzaSmart/pizzasmart.git
 cd pizzasmart
-git checkout develop
+git checkout main
 ```
 
 ## 3. Base de datos
@@ -44,7 +44,9 @@ Edita `backend/.env`:
 
 El `.env` tiene tu clave: **nunca lo subas** al repositorio.
 
-Carga tablas, cuentas demo y datos del mockup V3, y arranca la API:
+**Asistente con IA (opcional, T4-14).** Sin clave el chat funciona igual, solo con reglas. Para activar la IA, en `backend/.env` escribe `IA_API_KEY=` seguido de tu clave de Google AI Studio (sin comillas ni espacios) y, si el modelo por defecto da 404, cambia `IA_MODELO` (por ejemplo `gemini-3.5-flash-lite`). El `.env` se lee solo al arrancar: reinicia `uvicorn` después de cambiarlo. Contrato en `docs/contratos/api_sprint4_asistente.md`.
+
+Carga tablas, cuentas demo y datos del mockup V4, y arranca la API:
 ```bash
 python -m scripts.inicializar_bd
 uvicorn app.main:app --reload
@@ -94,3 +96,6 @@ las pruebas con base real se saltan. En el frontend: `npm test`.
 | El navegador dice «CORS» | El frontend no corre en `http://localhost:5173`: agrega su dirección a `CORS_ORIGENES`. |
 | Tildes raras (`Ã±`) al usar `psql` en Windows | Los `.sql` ya fijan UTF-8; usa `inicializar_bd` o un `psql` reciente. |
 | `inicializar_bd` falla con datos demo en producción | Es a propósito: usa `--solo-esquema`, o `--forzar-demo` solo en una beta. |
+
+## 9. Desplegar en internet
+La guía de producción (Neon + Render + Vercel) está en [`DESPLIEGUE.md`](DESPLIEGUE.md).

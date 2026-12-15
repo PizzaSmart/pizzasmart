@@ -1,0 +1,9 @@
+flowchart LR
+    C["Cliente"] -->|"consulta y compra"| P["PizzaSmart"]
+    A["Administrador"] -->|"gestiona productos y revisa ventas"| P
+    E["Empleado"] -->|"atiende pedidos"| P
+    P -->|"sugerencias"| C
+    P -->|"órdenes"| E
+    P -->|"estadísticas"| A
+    P -.->|"texto sin datos personales - opcional"| L["Proveedor LLM"]
+    L -.->|"redacción controlada"| P

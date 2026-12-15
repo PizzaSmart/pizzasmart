@@ -1,0 +1,15 @@
+sequenceDiagram
+    actor E as Empleado
+    participant UI as Tablero
+    participant API as API
+    participant DB as PostgreSQL
+    E->>UI: Cambiar estado
+    UI->>API: PATCH /admin/pedidos/{id}/estado
+    API->>DB: Consultar estado actual
+    alt Transición permitida
+      API->>DB: UPDATE condicional por estado anterior
+      API-->>UI: 200 estado nuevo
+    else Prohibida o estado cambiado por otro usuario
+      API-->>UI: 409 TRANSICION_INVALIDA
+    end
+    UI-->>E: Mostrar estado o error

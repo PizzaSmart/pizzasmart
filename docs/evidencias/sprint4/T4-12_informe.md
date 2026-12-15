@@ -23,9 +23,13 @@ En Windows 10 con PostgreSQL 18 (base nueva), Python 3.11 y Node 26:
 
 | Paso | Resultado |
 |---|---|
-| `python -m scripts.inicializar_bd` | Esquema, 3 cuentas demo y datos del mockup V3 cargados. Se encontró y corrigió un fallo con la salida redirigida en Windows (ver T4-11). |
+| `python -m scripts.inicializar_bd` | Esquema, 3 cuentas demo y datos del mockup V4 cargados. Se encontró y corrigió un fallo con la salida redirigida en Windows (ver T4-11). |
 | `uvicorn app.main:app` → `GET /salud` | `{"estado":"ok","entorno":"desarrollo"}` |
 | Login de empleado → tablero → cambio de estado | 200 / 409 / 200, como dice el contrato |
 | `GET /productos` | Pamplona «desde» = 28.900 |
 | `npm run build` (frontend) | Compila sin errores |
 | `npm test` (frontend) | 28 passed |
+
+---
+
+> **Alcance y autoría:** esta tarea se rige por `docs/NOTA_ALCANCE_Y_AUTORIA.md` (adicionales y responsable real de cada commit).

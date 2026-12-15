@@ -1,0 +1,69 @@
+erDiagram
+    USUARIOS {
+        bigint usuario_id PK
+        varchar nombre
+        varchar correo UK
+        varchar clave_hash
+        varchar rol
+        boolean activo
+        timestamptz creado_en
+    }
+    CATEGORIAS {
+        bigint categoria_id PK
+        varchar nombre UK
+        varchar tipo
+        boolean activo
+    }
+    PRODUCTOS {
+        bigint producto_id PK
+        bigint categoria_id FK
+        varchar nombre
+        text descripcion
+        text imagen_url
+        boolean activo
+        boolean destacado
+        timestamptz creado_en
+    }
+    INGREDIENTES {
+        bigint ingrediente_id PK
+        varchar nombre UK
+    }
+    PRODUCTOS_INGREDIENTES {
+        bigint producto_id PK,FK
+        bigint ingrediente_id PK,FK
+    }
+    VARIANTES_PRODUCTO {
+        bigint variante_id PK
+        bigint producto_id FK
+        varchar nombre
+        numeric precio
+        smallint porciones_min
+        smallint porciones_max
+        boolean activo
+    }
+    PEDIDOS {
+        bigint pedido_id PK
+        varchar codigo UK
+        varchar cliente_nombre
+        varchar cliente_contacto
+        varchar estado
+        numeric total
+        timestamptz creado_en
+        timestamptz actualizado_en
+    }
+    DETALLES_PEDIDO {
+        bigint detalle_id PK
+        bigint pedido_id FK
+        bigint variante_id FK
+        varchar nombre_producto_snapshot
+        varchar nombre_variante_snapshot
+        numeric precio_unitario
+        smallint cantidad
+        numeric subtotal
+    }
+    CATEGORIAS ||--o{ PRODUCTOS : agrupa
+    PRODUCTOS ||--o{ VARIANTES_PRODUCTO : ofrece
+    PRODUCTOS ||--o{ PRODUCTOS_INGREDIENTES : contiene
+    INGREDIENTES ||--o{ PRODUCTOS_INGREDIENTES : participa
+    PEDIDOS ||--|{ DETALLES_PEDIDO : contiene
+    VARIANTES_PRODUCTO ||--o{ DETALLES_PEDIDO : vendida_en

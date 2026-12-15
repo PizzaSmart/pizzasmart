@@ -1,0 +1,9 @@
+flowchart TD
+    A["Ingresar correo y clave"] --> B["POST /auth/login"]
+    B --> C{"¿Credenciales correctas y usuario activo?"}
+    C -- No --> D["401; no iniciar sesión"]
+    C -- Sí --> E["Emitir token corto con rol"]
+    E --> F["Abrir panel interno"]
+    F --> G{"¿Acción permitida para rol?"}
+    G -- No --> H["403; rechazar en backend"]
+    G -- Sí --> I["Procesar operación"]

@@ -2,7 +2,7 @@ import { Link } from "react-router-dom";
 import { Flecha } from "./Iconos.jsx";
 import SeccionesOscurecen from "./SeccionesOscurecen.jsx";
 
-/** Pie de página del mockup V6 (T2-16). */
+/** Pie de página del mockup V4 (T2-16). */
 export default function Footer() {
   return (
     <footer>

@@ -8,7 +8,7 @@ python -m venv .venv && source .venv/bin/activate      # Windows: .venv\Scripts\
 pip install -r requirements.txt
 cp .env.example .env        # en .env: DATABASE_URL=postgresql://pizzasmart:pizzasmart@localhost:5432/pizzasmart
                             #          JWT_SECRET=<python -c "import secrets; print(secrets.token_urlsafe(48))">
-python -m scripts.inicializar_bd              # cuentas demo (cliente/empleado/admin) + datos del mockup V6
+python -m scripts.inicializar_bd              # cuentas demo (cliente/empleado/admin) + datos del mockup V4
 uvicorn app.main:app --reload
 ```
 Sin Docker: crea la base vacía a mano y ejecuta el mismo `python -m scripts.inicializar_bd`.

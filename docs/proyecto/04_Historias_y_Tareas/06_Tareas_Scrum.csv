@@ -1,0 +1,57 @@
+Sprint,Tarea,Historia,Descripción,Componente,Responsable,Colaboradores,Horas,Día objetivo,Dependencias,Entregable,Estado inicial,Clase
+1,T1-01,HU-01,Diseñar flujo de navegación de catálogo y categorías,UX,D01,PO2,4,1,RF-CAT-01,Mapa de navegación,PENDIENTE,Comprometida
+1,T1-02,HU-02,"Producir wireframe de detalle, estados vacío/error",UX,D01,D04,4,2,T1-01,Wireframes UI-01/02,PENDIENTE,Comprometida
+1,T1-03,HU-01,"Definir paleta, componentes y estilos responsivos",UX,D02,D03,4,1,T1-01,Mini design system,PENDIENTE,Comprometida
+1,T1-04,HU-02,Wireframe login/admin para integración siguiente,UX,D02,PO2,4,4,UI base,Wireframes UI-05/06,PENDIENTE,Comprometida
+1,T1-05,HU-01,"Configurar React, rutas y tarjetas de catálogo",Frontend,D03,D02,4,2,T1-03,Pantalla UI-01,PENDIENTE,Comprometida
+1,T1-06,HU-01,Consumir API categorías y aplicar filtro activos,Frontend,D03,D05,5,4,T1-10,Categorías conectadas,PENDIENTE,Comprometida
+1,T1-07,HU-02,Construir página detalle con ingredientes y variantes,Frontend,D04,D01,5,3,T1-11,Pantalla UI-02,PENDIENTE,Comprometida
+1,T1-08,HU-02,"Cubrir loading, vacío, error y layout móvil",Frontend,D04,D02,4,5,T1-07,Estados UI-02,PENDIENTE,Comprometida
+1,T1-09,HU-01,"Crear DDL de las tablas del modelo (8 originales; hoy 10 + auditoria), PK/FK, índices iniciales",BD,D05,D06,5,1,ADR-02,Script esquema,PENDIENTE,Comprometida
+1,T1-10,HU-01,Crear endpoints públicos de categorías/productos,Backend,D05,D03,5,3,T1-09,GET categorías/productos,PENDIENTE,Comprometida
+1,T1-11,HU-02,Crear endpoint detalle con variantes/ingredientes,Backend,D06,D04,4,3,T1-09,GET /productos/:id,PENDIENTE,Comprometida
+1,T1-12,HU-01,"Configurar FastAPI, middleware errores y validación",Backend,D06,D05,4,1,Repositorio,Estructura API v1,PENDIENTE,Comprometida
+1,T1-13,HU-01,"Crear seed de categorías, productos e ingredientes",BD,D07,D05,3,2,T1-09,datos_demo.sql,PENDIENTE,Comprometida
+1,T1-14,HU-02,Ejecutar CP-01/02 y corregir contrato catálogo,QA/Integración,D07,D06,5,5,T1-06/T1-07,Pruebas catálogo,PENDIENTE,Comprometida
+2,T2-01,HU-03,"Diseñar flujo carrito, cambios y confirmación",UX,D01,D03,5,1,HU-02,Wireframe UI-03,PENDIENTE,Comprometida
+2,T2-02,HU-03,Revisar estados responsivos carrito,UX,D01,D04,3,3,T2-01,Estados UI-03,PENDIENTE,Comprometida
+2,T2-03,HU-05,Diseñar login y mensajes autorización,UX,D02,D04,5,1,HU-02,Prototipo UI-05,PENDIENTE,Comprometida
+2,T2-04,HU-04,Diseñar confirmación y estado error de precio,UX,D02,D01,3,3,T2-01,Pantalla reconfirmación,PENDIENTE,Comprometida
+2,T2-05,HU-03,Implementar carrito en memoria con límites,Frontend,D03,D01,5,2,T2-01,Carrito funcional,PENDIENTE,Comprometida
+2,T2-06,HU-04,"Crear checkout, formulario y POST pedido",Frontend,D03,D06,5,4,T2-11,Checkout conectado,PENDIENTE,Comprometida
+2,T2-07,HU-05,Conectar login y ocultar rutas no autorizadas,Frontend,D04,D07,4,3,T2-13,UI login integrada,PENDIENTE,Comprometida
+2,T2-08,HU-04,Mostrar ticket de pedido y gestionar 409,Frontend,D04,D03,5,5,T2-06,Ticket y error precio,PENDIENTE,Comprometida
+2,T2-09,HU-04,Crear consultas transaccionales y snapshots,BD,D05,D06,5,2,T1-09,Repositorio pedidos,PENDIENTE,Comprometida
+2,T2-10,HU-04,"Probar sumas, FK y cancelación transacción",QA/BD,D05,D07,4,4,T2-09,CP-04/05 SQL,PENDIENTE,Comprometida
+2,T2-11,HU-04,Programar POST pedidos y revalidación servidor,Backend,D06,D05,6,3,T2-09,POST /pedidos,PENDIENTE,Comprometida
+2,T2-12,HU-05,Hash de contraseñas y login seguro,Backend,D06,D07,4,2,T1-12,POST /auth/login,PENDIENTE,Comprometida
+2,T2-13,HU-05,Configurar autenticación por rol y token,Backend,D07,D06,5,3,T2-12,Middlewares auth,PENDIENTE,Comprometida
+2,T2-14,HU-04,Prueba integrada carrito→pedido y roles,QA/Integración,D07,D03/D04,5,5,T2-06/T2-11,CP-04/05/06/07,PENDIENTE,Comprometida
+3,T3-01,HU-08,Definir diálogo guiado y estados de chat,UX,D01,PO2,4,1,HU-09,Flujo F-09 validado,PENDIENTE,Comprometida
+3,T3-02,HU-09,Diseñar tarjetas recomendadas y sin coincidencias,UX,D01,D04,4,3,T3-01,UI-04 visual,PENDIENTE,Comprometida
+3,T3-03,HU-06,Ajustar prototipos del editor administrativo,UX,D02,D03,4,1,HU-05,Wireframe UI-06,PENDIENTE,Comprometida
+3,T3-04,HU-07,Diseñar tablero y cambios de estado,UX,D02,D04,4,2,HU-04,Wireframe UI-07,PENDIENTE,Comprometida
+3,T3-05,HU-06,Construir formularios admin y listas,Frontend,D03,D02,6,3,T3-09,UI-06 funcionando,PENDIENTE,Comprometida
+3,T3-06,HU-06,Probar validaciones y desactivación en UI,QA/Frontend,D03,D05,3,5,T3-05,CP-17 frontend,PENDIENTE,Comprometida
+3,T3-07,HU-07,Implementar tablero pedidos y estados,Frontend,D04,D06,5,3,T3-11,UI-07 conectada,PENDIENTE,Comprometida
+3,T3-08,HU-08,Construir diálogo guiado y resultados en chat,Frontend,D04,D07,5,5,T3-13,UI-04 integrada,PENDIENTE,Comprometida
+3,T3-09,HU-06,Crear POST/PUT/PATCH de catálogo,Backend,D05,D03,5,2,HU-05,API administración,PENDIENTE,Comprometida
+3,T3-10,HU-06,Sincronizar variantes e ingredientes,BD,D05,D06,4,3,T3-09,Transacciones catálogo,PENDIENTE,Comprometida
+3,T3-11,HU-07,Implementar GET pedidos y PATCH estado,Backend,D06,D04,8,3,HU-04/HU-05,API pedidos internos,PENDIENTE,Comprometida
+3,T3-12,HU-07,Bloquear transiciones y probar concurrencia,QA/Backend,D06,D07,2,5,T3-11,CP-08 y 409,PENDIENTE,Comprometida
+3,T3-13,HU-09,Implementar motor filtros/presupuesto/porciones,Backend/IA,D07,D05,6,3,T1-10,POST recomendar modo REGLAS,PENDIENTE,Comprometida
+3,T3-14,HU-09,Agregar popularidad ENTREGADO y fallback,Backend/IA,D07,D05,4,4,T3-13,CP-09/10/11,PENDIENTE,Comprometida
+4,T4-01,HU-09,Corregir experiencia chat y mensajes accesibles,UX/QA,D01,D04,4,1,S3 Review,Lista mejoras UX,PENDIENTE,Comprometida
+4,T4-02,HABILITADOR,Documentar recorrido cliente con capturas,Documentación,D01,PO2,3,4,Demo,Guía cliente,PENDIENTE,Comprometida
+4,T4-03,HU-06,Ejecutar prueba uso del panel administrativo,UX/QA,D02,D03,4,2,S3 Review,Informe usabilidad,PENDIENTE,Comprometida
+4,T4-04,HABILITADOR,Completar sistema visual/documentación de pantallas,Documentación,D02,PO2,3,4,S3 Review,Prototipos definitivos,PENDIENTE,Comprometida
+4,T4-05,HU-03,Corregir incidencias FE catálogo/carrito,Frontend,D03,D06,5,2,CP-01/03,Build integrado,PENDIENTE,Comprometida
+4,T4-06,HABILITADOR,Pruebas finales de responsive e integración,Frontend/QA,D03,D01,3,4,T4-05,CP-15,PENDIENTE,Comprometida
+4,T4-07,HU-09,Corregir UI asistente y manejo red,Frontend,D04,D07,4,2,S3 Review,F-12 funcional,PENDIENTE,Comprometida
+4,T4-08,HU-10,"Incluir panel top 5, solo si aprueban prioridad",Frontend,D04,D05,4,4,T4-10,UI-08 opcional,PENDIENTE,Condicional
+4,T4-09,HU-04,Verificar integridad de pedidos y consultas SQL,BD/QA,D05,D06,5,2,Esquema estable,CP-04/05/11,PENDIENTE,Comprometida
+4,T4-10,HU-10,"Crear consulta API top 5, condicionado a capacidad",Backend,D05,D04,4,3,T3-14,GET top opcional,PENDIENTE,Condicional
+4,T4-11,HU-05,"Pruebas autorización, validación y hardening básico",Backend/QA,D06,D07,5,2,HU-05/07,CP-06/07/14,PENDIENTE,Comprometida
+4,T4-12,HABILITADOR,E2E carrito pedido entrega y prueba instalación,QA/DevOps,D06,SM,4,4,T4-11,CP-16; evidencia demo,PENDIENTE,Comprometida
+4,T4-13,HU-09,Probar recomendaciones y fallback sin proveedor,Backend/QA,D07,PO2,6,2,HU-09,CP-09/10/11/12,PENDIENTE,Comprometida
+4,T4-14,HU-11,Probar adaptador IA externo si hay clave y permiso,Backend/IA,D07,D06,4,4,PEND-02; T4-13,CP-12/13 opcionales,PENDIENTE,Condicional

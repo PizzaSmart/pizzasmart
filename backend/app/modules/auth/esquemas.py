@@ -14,7 +14,7 @@ class LoginPeticion(BaseModel):
 
 
 class RegistroPeticion(BaseModel):
-    """Registro de una cuenta de cliente (pestaña «Registrarse» del mockup V3)."""
+    """Registro de una cuenta de cliente (pestaña «Registrarse» del mockup V4)."""
 
     nombre: str = Field(min_length=1, max_length=100)
     email: str = Field(min_length=3, max_length=150)

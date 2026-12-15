@@ -1,5 +1,5 @@
 /** Modo demostración: simula la API de FastAPI en el navegador para trabajar sin backend.
- *  Se activa con VITE_MODO_DEMO=true. Reproduce los datos del mockup V6.
+ *  Se activa con VITE_MODO_DEMO=true. Reproduce los datos del mockup V4.
  *  NUNCA se usa en producción: `npm run build` con VITE_MODO_DEMO distinto de "true" lo deja inactivo. */
 export const MODO_DEMO = import.meta.env.VITE_MODO_DEMO === "true";
 

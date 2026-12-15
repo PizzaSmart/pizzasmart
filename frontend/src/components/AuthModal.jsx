@@ -4,7 +4,7 @@ import { useAuth } from "../context/AuthContext.jsx";
 import { nombreRol } from "../lib/sesion.js";
 import { Flecha } from "./Iconos.jsx";
 
-/** Modal de acceso del mockup V6 (T2-03/T2-07): inicio de sesión, registro y mensajes de autorización.
+/** Modal de acceso del mockup V4 (T2-03/T2-07): inicio de sesión, registro y mensajes de autorización.
  *  Avisos: "required" = hay que entrar para pagar; "expired" = la sesión venció. */
 export default function AuthModal() {
   const { modal, cerrarModal, iniciarSesion, registrar } = useAuth();

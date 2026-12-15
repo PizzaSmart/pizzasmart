@@ -1,4 +1,4 @@
-/** Estados reutilizables con las clases del mockup V6: carga (esqueleto), aviso/error y vacío. */
+/** Estados reutilizables con las clases del mockup V4: carga (esqueleto), aviso/error y vacío. */
 export function EsqueletoTarjetas({ cantidad = 6 }) {
   return (
     <div className="pizza-grid" aria-busy="true" aria-label="Cargando pizzas">

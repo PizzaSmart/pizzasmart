@@ -1,0 +1,8 @@
+flowchart TD
+    A["Cliente solicita recomendación"] --> B["Preguntar gustos/ingredientes"]
+    B --> C["Preguntar presupuesto máximo"]
+    C --> D["Preguntar número de personas"]
+    D --> E{"¿Datos válidos?"}
+    E -- No --> F["Solicitar corrección"]
+    F --> B
+    E -- Sí --> G["POST /asistente/recomendar"]

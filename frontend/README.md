@@ -1,6 +1,6 @@
 # frontend
 
-Cliente web de PizzaSmart: **React 18 + Vite**, con la hoja de estilos del **mockup V6** (`src/styles/pizzasmart.css`, sin Tailwind) y las fuentes DM Sans / Manrope autoalojadas.
+Cliente web de PizzaSmart: **React 18 + Vite**, con la hoja de estilos del **mockup V4** (`src/styles/pizzasmart.css`, sin Tailwind) y las fuentes DM Sans / Manrope autoalojadas.
 Sprint 1: carta y detalle. **Sprint 2:** carrito, checkout, login/sesión, comprobante, inicio, cabecera y pie, menú por categoría y precio «Desde».
 
 ## Arrancar
@@ -45,7 +45,7 @@ src/
   lib/        carrito.js (reglas, límite 10), checkout.js, envio.js, sesion.js, pedidosLocales.js, formato.js
   components/ Header, Footer, TarjetaPizza, CartDrawer, AuthModal, RutaProtegida, Estados, Asistente
   pages/      Inicio, Menu, DetallePizza, MisPedidos, Panel
-  styles/     pizzasmart.css (mockup V6), fuentes.css, extras.css (estados nuevos)
+  styles/     pizzasmart.css (mockup V4), fuentes.css, extras.css (estados nuevos)
 ```
 
 ## Seguridad y decisiones

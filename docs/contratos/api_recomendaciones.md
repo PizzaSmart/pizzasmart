@@ -3,8 +3,8 @@
 Para el chat del frontend (T3-08). Base `/api/v1`, mismas reglas que el [contrato del Sprint 2](api_sprint2.md):
 errores `{"error": {"codigo", "mensaje", "detalles": []}}`. **Público**: no necesita token.
 
-Todo se calcula en el backend con reglas propias en Python sobre los datos de la base. No se usa ningún
-servicio de IA externo (T4-13). Solo se ofrecen pizzas activas, disponibles, de categoría activa y tamaños activos.
+Las recomendaciones y el top de más vendidas se calculan en el backend con reglas propias en Python sobre los datos de la base: **la IA nunca elige ni inventa pizzas ni precios** (T4-13).
+La IA generativa (T4-14) solo responde preguntas o mensajes libres del chat por otro endpoint, `POST /asistente/mensaje` (ver [api_sprint4_asistente.md](api_sprint4_asistente.md)); si no está disponible, el chat usa reglas. Solo se ofrecen pizzas activas, disponibles, de categoría activa y tamaños activos.
 
 ## POST /recomendaciones → 200 (T3-13, T3-14)
 Cuerpo con las respuestas del chat (diseño T3-01, pasos P1 a P4):

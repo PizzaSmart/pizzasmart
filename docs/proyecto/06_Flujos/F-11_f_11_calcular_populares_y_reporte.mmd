@@ -1,0 +1,8 @@
+flowchart TD
+    A["Solicitar top ventas"] --> B["JOIN pedidos + detalles + variantes + productos"]
+    B --> C["Filtrar pedidos.estado = ENTREGADO"]
+    C --> D["Agrupar producto y SUM(cantidad)"]
+    D --> E{"¿Hay ventas entregadas?"}
+    E -- No --> F["Para asistente: destacados; para reporte: sin datos"]
+    E -- Sí --> G["Ordenar por unidades DESC"]
+    G --> H["Mostrar ranking de productos"]

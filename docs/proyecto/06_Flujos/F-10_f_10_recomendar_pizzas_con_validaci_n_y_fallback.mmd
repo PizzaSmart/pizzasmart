@@ -1,0 +1,15 @@
+flowchart TD
+    A["API recibe gustos, presupuesto y personas"] --> B["Validar y consultar catálogo activo"]
+    B --> C["Filtrar por precio e ingredientes"]
+    C --> D{"¿Hay coincidencias?"}
+    D -- No --> E["Respuesta sin coincidencias, ajustar filtros"]
+    D -- Sí --> F["Ordenar por coincidencia, porciones y ventas entregadas"]
+    F --> G["Seleccionar hasta 3 variantes válidas"]
+    G --> H{"¿LLM configurado?"}
+    H -- No --> I["Explicación determinista REGLAS"]
+    H -- Sí --> J["LLM redacta usando solo candidatos"]
+    J --> K{"¿Salida verificable y dentro de tiempo?"}
+    K -- No --> I
+    K -- Sí --> L["Explicación LLM_ASISTIDO"]
+    I --> M["Enviar opciones y precios desde BD"]
+    L --> M

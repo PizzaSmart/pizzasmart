@@ -72,3 +72,6 @@ cálculo local de respaldo, y 22 pruebas del backend fallaban. Además, el chat 
 | Más vendidas | Ranking solo con unidades entregadas (Margarita primero, 3 unidades) |
 
 El motor sigue sin usar ninguna IA externa ni red (`test_funciona_sin_red`, `test_el_backend_no_importa_librerias_de_ia_ni_clientes_http`).
+
+---
+> **Alcance y autoría:** esta tarea se rige por `docs/NOTA_ALCANCE_Y_AUTORIA.md` (adicionales y responsable real de cada commit).

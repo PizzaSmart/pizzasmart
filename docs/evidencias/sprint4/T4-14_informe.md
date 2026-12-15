@@ -85,3 +85,7 @@ revisa todo el backend excepto `asistente_ia`, y `test_las_recomendaciones_no_de
 
 **Pendiente con acceso autorizado:** probar con una clave real de Gemini en el servidor del proyecto. Las pruebas
 usan un proveedor simulado; con una clave basta llenar `IA_API_KEY` y reiniciar el backend.
+
+---
+
+> **Alcance y autoría:** esta tarea se rige por `docs/NOTA_ALCANCE_Y_AUTORIA.md` (adicionales y responsable real de cada commit).

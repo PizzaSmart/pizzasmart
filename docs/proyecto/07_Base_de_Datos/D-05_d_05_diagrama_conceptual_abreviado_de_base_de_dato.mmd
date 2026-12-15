@@ -1,0 +1,7 @@
+flowchart LR
+    C["Categoría"] -->|"1 a N"| P["Producto"]
+    P -->|"1 a N"| V["Variante: tamaño + precio"]
+    P <-->|"N a M"| I["Ingrediente"]
+    V -->|"1 a N"| D["Detalle de pedido"]
+    D -->|"N a 1"| O["Pedido"]
+    U["Usuario interno"] -.->|"administra; sin FK directa"| P
