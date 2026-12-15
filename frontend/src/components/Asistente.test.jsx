@@ -371,3 +371,26 @@ test("un presupuesto escrito en una frase («Mi presupuesto es de 350.000») no 
   expect(screen.queryByText(/Necesito un número mayor que cero/)).not.toBeInTheDocument();
   expect((await screen.findAllByRole("button", { name: "Ver detalle y pedir" })).length).toBeGreaterThan(0);
 });
+
+test("con IA activa las respuestas rápidas se esconden y se pueden mostrar con «Mostrar sugerencias»", async () => {
+  simularConIa(() => ok("La Margarita lleva tomate y fior di latte."));
+  abrir();
+  expect(screen.getByRole("button", { name: "Ver las más vendidas" })).toBeInTheDocument(); // antes de que conteste la IA se ven
+  expect(screen.queryByRole("button", { name: /sugerencias/ })).not.toBeInTheDocument();
+  await decir("¿Cuál pizza lleva tomate?");
+  await esperarRespuestaSinPregunta(/La Margarita lleva tomate/);
+  expect(screen.queryByRole("button", { name: "Ver las más vendidas" })).not.toBeInTheDocument();
+  await userEvent.click(screen.getByRole("button", { name: "Mostrar sugerencias" }));
+  expect(screen.getByRole("button", { name: "Ver las más vendidas" })).toBeInTheDocument();
+  await userEvent.click(screen.getByRole("button", { name: "Ocultar sugerencias" }));
+  expect(screen.queryByRole("button", { name: "Ver las más vendidas" })).not.toBeInTheDocument();
+});
+
+test("sin IA (503) las respuestas rápidas se quedan siempre a la vista y «Empezar de nuevo» las restablece", async () => {
+  simularConIa(() => caida);
+  abrir();
+  await decir("cuéntame un chiste");
+  await esperarRespuestaSinPregunta(/PizzaSmart/);
+  expect(screen.getByRole("button", { name: "Ver las más vendidas" })).toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: /sugerencias/ })).not.toBeInTheDocument();
+});

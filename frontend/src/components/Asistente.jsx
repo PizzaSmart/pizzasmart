@@ -39,6 +39,8 @@ export default function Asistente({ abierto, onCerrar, onAbrir, ritmo = RITMO_PO
   const [texto, setTexto] = useState("");
   const [lento, setLento] = useState(false);
   const [pensando, setPensando] = useState(false); // false o el texto del indicador («Escribiendo…», «Buscando pizzas…»)
+  const [iaActiva, setIaActiva] = useState(false); // la IA ya contestó en esta conversación: las respuestas rápidas se esconden para no estorbar
+  const [verRapidas, setVerRapidas] = useState(false);
   const iaRef = useRef(true); // pasa a false si el servidor no tiene IA: no se vuelve a esperar por ella
   const turnoRef = useRef(0); // cambia al reiniciar: una respuesta que llega tarde de una conversación anterior se descarta
 
@@ -87,7 +89,7 @@ export default function Asistente({ abierto, onCerrar, onAbrir, ritmo = RITMO_PO
     abortRef.current?.abort();
     setMensajes([nuevo({ rol: "bot", texto: TEXTOS.saludo })]);
     turnoRef.current += 1;
-    setPaso(0); setDatos(VACIO); setConflicto(null); setTexto(""); setPensando(false);
+    setPaso(0); setDatos(VACIO); setConflicto(null); setTexto(""); setPensando(false); setIaActiva(false); setVerRapidas(false);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -222,6 +224,7 @@ export default function Asistente({ abierto, onCerrar, onAbrir, ritmo = RITMO_PO
     try {
       const r = await preguntarIa({ mensaje, paso });
       if (!(await pausa("ia", mensaje, Date.now() - inicio))) return false;
+      if (r?.texto) setIaActiva(true);
       return r?.texto || null;
     } catch (e) {
       if (!iaSigueDisponible(e)) iaRef.current = false;
@@ -317,10 +320,17 @@ export default function Asistente({ abierto, onCerrar, onAbrir, ritmo = RITMO_PO
             </div>
             {paso < 4 ? (
               <>
-                <div className="chip-row">
-                  <button type="button" className="chip-top" onClick={verMasVendidas} disabled={Boolean(pensando)}>Ver las más vendidas</button>
-                  {rapidas.map((r) => <button key={r} type="button" onClick={() => responder(r)} disabled={Boolean(pensando)}>{etiquetaRapida(r)}</button>)}
-                </div>
+                {iaActiva && (
+                  <div className="chip-toggle">
+                    <button type="button" onClick={() => setVerRapidas((v) => !v)} aria-expanded={verRapidas}>{verRapidas ? "Ocultar sugerencias" : "Mostrar sugerencias"}</button>
+                  </div>
+                )}
+                {(!iaActiva || verRapidas) && (
+                  <div className="chip-row">
+                    <button type="button" className="chip-top" onClick={verMasVendidas} disabled={Boolean(pensando)}>Ver las más vendidas</button>
+                    {rapidas.map((r) => <button key={r} type="button" onClick={() => responder(r)} disabled={Boolean(pensando)}>{etiquetaRapida(r)}</button>)}
+                  </div>
+                )}
                 <form className="chat-input" onSubmit={(e) => { e.preventDefault(); refocoRef.current = Boolean(texto.trim()); responder(texto); }}>
                   <input ref={campoRef} value={texto} onChange={(e) => setTexto(e.target.value)} placeholder={conflicto ? "Sí lo quiero / No lo quiero" : placeholder} aria-label="Tu respuesta" disabled={Boolean(pensando)} />
                   <button type="submit" aria-label="Enviar" disabled={Boolean(pensando)}>Enviar</button>
