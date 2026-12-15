@@ -3,6 +3,10 @@
  *  Sprint 2: añade método/cuerpo JSON, token Bearer y manejo de 401/403 (T2-07). */
 import { MODO_DEMO, demoFetch } from "./demo.js";
 
+/** Tiempo máximo de espera por petición. Un servidor gratuito «dormido» puede tardar en despertar: pasado este
+ *  tiempo se avisa en vez de dejar la pantalla cargando para siempre (T4-07). */
+export const TIEMPO_MAXIMO_MS = 30000;
+
 const BASE = (import.meta.env.VITE_API_URL ?? "http://localhost:8000/api/v1").replace(/\/$/, "");
 
 export class ErrorApi extends Error {
@@ -13,7 +17,8 @@ export class ErrorApi extends Error {
     this.detalles = detalles;
   }
   get esNoEncontrado() { return this.status === 404; }
-  get esRed() { return this.codigo === "SIN_CONEXION"; }
+  get esRed() { return this.codigo === "SIN_CONEXION" || this.codigo === "TIEMPO_AGOTADO"; }
+  get esTiempoAgotado() { return this.codigo === "TIEMPO_AGOTADO"; }
   get esNoAutenticado() { return this.status === 401; }
   get esProhibido() { return this.status === 403; }
   get esConflicto() { return this.status === 409; }
@@ -31,13 +36,29 @@ export async function pedirJson(ruta, { signal, metodo = "GET", cuerpo, conToken
   if (token) headers.Authorization = `Bearer ${token}`;
   const init = { method: metodo, signal, headers, body: cuerpo === undefined ? undefined : JSON.stringify(cuerpo) };
 
+  // Cancelación propia (tiempo máximo) combinada con la del llamador (cambio de pantalla, cierre del chat).
+  const controlador = new AbortController();
+  let agotado = false;
+  const temporizador = setTimeout(() => { agotado = true; controlador.abort(); }, TIEMPO_MAXIMO_MS);
+  if (signal) {
+    if (signal.aborted) controlador.abort();
+    else signal.addEventListener("abort", () => controlador.abort(), { once: true });
+  }
+  init.signal = controlador.signal;
+
   let resp;
   try {
     resp = MODO_DEMO ? await demoFetch(ruta, init) : await fetch(`${BASE}${ruta}`, init);
   } catch (e) {
+    clearTimeout(temporizador);
+    if (e.name === "AbortError" && agotado)
+      throw new ErrorApi("El servidor tardó demasiado en responder. Inténtalo de nuevo en unos segundos.", { codigo: "TIEMPO_AGOTADO" });
     if (e.name === "AbortError") throw e;
+    if (typeof navigator !== "undefined" && navigator.onLine === false)
+      throw new ErrorApi("Parece que no tienes conexión a internet. Revísala e intenta de nuevo.");
     throw new ErrorApi("No pudimos conectar con el servidor. Revisa tu conexión e intenta de nuevo.");
   }
+  clearTimeout(temporizador);
   if (!resp.ok) {
     let cuerpoError = null;
     try { cuerpoError = (await resp.json()).error; } catch { /* respuesta sin JSON */ }

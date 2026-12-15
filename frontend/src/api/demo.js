@@ -97,6 +97,23 @@ function pedidosDelLocal() {
 const resumenPedido = (p) => ({ id: p.id, codigo: p.codigo, estado: p.estado, nombre_cliente: p.nombre_cliente, creado_en: p.creado_en,
   actualizado_en: p.actualizado_en, tipo_entrega: p.tipo_entrega, total: p.total, unidades: p.items.reduce((s, i) => s + i.cantidad, 0) });
 
+/** Ventas de demostración: histórico fijo + unidades de los pedidos ENTREGADOS de este navegador. */
+const HISTORICO_DEMO = { Margarita: 58, Pamplona: 44, "Cuatro quesos": 37, Diablo: 29, Vegetariana: 21, Navarra: 12 };
+function masVendidasDemo(limite) {
+  const unidades = {};
+  for (const p of pedidosDelLocal().filter((x) => x.estado === "ENTREGADO")) for (const i of p.items) unidades[i.nombre] = (unidades[i.nombre] ?? 0) + i.cantidad;
+  const hayVentas = Object.keys(unidades).length > 0;
+  const base = hayVentas ? unidades : Object.fromEntries(Object.entries(HISTORICO_DEMO));
+  const items = Object.entries(base).map(([nombre, u]) => {
+    const prod = PRODUCTOS.find((x) => x.nombre === nombre);
+    return { producto_id: prod?.id ?? null, nombre, imagen_url: prod?.imagen_url ?? null, categoria: null, etiqueta: hayVentas ? "Más entregada" : "Destacado de la casa",
+      unidades_entregadas: hayVentas ? u : null, precio_desde: prod?.precio_base ?? 0, variante_id: null, variante: "Personal" };
+  }).sort((a, b) => (b.unidades_entregadas ?? 0) - (a.unidades_entregadas ?? 0)).slice(0, limite).map((i, k) => ({ puesto: hayVentas ? k + 1 : null, ...i }));
+  return hayVentas
+    ? { tipo: "MAS_VENDIDAS", mensaje: "Las pizzas más entregadas.", aviso: null, items }
+    : { tipo: "DESTACADAS", mensaje: "Estas son las pizzas destacadas de la casa.", aviso: "Todavía no hay pedidos entregados, así que no se afirma popularidad.", items };
+}
+
 /** Catálogo administrativo en demo (T3-09 propuesto): lista editable guardada en localStorage. */
 function catalogoAdmin() {
   const guardado = leer(CLAVE_ADMIN, null);
@@ -168,6 +185,11 @@ export async function demoFetch(ruta, init = {}) {
       const c = CATEGORIAS.find((x) => x.id === p.categoria_id);
       return ok({ ...conVariantes(p), categoria: { id: c.id, nombre: c.nombre } }); // agotado: 200 con disponible:false
     }
+  }
+
+  // ---- Más vendidas (T4-08; backend T3-14, ruta pública) ----
+  if (metodo === "GET" && camino === "/recomendaciones/mas-vendidas") {
+    return ok(masVendidasDemo(Number(new URLSearchParams(ruta.split("?")[1] ?? "").get("limite")) || 5));
   }
 
   // ---- Personal: pedidos (T3-07) y catálogo admin (T3-05) ----

@@ -4,6 +4,7 @@ import { Aviso, EstadoVacio } from "../../components/Estados.jsx";
 import { useToast } from "../../context/Toast.jsx";
 import { useApi } from "../../hooks/useApi.js";
 import { precio } from "../../lib/formato.js";
+import "./PedidosAdmin.css";
 import { CLASE, ESTADOS, agruparPorEstado, etiquetaEstado, haceCuanto, mensajeTransicion, siguienteEstado, textoAccion } from "../../lib/pedidosAdmin.js";
 
 const REFRESCO_MS = 30000;

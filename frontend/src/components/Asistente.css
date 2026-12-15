@@ -1,0 +1,27 @@
+/* T4-07 · mejoras de accesibilidad del entregable T4-01 (revisión del chatbot):
+   contraste AA en botones naranja con texto blanco (#D93E0D ≈ 4,5:1), texto mínimo de 12 px en etiquetas y 14 px en
+   mensajes, y respuestas rápidas de 44 px para uso táctil.
+   Los selectores llevan el prefijo .assistant-window para ganar a pizzasmart.css, que se carga después de este archivo. */
+.assistant-window .chat-msg{font-size:14px}
+.assistant-window .chat-msg.user>p{background:#d93e0d}
+.assistant-window .chat-head small{font-size:12px}
+.assistant-window .chat-head strong{font-size:16px}
+.assistant-window .chip-row button,
+.assistant-window .chat-actions button,
+.assistant-window .chat-input button,
+.assistant-window .reco-card button{min-height:44px;font-size:13px}
+.assistant-window .chat-input input{font-size:14px;min-height:44px}
+.assistant-window .chat-input button{background:#d93e0d;border-color:#d93e0d;padding:0 18px}
+.assistant-window .reco-card button{background:#d93e0d;border-color:#d93e0d;padding:0 14px}
+.assistant-window .reco-badge{font-size:12px}
+.assistant-window .reco-card h3 small,
+.assistant-window .reco-card p{font-size:12px}
+.assistant-window .reco-card strong{font-size:15px}
+.assistant-window .chat-close{min-width:44px;min-height:44px}
+.assistant-window .chat-input.done{gap:10px}
+.assistant-window .chat-input.done button{flex:1;background:transparent;border-color:var(--line)}
+.assistant-fab.assistant-fab:focus-visible,
+.assistant-window .chat-input input:focus-visible,
+.assistant-window .chip-row button:focus-visible,
+.assistant-window .chat-actions button:focus-visible,
+.assistant-window .reco-card button:focus-visible{outline:2px solid #f3eee7;outline-offset:2px}

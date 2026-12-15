@@ -1,0 +1,10 @@
+/* T4-03: texto mínimo de 12 px en el tablero de pedidos; T4-06: botones táctiles de 44 px en móvil.
+   Prefijo .panel-shell: extras.css se carga después de este archivo. */
+.panel-shell .order-open span{font-size:14px}
+.panel-shell .order-open small,
+.panel-shell .column-empty,
+.panel-shell .order-items li,
+.panel-shell .order-line{font-size:13px}
+.panel-shell .order-column h2 .status{font-size:12px}
+.panel-shell .order-foot .primary{min-height:40px;font-size:12px}
+@media (max-width:860px){.panel-shell .order-foot .primary{min-height:44px;padding:0 16px}}

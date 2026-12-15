@@ -1,3 +1,4 @@
+import React from "react";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
@@ -228,4 +229,53 @@ test("sin IA, una pregunta sobre ingredientes sigue funcionando como respuesta d
   abrir();
   await decir("¿con queso?");
   expect(await screen.findByText(/Perfecto\. ¿Qué ingredientes no quieres/)).toBeInTheDocument();
+});
+
+describe("accesibilidad y red (T4-07)", () => {
+  function Contenedor() {
+    const [abierto, setAbierto] = React.useState(false);
+    return (<MemoryRouter>
+      <button onClick={() => setAbierto(true)}>Abrir asistente (banner)</button>
+      <Asistente abierto={abierto} onAbrir={() => setAbierto(true)} onCerrar={() => setAbierto(false)} />
+    </MemoryRouter>);
+  }
+
+  test("al abrir el foco va al campo y al cerrar con Esc vuelve a quien lo abrió", async () => {
+    simular();
+    render(<Contenedor />);
+    const banner = screen.getByRole("button", { name: "Abrir asistente (banner)" });
+    await userEvent.click(banner);
+    expect(screen.getByLabelText("Tu respuesta")).toHaveFocus();
+    await userEvent.keyboard("{Escape}");
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(banner).toHaveFocus();
+  });
+
+  test("el historial es un role=log con nombre", async () => {
+    simular();
+    abrir();
+    expect(screen.getByRole("log", { name: "Conversación con el asistente" })).toBeInTheDocument();
+  });
+
+  test("sin conexión: mensaje claro, Reintentar y la conversación no se pierde", async () => {
+    globalThis.fetch = vi.fn(async () => { throw new TypeError("Failed to fetch"); });
+    abrir();
+    await decir("queso"); await decir("Ninguno"); await decir("60000"); await decir("2");
+    expect(await screen.findByText(/No pude conectarme para buscar pizzas/)).toBeInTheDocument();
+    simular();
+    await userEvent.click(screen.getByRole("button", { name: "Reintentar" }));
+    expect(await screen.findByText("Margarita")).toBeInTheDocument();
+  });
+
+  test("servidor que tarda: avisa y permite cancelar", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    globalThis.fetch = vi.fn((_u, init) => new Promise((_ok, no) => init.signal.addEventListener("abort", () => no(Object.assign(new Error("abort"), { name: "AbortError" })))));
+    abrir();
+    await decir("queso"); await decir("Ninguno"); await decir("60000"); await decir("2");
+    await vi.advanceTimersByTimeAsync(6500);
+    expect(await screen.findByText(/está tardando más de lo normal/)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Cancelar" }));
+    expect(await screen.findByText(/Cancelé la búsqueda/)).toBeInTheDocument();
+    vi.useRealTimers();
+  });
 });

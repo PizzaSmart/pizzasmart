@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { cargarCatalogoCompleto, pedirRecomendaciones } from "../api/recomendaciones.js";
 import { iaSigueDisponible, preguntarIa } from "../api/asistente.js";
+import "./Asistente.css";
 import { IconoPizza } from "./Iconos.jsx";
 import { PASO_DE_CAMPO, RAPIDAS, TEXTOS, clasificarMensaje, consultaLocal, etiquetaPensando, preguntaDelPaso, sinIngredientes, tiempoDePensar, usaIa } from "../lib/asistente.js";
 
@@ -22,6 +23,10 @@ export default function Asistente({ abierto, onCerrar, onAbrir, ritmo = RITMO_PO
   const catalogoRef = useRef(null);
   const finRef = useRef(null);
   const campoRef = useRef(null);
+  const fabRef = useRef(null);
+  const cerrarRef = useRef(onCerrar);
+  cerrarRef.current = onCerrar;
+  const abortRef = useRef(null);
   const nuevo = (m) => ({ id: ++idRef.current, ...m });
 
   const [mensajes, setMensajes] = useState(() => [nuevo({ rol: "bot", texto: TEXTOS.saludo })]);
@@ -29,6 +34,7 @@ export default function Asistente({ abierto, onCerrar, onAbrir, ritmo = RITMO_PO
   const [datos, setDatos] = useState(VACIO);
   const [conflicto, setConflicto] = useState(null); // {ingredientes:[...]}
   const [texto, setTexto] = useState("");
+  const [lento, setLento] = useState(false);
   const [pensando, setPensando] = useState(false); // false o el texto del indicador («Escribiendo…», «Buscando pizzas…»)
   const iaRef = useRef(true); // pasa a false si el servidor no tiene IA: no se vuelve a esperar por ella
   const turnoRef = useRef(0); // cambia al reiniciar: una respuesta que llega tarde de una conversación anterior se descarta
@@ -44,16 +50,31 @@ export default function Asistente({ abierto, onCerrar, onAbrir, ritmo = RITMO_PO
 
   const agregar = useCallback((...ms) => setMensajes((l) => [...l, ...ms.map(nuevo)]), []);
 
+  // Al abrir: el foco pasa al campo «Tu respuesta». Al cerrar (Esc, ×, o ir a otra pantalla): el foco vuelve a quien
+  // abrió el asistente (T4-01, accesibilidad). Si ese botón ya no existe, al botón flotante.
   useEffect(() => {
     if (!abierto) return undefined;
-    const f = (e) => e.key === "Escape" && onCerrar();
+    const quienAbrio = document.activeElement;
+    const f = (e) => e.key === "Escape" && cerrarRef.current();
     document.addEventListener("keydown", f);
     campoRef.current?.focus();
-    return () => document.removeEventListener("keydown", f);
-  }, [abierto, onCerrar]);
+    return () => {
+      document.removeEventListener("keydown", f);
+      abortRef.current?.abort();
+      const destino = quienAbrio?.isConnected && quienAbrio !== document.body ? quienAbrio : fabRef.current;
+      destino?.focus?.();
+    };
+  }, [abierto]);
+  // Aviso si la búsqueda tarda (servidor gratuito despertando).
+  useEffect(() => {
+    if (!pensando) { setLento(false); return undefined; }
+    const t = setTimeout(() => setLento(true), 6000);
+    return () => clearTimeout(t);
+  }, [pensando]);
   useEffect(() => { finRef.current?.scrollIntoView?.({ block: "end" }); }, [mensajes, pensando]);
 
   const reiniciar = useCallback(() => {
+    abortRef.current?.abort();
     setMensajes([nuevo({ rol: "bot", texto: TEXTOS.saludo })]);
     turnoRef.current += 1;
     setPaso(0); setDatos(VACIO); setConflicto(null); setTexto(""); setPensando(false);
@@ -63,18 +84,27 @@ export default function Asistente({ abierto, onCerrar, onAbrir, ritmo = RITMO_PO
   const irAlMenu = useCallback(() => { onCerrar(); navegar("/menu"); }, [navegar, onCerrar]);
   const verPizza = useCallback((s) => { onCerrar(); navegar(`/pizza/${s.producto_id}?variante=${s.variante_id}`); }, [navegar, onCerrar]);
 
+  function cancelarBusqueda() {
+    if (!abortRef.current) return;
+    abortRef.current.manual = true;
+    abortRef.current.abort();
+  }
+
   async function consultar(d) {
     const turno = turnoRef.current;
     const inicio = Date.now();
+    abortRef.current?.abort();
+    const control = new AbortController();
+    abortRef.current = control;
     setPensando(etiquetaPensando("recomendar"));
     try {
       let r;
       try {
-        r = await pedirRecomendaciones({ ingredientes_si: [d.si], ingredientes_no: [d.no], presupuesto: d.presupuesto, personas: d.personas });
+        r = await pedirRecomendaciones({ ingredientes_si: [d.si], ingredientes_no: [d.no], presupuesto: d.presupuesto, personas: d.personas }, { signal: control.signal });
       } catch (e) {
         if (!(e.status === 404 || e.status === 405)) throw e;
         // El servidor no tiene la ruta (modo demo): cálculo local con la misma forma de respuesta.
-        catalogoRef.current ??= await cargarCatalogoCompleto();
+        catalogoRef.current ??= await cargarCatalogoCompleto({ signal: control.signal });
         const local = consultaLocal({ productos: catalogoRef.current, ...d });
         if (local.error) throw Object.assign(new Error(local.error.mensaje), { status: 422, detalles: [local.error] });
         r = local.respuesta;
@@ -82,11 +112,17 @@ export default function Asistente({ abierto, onCerrar, onAbrir, ritmo = RITMO_PO
       if (!(await pausa("recomendar", "", Date.now() - inicio)) || turno !== turnoRef.current) return;
       mostrar(r);
     } catch (e) {
+      if (e.name === "AbortError") { // cerró el chat, empezó de nuevo o pulsó «Cancelar»
+        if (control.manual) agregar({ rol: "bot", texto: "Cancelé la búsqueda. Puedes intentarlo de nuevo cuando quieras.", acciones: [{ texto: "Reintentar", alHacer: () => consultar(d) }] });
+        return;
+      }
       if (turno !== turnoRef.current) return;
       if (e.status === 422 || e.esValidacion) return corregir(e, d);
-      agregar({ rol: "bot", error: true, texto: e.esRed ? "No pude conectarme para buscar pizzas. Revisa tu conexión e inténtalo de nuevo." : "No pude buscar pizzas en este momento. Inténtalo de nuevo.",
-        acciones: [{ texto: "Reintentar", alHacer: () => consultar(d) }, { texto: "Ver el menú completo", alHacer: irAlMenu }] });
-    } finally { setPensando(false); }
+      const texto = e.esTiempoAgotado ? "El servidor tardó demasiado en responder. Puede estar despertando: inténtalo de nuevo en unos segundos."
+        : e.esRed ? (e.message.includes("internet") ? "Parece que no tienes conexión a internet. Revísala e inténtalo de nuevo." : "No pude conectarme para buscar pizzas. Revisa tu conexión e inténtalo de nuevo.")
+        : "No pude buscar pizzas en este momento. Inténtalo de nuevo.";
+      agregar({ rol: "bot", error: true, texto, acciones: [{ texto: "Reintentar", alHacer: () => consultar(d) }, { texto: "Ver el menú completo", alHacer: irAlMenu }] });
+    } finally { if (abortRef.current === control) { abortRef.current = null; setPensando(false); } }
   }
 
   /** 422: se muestra el mensaje del servidor y se vuelve a la pregunta del campo con problema. */
@@ -103,8 +139,10 @@ export default function Asistente({ abierto, onCerrar, onAbrir, ritmo = RITMO_PO
   function mostrar(r) {
     const recs = (r.recomendaciones ?? []).slice(0, 3);
     const aviso = [r.nota, r.no_reconocidos?.length ? `No reconocí: ${r.no_reconocidos.join(", ")}. Seguí con lo demás.` : null].filter(Boolean).join(" ");
+    const alternativas = (r.alternativas ?? []).slice(0, 3);
+    const acciones = [{ texto: "Ajustar respuestas", alHacer: reiniciar }, { texto: "Ver el menú completo", alHacer: irAlMenu }];
     if (recs.length) agregar({ rol: "bot", texto: r.mensaje, tarjetas: recs, aviso });
-    else agregar({ rol: "bot", texto: r.mensaje, tarjetas: r.alternativas?.length ? r.alternativas.slice(0, 3) : undefined, aviso, acciones: [{ texto: "Ajustar respuestas", alHacer: reiniciar }, { texto: "Ver el menú completo", alHacer: irAlMenu }] });
+    else agregar({ rol: "bot", texto: r.mensaje, tarjetas: alternativas.length ? alternativas : undefined, aviso, acciones });
     setPaso(4);
   }
 
@@ -193,7 +231,7 @@ export default function Asistente({ abierto, onCerrar, onAbrir, ritmo = RITMO_PO
                 <button className="chat-close" onClick={onCerrar} aria-label="Cerrar asistente">×</button>
               </div>
             </div>
-            <div className="chat-body" role="log" aria-live="polite" aria-label="Conversación con el asistente">
+            <div className="chat-body" role="log" aria-live="polite" aria-busy={Boolean(pensando)} aria-label="Conversación con el asistente">
               {mensajes.map((m) => (
                 <div key={m.id} className={`chat-msg ${m.rol === "usuario" ? "user" : ""}`}>
                   <p>{m.texto}</p>
@@ -220,7 +258,15 @@ export default function Asistente({ abierto, onCerrar, onAbrir, ritmo = RITMO_PO
                   )}
                 </div>
               ))}
-              {pensando && <div className="chat-msg thinking"><p role="status" aria-label={pensando}><span className="typing-dots" aria-hidden="true"><i /><i /><i /></span>{pensando}</p></div>}
+              {pensando && (
+                <div className="chat-msg thinking">
+                  <p role="status" aria-label={lento ? "Esto está tardando más de lo normal" : pensando}>
+                    <span className="typing-dots" aria-hidden="true"><i /><i /><i /></span>
+                    {lento ? "Esto está tardando más de lo normal: el servidor puede estar despertando. Espera unos segundos…" : pensando}
+                  </p>
+                  {lento && abortRef.current && <div className="chat-actions"><button onClick={cancelarBusqueda}>Cancelar</button></div>}
+                </div>
+              )}
               <div ref={finRef} />
             </div>
             {paso < 4 ? (
@@ -242,7 +288,7 @@ export default function Asistente({ abierto, onCerrar, onAbrir, ritmo = RITMO_PO
           </div>
         </div>
       )}
-      <button type="button" className={`assistant-fab ${abierto ? "active" : ""}`} onClick={abierto ? onCerrar : onAbrir}
+      <button type="button" ref={fabRef} className={`assistant-fab ${abierto ? "active" : ""}`} onClick={abierto ? onCerrar : onAbrir}
         aria-label={abierto ? "Cerrar asistente PizzaSmart" : "Abrir asistente PizzaSmart"} aria-expanded={abierto}>
         <IconoPizza />
       </button>
