@@ -18,6 +18,19 @@ class Settings(BaseSettings):
     jwt_algoritmo: str = "HS256"
     jwt_minutos: int = 60
 
+    # --- IA generativa del chat (T4-14). Opcional: sin clave el chat sigue con sus reglas. ---
+    # Cualquier servicio compatible con «chat completions» de OpenAI. Por defecto, Google Gemini
+    # (tiene plan gratuito). La clave NUNCA se sube al repo ni se envía al navegador.
+    ia_api_key: str = ""
+    ia_url: str = "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions"
+    ia_modelo: str = "gemini-3.5-flash-lite"
+    ia_timeout_s: float = 8.0
+    ia_max_tokens: int = 220
+
+    @property
+    def ia_configurada(self) -> bool:
+        return bool(self.ia_api_key.strip())
+
     @property
     def lista_cors(self) -> list[str]:
         return [o.strip() for o in self.cors_origenes.split(",") if o.strip()]

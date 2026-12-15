@@ -1,6 +1,7 @@
 import { useNavigate } from "react-router-dom";
 import { Link } from "react-router-dom";
 import { Flecha } from "../components/Iconos.jsx";
+import useAnimacionesInicio from "../hooks/useAnimacionesInicio.js";
 
 const PASOS = [
   ["01", "Elige tu favorita", "Explora el catálogo por categoría o pide ayuda al asistente."],
@@ -12,6 +13,7 @@ const CINTA = ["MASA MADRE", "HORNO DE PIEDRA", "INGREDIENTES FRESCOS", "ENTREGA
 /** Pantalla de Inicio según el mockup V6 (T2-15). */
 export default function Inicio() {
   const ir = useNavigate();
+  useAnimacionesInicio();
   return (
     <>
       <section className="hero" id="inicio">
@@ -49,7 +51,7 @@ export default function Inicio() {
         </div>
       </section>
 
-      <section className="process section-wrap">
+      <section className="process section-wrap" data-aparece>
         <div className="process-intro">
           <p className="eyebrow">ASÍ DE FÁCIL</p>
           <h2>Tu pizza, sin complicaciones.</h2>
@@ -57,8 +59,8 @@ export default function Inicio() {
           <Link className="text-link light" to="/menu">Empezar mi pedido <Flecha /></Link>
         </div>
         <div className="steps">
-          {PASOS.map(([n, t, d]) => (
-            <article key={n}><span>{n}</span><div><h3>{t}</h3><p>{d}</p></div></article>
+          {PASOS.map(([n, t, d], i) => (
+            <article key={n} data-aparece style={{ "--retraso": `${i * 120}ms` }}><span>{n}</span><div><h3>{t}</h3><p>{d}</p></div></article>
           ))}
         </div>
       </section>

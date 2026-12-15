@@ -48,6 +48,9 @@ def main(argv: list[str] | None = None) -> int:
         else:
             ejecutar_archivo(conn, "esquema.sql")
             print("✔ Esquema creado/verificado.")
+        # T4-25: zonas de envío sin cruces + ubicación del local (repetible).
+        ejecutar_archivo(conn, "migracion_sprint4_envio.sql")
+        print("✔ Envío por zonas: restricción sin cruces y ubicación del local.")
         if con_demo:
             repo = RepositorioUsuarios(conn)
             for nombre, email, password, rol in USUARIOS_DEMO:

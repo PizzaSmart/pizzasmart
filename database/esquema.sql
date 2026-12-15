@@ -206,4 +206,40 @@ CREATE CONSTRAINT TRIGGER tg_productos_precio_final
     DEFERRABLE INITIALLY DEFERRED
     FOR EACH ROW EXECUTE FUNCTION verificar_precio_final_variantes();
 
+-- ---------------------------------------------------------------------
+-- T4-09 · Integridad entre producto y variante en cada línea de pedido
+--   La línea guarda producto_id Y variante_id. La FK compuesta obliga a que esa variante
+--   pertenezca a ESE producto: ya no basta con que el backend lo valide.
+--   (Idéntico a database/migraciones/T4-09_integridad_pedidos.sql, para que una base nueva
+--   y una base migrada queden iguales. Es idempotente.)
+-- ---------------------------------------------------------------------
+DO $$
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM pg_constraint
+                   WHERE conname = 'uq_variantes_producto_id' AND conrelid = 'variantes_producto'::regclass) THEN
+        ALTER TABLE variantes_producto ADD CONSTRAINT uq_variantes_producto_id UNIQUE (producto_id, id);
+    END IF;
+END $$;
+
+DO $$
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM pg_constraint
+                   WHERE conname = 'fk_detalle_producto_variante' AND conrelid = 'detalle_pedido'::regclass) THEN
+        ALTER TABLE detalle_pedido ADD CONSTRAINT fk_detalle_producto_variante
+            FOREIGN KEY (producto_id, variante_id) REFERENCES variantes_producto (producto_id, id) ON DELETE RESTRICT;
+    END IF;
+END $$;
+
+-- El backend guarda y busca el correo en minúsculas; la BD lo exige para que no existan dos cuentas
+-- que solo difieran en mayúsculas. Si ya hay correos con mayúsculas se pasan a minúsculas primero
+-- (si dos cuentas chocaran por eso, el UPDATE falla y hay que resolverlo a mano).
+UPDATE usuarios SET email = lower(email) WHERE email <> lower(email);
+DO $$
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM pg_constraint
+                   WHERE conname = 'ck_usuarios_email_minusculas' AND conrelid = 'usuarios'::regclass) THEN
+        ALTER TABLE usuarios ADD CONSTRAINT ck_usuarios_email_minusculas CHECK (email = lower(email));
+    END IF;
+END $$;
+
 COMMIT;

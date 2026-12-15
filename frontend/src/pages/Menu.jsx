@@ -4,6 +4,7 @@ import { useApi } from "../hooks/useApi.js";
 import TarjetaPizza from "../components/TarjetaPizza.jsx";
 import { Flecha } from "../components/Iconos.jsx";
 import { Aviso, EsqueletoTarjetas, EstadoVacio } from "../components/Estados.jsx";
+import "./Menu.css";
 
 /** Menú agrupado por categoría según el mockup V6 (T2-17). «Todas» muestra un bloque por categoría;
  *  la categoría activa vive en ?categoria=ID. */
@@ -71,7 +72,7 @@ export default function Menu() {
       </div>
       <div className="filters" role="group" aria-label="Filtrar por categoría">
         {[{ id: null, nombre: "Todas" }, ...lista].map((c) => (
-          <button key={c.id ?? "todas"} className={c.id === (categoriaActual?.id ?? null) ? "active" : ""} onClick={() => elegir(c.id)}>{c.nombre}</button>
+          <button key={c.id ?? "todas"} className={c.id === (categoriaActual?.id ?? null) ? "active" : ""} aria-pressed={c.id === (categoriaActual?.id ?? null)} onClick={() => elegir(c.id)}>{c.nombre}</button>
         ))}
         {categorias.error && <button className="filter-error" onClick={categorias.reintentar}>No se cargaron las categorías · Reintentar</button>}
       </div>

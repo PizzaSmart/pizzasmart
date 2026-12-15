@@ -24,6 +24,16 @@ export function cambiarCantidad(items, clave, delta) {
 }
 
 export const quitar = (items, clave) => items.filter((i) => i.clave !== clave);
+
+/** Devuelve la línea retirada a su lugar (T4-40). Si mientras tanto la persona agregó la misma pizza, se suman
+ *  las cantidades sin pasar del máximo. Funciona también si el carrito quedó vacío. */
+export function restaurar(items, linea, indice) {
+  const actual = items.find((i) => i.clave === linea.clave);
+  if (actual) return items.map((i) => (i.clave === linea.clave ? { ...i, cantidad: Math.min(MAX_POR_VARIANTE, i.cantidad + linea.cantidad) } : i));
+  const copia = [...items];
+  copia.splice(Math.min(Math.max(indice, 0), copia.length), 0, linea);
+  return copia;
+}
 export const totalUnidades = (items) => items.reduce((s, i) => s + i.cantidad, 0);
 export const subtotal = (items) => items.reduce((s, i) => s + i.precio * i.cantidad, 0);
 

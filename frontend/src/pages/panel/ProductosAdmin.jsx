@@ -1,12 +1,14 @@
 import { useCallback, useState } from "react";
 import { actualizarProducto, cambiarActivo, crearProducto, listarProductosAdmin } from "../../api/admin.js";
 import { obtenerCategorias } from "../../api/catalogo.js";
+import { alFallarImagen } from "../../components/TarjetaPizza.jsx";
 import FormularioProducto from "../../components/admin/FormularioProducto.jsx";
 import { Aviso, EstadoVacio } from "../../components/Estados.jsx";
 import { useToast } from "../../context/Toast.jsx";
 import { useApi } from "../../hooks/useApi.js";
 import { claseEstado, estadoProducto } from "../../lib/productoAdmin.js";
 import { precio } from "../../lib/formato.js";
+import "./ProductosAdmin.css";
 
 /** Productos y variantes (HU-06, T3-05). Lista, crear, editar y desactivar/activar (sin borrar). */
 export default function ProductosAdmin() {
@@ -81,7 +83,7 @@ export default function ProductosAdmin() {
             {productos.map((p) => (
               <div className="admin-row" key={p.id}>
                 <div className="product-cell">
-                  {p.imagen_url ? <img src={p.imagen_url} alt="" /> : <div className="cat-noimg">Sin imagen</div>}
+                  {p.imagen_url ? <img src={p.imagen_url} alt="" onError={alFallarImagen} /> : <div className="cat-noimg">Sin imagen</div>}
                   <div><strong>{p.nombre}</strong><small>{nombreCategoria(p)}</small></div>
                 </div>
                 <span className="variant-summary">

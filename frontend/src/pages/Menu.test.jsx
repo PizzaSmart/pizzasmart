@@ -54,3 +54,16 @@ test("categoría vacía ofrece «Ver todas las categorías»", async () => {
   await userEvent.click(screen.getByRole("button", { name: "Ver todas las categorías" }));
   await waitFor(() => expect(screen.getByText("Pamplona")).toBeInTheDocument());
 });
+
+test("los filtros de categoría indican cuál está activo (aria-pressed)", async () => {
+  const { render: r, screen: s } = await import("@testing-library/react");
+  const { MemoryRouter } = await import("react-router-dom");
+  globalThis.fetch = vi.fn(async (url) => {
+    const ruta = String(url).replace(/^.*\/api\/v1/, "");
+    const datos = ruta.startsWith("/categorias") ? [{ id: 1, nombre: "Clásicas" }] : [];
+    return { ok: true, status: 200, json: async () => datos };
+  });
+  r(<MemoryRouter><Menu /></MemoryRouter>);
+  expect(await s.findByRole("button", { name: "Todas" })).toHaveAttribute("aria-pressed", "true");
+  expect(await s.findByRole("button", { name: "Clásicas" })).toHaveAttribute("aria-pressed", "false");
+});

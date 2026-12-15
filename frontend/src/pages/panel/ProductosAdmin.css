@@ -1,0 +1,16 @@
+/* T4-03 (texto mínimo de 12 px en tablas) y T4-06 (móvil): la lista de productos pasa a tarjetas en pantallas pequeñas.
+   Prefijo .panel-shell: extras.css se carga después de este archivo y, sin él, ganaría. */
+.panel-shell .products-table .admin-row{font-size:13px}
+.panel-shell .products-table .admin-row.head span,
+.panel-shell .products-table small,
+.panel-shell .products-table .status,
+.panel-shell .products-table .variant-summary i{font-size:12px}
+.panel-shell .products-table .row-actions button{min-height:40px;font-size:12px}
+@media (max-width:700px){
+  .panel-shell .products-table .admin-row{min-width:0;display:grid;grid-template-columns:1fr auto;gap:12px;align-items:center;padding:16px}
+  .panel-shell .products-table .admin-row.head{display:none}
+  .panel-shell .products-table .product-cell,
+  .panel-shell .products-table .variant-summary{grid-column:1/-1}
+  .panel-shell .products-table .row-actions{justify-self:end}
+  .panel-shell .products-table .row-actions button{min-height:44px;padding:0 14px}
+}

@@ -1,0 +1,22 @@
+/* Estadísticas (T4-39): tarjetas de indicadores y top 5. Mínimo 12 px. */
+.kpi-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin-bottom:22px}
+.kpi-card{background:#121214;border:1px solid var(--line);border-radius:12px;padding:16px 18px;display:grid;gap:6px}
+.kpi-card h2{margin:0;font-size:13px;font-weight:600;color:#cfcbc6}
+.kpi-card strong{font:700 26px Manrope,sans-serif;color:#f3eee7}
+.kpi-card small{color:#9b9997;font-size:12px;line-height:1.4}
+.est-card{background:#121214;border:1px solid var(--line);border-radius:12px;padding:8px 22px 18px}
+.est-titulo{font-size:16px;margin:14px 0 4px}
+.est-list{list-style:none;margin:0;padding:0}
+.est-item{display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:14px;align-items:center;padding:16px 0;border-bottom:1px solid var(--line)}
+.est-item:last-child{border-bottom:0}
+.est-rank{font:700 20px Manrope,sans-serif;color:#9b9997;text-align:center}
+.est-item:first-child .est-rank{color:var(--orange)}
+.est-name{display:block;font-size:15px;font-weight:600}
+.est-cat{display:block;color:#9b9997;font-size:12px;margin-top:2px}
+.est-bar{height:8px;border-radius:99px;background:#232326;margin-top:8px;overflow:hidden}
+.est-bar i{display:block;height:100%;border-radius:99px;background:#ff5a24}
+.est-values{text-align:right;font-size:14px}
+.est-values strong{display:block;font-size:15px}
+.est-values span{color:#9b9997;font-size:13px}
+.est-note{color:#9b9997;font-size:13px;margin:14px 0 0}
+@media (max-width:560px){.est-card{padding:4px 14px 14px}.est-item{grid-template-columns:26px minmax(0,1fr);gap:10px}.est-values{grid-column:2/-1;text-align:left;display:flex;gap:12px;align-items:baseline}}

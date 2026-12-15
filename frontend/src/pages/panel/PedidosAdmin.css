@@ -1,0 +1,46 @@
+/* T4-03: texto mínimo de 12 px en el tablero de pedidos; T4-06: botones táctiles de 44 px en móvil.
+   Prefijo .panel-shell: extras.css se carga después de este archivo. */
+.panel-shell .order-open span{font-size:14px}
+.panel-shell .order-open small,
+.panel-shell .column-empty,
+.panel-shell .order-items li,
+.panel-shell .order-line{font-size:13px}
+.panel-shell .order-column h2 .status{font-size:12px}
+.panel-shell .order-foot .primary{min-height:40px;font-size:12px}
+@media (max-width:860px){.panel-shell .order-foot .primary{min-height:44px;padding:0 16px}}
+
+/* T4-38 · Tabla de pedidos con filtros y panel de detalle (diseño T3-04). Texto mínimo de 12 px. */
+.panel-shell .ped-layout{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(280px,1fr);gap:18px;align-items:start}
+.panel-shell .ped-filtros{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.panel-shell .ped-filtros button{border:1px solid var(--line);background:transparent;color:#fff;border-radius:99px;min-height:40px;padding:0 14px;font-size:13px;font-weight:600;cursor:pointer}
+.panel-shell .ped-filtros button b{margin-left:6px;color:#9b9997}
+.panel-shell .ped-filtros button.active{border-color:var(--orange);background:#ff5a2418}
+.panel-shell .ped-scroll{overflow-x:auto}
+.panel-shell .ped-tabla{width:100%;border-collapse:collapse;background:#121214;border:1px solid var(--line);border-radius:10px;overflow:hidden;font-size:13px}
+.panel-shell .ped-tabla th{text-align:left;font-size:12px;font-weight:700;color:#9b9997;padding:12px;border-bottom:1px solid var(--line);white-space:nowrap}
+.panel-shell .ped-tabla td{padding:12px;border-bottom:1px solid var(--line);vertical-align:middle}
+.panel-shell .ped-tabla td small{display:block;color:#9b9997;font-size:12px;margin-top:2px}
+.panel-shell .ped-tabla .num{text-align:right;font-variant-numeric:tabular-nums}
+.panel-shell .ped-tabla tr.elegido td{background:#ff5a2410}
+.panel-shell .ped-abrir{background:none;border:0;color:#fff;font:700 13px Manrope,sans-serif;text-decoration:underline;cursor:pointer;min-height:40px;padding:0 4px}
+.panel-shell .ped-tabla .primary,.panel-shell .ped-avanzar{border:1px solid var(--orange);background:var(--orange);color:#fff;border-radius:5px;min-height:40px;padding:0 12px;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap}
+.panel-shell .ped-sin-accion{color:#9b9997;font-size:12px}
+.panel-shell .ped-detalle{background:#121214;border:1px solid var(--line);border-radius:10px;padding:16px 18px;position:sticky;top:12px;font-size:13px}
+.panel-shell .ped-detalle-vacio{color:#9b9997;font-size:13px;margin:0}
+.panel-shell .ped-detalle-cab{display:flex;justify-content:space-between;align-items:start;gap:10px}
+.panel-shell .ped-detalle h2{margin:0;font-size:20px}
+.panel-shell .ped-cerrar{border:1px solid var(--line);background:transparent;color:#fff;border-radius:50%;width:40px;height:40px;font-size:20px;cursor:pointer}
+.panel-shell .ped-datos{display:grid;gap:8px;margin:12px 0}
+.panel-shell .ped-datos div{display:flex;justify-content:space-between;gap:12px;border-bottom:1px solid var(--line);padding-bottom:6px}
+.panel-shell .ped-datos dt{color:#9b9997;font-size:12px}
+.panel-shell .ped-datos dd{margin:0;text-align:right}
+.panel-shell .ped-avanzar{width:100%;margin-top:14px;min-height:44px}
+@media (max-width:980px){.panel-shell .ped-layout{grid-template-columns:1fr}.panel-shell .ped-detalle{position:static}}
+@media (max-width:700px){
+  .panel-shell .ped-tabla thead{position:absolute;left:-9999px}
+  .panel-shell .ped-tabla,.panel-shell .ped-tabla tbody,.panel-shell .ped-tabla tr,.panel-shell .ped-tabla td{display:block;width:100%}
+  .panel-shell .ped-tabla tr{padding:8px 4px;border-bottom:1px solid var(--line)}
+  .panel-shell .ped-tabla td{border:0;padding:6px 12px;display:flex;justify-content:space-between;gap:12px;align-items:center}
+  .panel-shell .ped-tabla td::before{content:attr(data-etiqueta);color:#9b9997;font-size:12px}
+  .panel-shell .ped-tabla .primary{min-height:44px}
+}

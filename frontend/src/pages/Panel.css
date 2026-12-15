@@ -1,0 +1,44 @@
+/* Panel con menú lateral, como el mockup (T4-03 / T4-04). Oculta la cabecera y el pie de la tienda mientras está abierto. */
+body.en-panel .topbar,body.en-panel footer{display:none}
+body.en-panel main{padding:0;min-height:100vh}
+.panel-layout{display:grid;grid-template-columns:248px minmax(0,1fr);min-height:100vh;background:var(--bg,#0a0a0c)}
+.panel-side{position:sticky;top:0;height:100vh;display:flex;flex-direction:column;gap:6px;padding:26px 16px 18px;background:#0d0d0f;border-right:1px solid var(--line,rgba(255,255,255,.1))}
+.panel-brand{display:inline-block;padding:0 10px 22px;font-size:17px;font-weight:800;letter-spacing:.02em}
+.panel-nav{display:flex;flex-direction:column;gap:4px;overflow-y:auto;flex:1}
+.panel-grupo{margin:6px 10px 10px;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#6f6c70}
+.panel-enlace{display:flex;align-items:center;gap:12px;padding:10px;border-radius:10px;color:#8b878b;font-size:13px;font-weight:600;text-decoration:none}
+.panel-enlace i{flex:none;display:grid;place-items:center;width:26px;height:26px;border:1px solid var(--line,rgba(255,255,255,.1));border-radius:7px;font-style:normal;font-size:10px;font-weight:800;color:#8b878b}
+.panel-enlace:hover{color:#fff;background:#141416}
+.panel-enlace.active{color:#fff;background:#19191c}
+.panel-enlace.active i{background:var(--orange,#ff5a24);border-color:var(--orange,#ff5a24);color:#fff}
+.panel-persona{border-top:1px solid var(--line,rgba(255,255,255,.1));padding-top:14px;display:grid;gap:10px}
+.panel-usuario{display:flex;align-items:center;gap:10px;padding:0 4px}
+.panel-usuario b{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:#e9dfd3;color:#1b1b1d;font-size:12px}
+.panel-usuario span{display:grid;min-width:0}
+.panel-usuario strong{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.panel-usuario small{font-size:12px;color:#8b878b}
+.panel-salir{min-height:40px;border:1px solid var(--line,rgba(255,255,255,.1));border-radius:10px;background:transparent;color:#fff;font-size:13px;font-weight:700;cursor:pointer}
+.panel-salir:hover{border-color:var(--orange,#ff5a24)}
+.panel-main.panel-shell{max-width:none;margin:0;padding:34px clamp(20px,3.2vw,48px) 56px}
+@media (max-width:860px){
+  .panel-layout{grid-template-columns:minmax(0,1fr);grid-template-rows:auto 1fr}
+  .panel-side{position:static;height:auto;flex-direction:row;flex-wrap:wrap;align-items:center;align-content:flex-start;gap:10px;padding:14px 16px;border-right:0;border-bottom:1px solid var(--line,rgba(255,255,255,.1))}
+  .panel-brand{padding:0}
+  .panel-nav{order:3;flex:0 0 100%;flex-direction:row;overflow-x:auto;gap:6px;padding-bottom:4px}
+  .panel-grupo{display:none}
+  .panel-enlace{white-space:nowrap;padding:8px 10px}
+  .panel-persona{margin-left:auto;border:0;padding:0;display:flex;align-items:center;gap:10px}
+  .panel-usuario small{display:none}
+  .panel-main.panel-shell{padding:22px 16px 40px}
+}
+/* Con el menú lateral queda menos ancho: el código, el total y el estado no se parten en dos líneas. */
+.panel-main.panel-shell .ped-layout{grid-template-columns:minmax(0,1fr) minmax(300px,380px)}
+.panel-main.panel-shell .ped-tabla td:first-child,.panel-main.panel-shell .ped-tabla td.num,.panel-main.panel-shell .ped-tabla td[data-etiqueta="Estado"],.panel-main.panel-shell .ped-tabla td[data-etiqueta="Hace"]{white-space:nowrap}
+@media (max-width:1180px){.panel-main.panel-shell .ped-layout{grid-template-columns:minmax(0,1fr)}}
+/* Detalle de pedido sin selección: como en el mockup, un recuadro del alto de la tabla con el texto centrado (antes quedaba «flotando»). */
+.panel-main.panel-shell .ped-detalle:has(.ped-detalle-vacio){align-self:stretch;margin-top:54px;min-height:240px;display:grid;place-content:center;text-align:center;position:static}
+.panel-main.panel-shell .ped-detalle-vacio{max-width:260px;line-height:1.5}
+.panel-main.panel-shell .ped-detalle-vacio::before{content:"Selecciona un pedido";display:block;margin-bottom:6px;color:#fff;font:700 15px Manrope,sans-serif}
+@media (max-width:1180px){.panel-main.panel-shell .ped-detalle:has(.ped-detalle-vacio){margin-top:0;min-height:120px}}
+/* Notas de las pantallas del panel: alineadas a la izquierda y legibles, no centradas y diminutas. */
+.panel-main.panel-shell .detail-note{text-align:left;font-size:13px;color:#9b9997;margin:0 0 18px}

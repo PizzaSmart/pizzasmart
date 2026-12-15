@@ -1,0 +1,4 @@
+/* Encabezado del menú: la frase de apoyo va debajo del título, alineada a la izquierda y más pequeña
+   (antes flotaba a la derecha, grande y desalineada con el título). */
+.menu-section .section-heading{display:block;margin-bottom:30px}
+.menu-section .section-heading > p{max-width:520px;margin:16px 0 0;font-size:17px;line-height:1.6;color:#9b9997}

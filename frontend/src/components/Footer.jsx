@@ -1,10 +1,12 @@
 import { Link } from "react-router-dom";
 import { Flecha } from "./Iconos.jsx";
+import SeccionesOscurecen from "./SeccionesOscurecen.jsx";
 
 /** Pie de página del mockup V6 (T2-16). */
 export default function Footer() {
   return (
     <footer>
+      <SeccionesOscurecen />
       <div className="footer-main">
         <div>
           <Link className="brand footer-brand" to="/">PIZZA<span>SMART</span></Link>

@@ -1,6 +1,6 @@
 # T4-13 · Validación de recomendaciones, casos sin coincidencias y funcionamiento sin IA externa (HU-09)
 
-Responsable: chaparr005 · Estado: **ejecutado** · 2026-12-07.
+Responsable: chaparr005 · Estado: **ejecutado** · 2026-12-07 · revalidado 2026-12-13.
 Integración continua: ejecución [backend #11](https://github.com/PizzaSmart/pizzasmart/actions/runs/47959661967)
 sobre `develop` (commit `36f4e16`): **todas las pruebas en verde**, incluidas las de PostgreSQL 16 real.
 Salida local de las pruebas del motor: [`T4-13_pytest_salida.txt`](T4-13_pytest_salida.txt) (47 passed).
@@ -40,3 +40,35 @@ Las reglas (gustos, exclusiones, tamaños por personas, presupuesto, desempate p
 `tests/test_motor_recomendaciones.py` y `tests/test_mas_vendidas.py` (motor, sin BD),
 `tests/test_validacion_hu09.py` (esta tarea), `tests/test_recomendaciones_api.py` (API con repositorio en
 memoria) y `tests/test_recomendaciones_bd.py` (PostgreSQL real con `datos_demo.sql`).
+
+
+## Revalidación del 13 de diciembre de 2026
+
+**Hallazgo:** en `develop` y `main` las rutas `POST /recomendaciones` y `GET /recomendaciones/mas-vendidas` no estaban
+registradas en `backend/app/main.py` (se perdieron con T4-17, commit `c314552`). El chat recibía 404 y usaba siempre el
+cálculo local de respaldo, y 22 pruebas del backend fallaban. Además, el chat enviaba campos distintos a los del contrato.
+
+**Corrección en esta rama** (solo lo de HU-09, sin el panel de cupones del PR #112 que se cerró):
+* `backend/app/main.py`: se vuelven a registrar las dos rutas; quedan como públicas en `test_seguridad_api.py`.
+* `frontend/src/api/recomendaciones.js`: traduce las respuestas del chat al contrato (`gustos`, `evitar`, `presupuesto`,
+  `personas`) y la respuesta de la API a las tarjetas; un `422` devuelve al chat a la pregunta del campo con problema.
+* `Asistente.jsx`: cuando no hay coincidencias muestra las `alternativas` (más entregadas) además de «Ajustar respuestas».
+
+**Resultados**
+| Comprobación | Resultado |
+|---|---|
+| Backend completo con PostgreSQL 16 real (`pytest`) | 511 aprobadas |
+| Pruebas de HU-09 y seguridad ([salida](T4-13_pytest_salida.txt)) | 118 aprobadas |
+| Frontend (`npx vitest run`) y `vite build` | 102 aprobadas · build correcto |
+| `database/pruebas/integridad_pedidos.sql` sobre la BD cargada | sin errores |
+
+**Prueba de punta a punta contra la API con `datos_demo.sql`:**
+| Caso | Respuesta |
+|---|---|
+| Queso, sin chorizo, $ 60.000, 2 personas | Margarita, Vegetariana y Cuatro quesos (Mediana), cada una con precio real y motivo |
+| «Caviar» (no existe) | «No encontré pizzas con esas preferencias…», alternativas Margarita, Pamplona y Vegetariana; `no_reconocidos: [caviar]` |
+| $ 5.000 para 4 personas | «La opción más económica para 4 personas cuesta $ 48.900, por encima de tu presupuesto…» |
+| Queso en «sí» y en «no» | `422`: «Mencionaste ese ingrediente en las dos respuestas. ¿Lo quieres o no?» |
+| Más vendidas | Ranking solo con unidades entregadas (Margarita primero, 3 unidades) |
+
+El motor sigue sin usar ninguna IA externa ni red (`test_funciona_sin_red`, `test_el_backend_no_importa_librerias_de_ia_ni_clientes_http`).

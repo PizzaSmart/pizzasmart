@@ -8,7 +8,8 @@ from pathlib import Path
 import pytest
 
 BD = Path(__file__).resolve().parents[2] / "database"
-SCRIPTS = sorted(BD.glob("*.sql")) + sorted((BD / "pruebas").glob("*.sql"))
+SCRIPTS = (sorted(BD.glob("*.sql")) + sorted((BD / "pruebas").glob("*.sql"))
+           + sorted((BD / "migraciones").glob("*.sql")) + sorted((BD / "consultas").glob("*.sql")))  # T4-09: también las carpetas nuevas
 # Fragmentos típicos de texto UTF-8 leído como Latin-1 (mojibake)
 MOJIBAKE = ("Ã¡", "Ã©", "Ã­", "Ã³", "Ãº", "Ã±", "Ã\x81", "Â¿", "Â¡", "â€")
 

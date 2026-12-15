@@ -4,8 +4,11 @@ import Header from "./components/Header.jsx";
 import Footer from "./components/Footer.jsx";
 import AuthModal from "./components/AuthModal.jsx";
 import CartDrawer from "./components/CartDrawer.jsx";
+import { useCart } from "./context/CartContext.jsx";
 import Asistente from "./components/Asistente.jsx";
 import RutaProtegida from "./components/RutaProtegida.jsx";
+import ErrorBoundary from "./components/ErrorBoundary.jsx";
+import AvisoSinRed from "./components/AvisoSinRed.jsx";
 import Inicio from "./pages/Inicio.jsx";
 import Menu from "./pages/Menu.jsx";
 import DetallePizza from "./pages/DetallePizza.jsx";
@@ -28,14 +31,19 @@ function PaginaNoEncontrada() {
 function Estructura() {
   const { pathname } = useLocation();
   const [asistente, setAsistente] = useState(false);
+  const { usaCarrito } = useCart(); // sin carrito para administrador y empleados
   useEffect(() => { window.scrollTo?.({ top: 0 }); }, [pathname]);
   return (
     <div className="site-shell">
+      <AvisoSinRed />
       <Header />
-      <main><Outlet context={{ abrirAsistente: () => setAsistente(true) }} /></main>
+      <main>
+        <ErrorBoundary resetKey={pathname}><Outlet context={{ abrirAsistente: () => setAsistente(true) }} /></ErrorBoundary>
+      </main>
       <Footer />
-      <Asistente abierto={asistente} onAbrir={() => setAsistente(true)} onCerrar={() => setAsistente(false)} />
-      <CartDrawer />
+      {/* El asistente es para clientes: en el panel de administración no se muestra. */}
+      {!pathname.startsWith("/panel") && <Asistente abierto={asistente} onAbrir={() => setAsistente(true)} onCerrar={() => setAsistente(false)} />}
+      {usaCarrito && <CartDrawer />}
       <AuthModal />
     </div>
   );

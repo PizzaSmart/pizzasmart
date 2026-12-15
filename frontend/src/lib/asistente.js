@@ -52,13 +52,22 @@ export const nombreGrupo = (k) => ETIQUETA_GRUPO[k] ?? k;
 
 const RUIDO = /\b(si|sí|quiero|no|sin|con|que|lleve|llevar|me|gusta|gustan|los|las|el|la|un|una|unos|unas|de|tambien|ingredientes?|pizza|pizzas|por favor|porfa)\b/g;
 
+const SIN_FILTRO = /^(ninguno|ninguna|nada|ningun ingrediente|sin preferencia|no tengo preferencia|cualquiera|me da igual)$/;
+
+/** "Sí quiero queso y chorizo" -> ["queso", "chorizo"]. "Ninguno" / "Sin preferencia" -> []. */
+export function terminosDe(texto) {
+  const limpio = sinTildes(texto);
+  if (SIN_FILTRO.test(limpio)) return [];
+  return limpio.replace(RUIDO, " ").split(/[,;]|\sy\s|\se\s|\so\s/).map((t) => t.replace(/\s+/g, " ").trim()).filter(Boolean);
+}
+
 /** "Sí quiero queso y chorizo" -> {ok:true, claves:["queso","chorizo"], patrones:{...}}.
  *  "Sin preferencia" / "Ninguno" -> lista vacía válida. "hola" -> {ok:false, motivo:"no_entendi"}. */
 export function interpretarIngredientes(texto, ingredientesCatalogo = []) {
   const limpio = sinTildes(texto);
   if (!limpio) return { ok: false, motivo: "no_entendi" };
-  if (/^(ninguno|ninguna|nada|ningun ingrediente|sin preferencia|no tengo preferencia|cualquiera|me da igual)$/.test(limpio)) return { ok: true, claves: [], patrones: {} };
-  const trozos = limpio.replace(RUIDO, " ").split(/[,;]|\sy\s|\se\s|\so\s/).map((t) => t.replace(/\s+/g, " ").trim()).filter(Boolean);
+  if (SIN_FILTRO.test(limpio)) return { ok: true, claves: [], patrones: {} };
+  const trozos = terminosDe(texto);
   const claves = [];
   const patrones = {};
   for (const t of trozos) {
@@ -183,3 +192,177 @@ export function consultaLocal({ productos, si, no, presupuesto, personas }) {
     : r.causa === "PRESUPUESTO_INSUFICIENTE" ? TEXTOS.presupuestoInsuficiente(rq.valor, r.opcion_mas_economica.total, rp.valor) : TEXTOS.sinResultados;
   return { respuesta: { mensaje, nota: r.aviso, recomendaciones, precio_minimo: r.opcion_mas_economica?.total ?? null, no_reconocidos: [] } };
 }
+
+/* ---------------------------------------------------------------------------------------------
+ * Alcance del asistente (T4-13). Antes de tomar un mensaje como respuesta de la pregunta en curso
+ * se revisa si es otra cosa: la hora o la fecha (se responde), una duda de atención al cliente de
+ * la pizzería (se responde con los datos del negocio) o un tema ajeno (se le pide al cliente que
+ * hable del menú, sus pedidos o la atención de PizzaSmart). Nunca se inventa información: solo se
+ * usan los datos fijos de abajo, que son los mismos del catálogo, el checkout y la base de datos.
+ * ------------------------------------------------------------------------------------------- */
+export const ZONA_HORARIA = "America/Bogota";
+export const HORA_CIERRE = "23:00"; // la misma que muestra la portada («Abierto ahora · hasta las 23:00»)
+
+export const NEGOCIO = {
+  tamanos: "Manejamos tres tamaños: Personal (25 cm, para 1 persona), Mediana (33 cm, para 2) y Familiar (40 cm, para 4).",
+  domicilio: "El domicilio cuesta según la distancia: $ 5.000 hasta 3 km, $ 7.500 hasta 6 km, $ 11.000 hasta 10 km y $ 15.000 hasta 15 km. Si recoges en el local, el envío es gratis.",
+  pagos: "Puedes pagar con tarjeta, PSE, Nequi, Daviplata o en efectivo.",
+  horario: `Hoy atendemos hasta las ${HORA_CIERRE}.`,
+  contacto: `Puedes llamarnos o escribirnos al ${TELEFONO}.`,
+  menu: "En el menú están todas nuestras pizzas con sus ingredientes, tamaños y precios. Yo te ayudo a escoger según tus gustos, presupuesto y número de personas.",
+  pedido: `Puedes ver el estado de tus pedidos en «Mis pedidos» con tu cuenta. Si algo salió mal con un pedido, llámanos al ${TELEFONO}.`,
+  promociones: "Si tienes un cupón de descuento, lo aplicas al pagar en el carrito.",
+};
+
+export const TEXTOS_ALCANCE = {
+  fueraDeTema: "Solo puedo ayudarte con temas de PizzaSmart: nuestro menú, ingredientes, tamaños, precios, domicilios, pagos y tus pedidos. Sigamos con tu pizza.",
+  saludo: "¡Hola! Sigamos con tu pedido.",
+  gracias: "¡Con gusto! Sigamos.",
+  respeto: "Quiero ayudarte de la mejor manera, así que te pido que sigamos con respeto. Estoy aquí para ayudarte con tu pedido de PizzaSmart.",
+};
+
+/** Varias formas de decir lo mismo, para que el asistente no suene repetido. Todas son respetuosas y
+ *  todas llevan de vuelta a la pizzería. La primera es la de referencia (la usan las pruebas). */
+export const VARIANTES = {
+  fuera_de_tema: [
+    TEXTOS_ALCANCE.fueraDeTema,
+    "Me encantaría ayudarte, pero ese tema se sale de lo que manejo. Yo te acompaño con el menú, los ingredientes, los precios, los domicilios y tus pedidos de PizzaSmart.",
+    "Disculpa, en eso no te puedo ayudar: soy el asistente de PizzaSmart y estoy para que encuentres tu pizza ideal. ¿Seguimos?",
+    "Qué buena pregunta, pero mi especialidad son las pizzas de PizzaSmart: menú, tamaños, precios, domicilios y pedidos. Volvamos a tu pedido.",
+  ],
+  saludo: [TEXTOS_ALCANCE.saludo, "¡Hola, qué gusto saludarte! Sigamos armando tu pedido.", "¡Buenas! Aquí sigo para ayudarte con tu pizza."],
+  gracias: [TEXTOS_ALCANCE.gracias, "¡Con todo el gusto! Continuemos.", "¡A ti! Sigamos con tu pizza."],
+  respeto: [TEXTOS_ALCANCE.respeto, "Entiendo que algo te pudo molestar; con gusto te ayudo si seguimos con respeto. ¿Continuamos con tu pedido?"],
+};
+export const elegir = (lista, azar = Math.random) => lista[Math.min(lista.length - 1, Math.floor(azar() * lista.length))];
+
+/** La pregunta en curso, dicha otra vez después de una respuesta fuera del flujo. */
+export const REPETIR_PREGUNTA = [
+  "¿Qué ingredientes sí quieres? (por ejemplo: queso, chorizo)",
+  "¿Qué ingredientes no quieres? Escríbelos o elige Ninguno.",
+  "¿Cuál es tu presupuesto total en pesos colombianos? (por ejemplo: 60000)",
+  "¿Para cuántas personas es el pedido?",
+];
+export const preguntaDelPaso = (paso) => REPETIR_PREGUNTA[paso] ?? "";
+
+/** «11:03 p. m.» en la hora de Colombia. */
+export function horaColombia(ahora = new Date()) {
+  return new Intl.DateTimeFormat("es-CO", { hour: "numeric", minute: "2-digit", hour12: true, timeZone: ZONA_HORARIA }).format(ahora);
+}
+/** true desde la hora de cierre hasta la medianoche (hora de Colombia). */
+export function yaCerro(ahora = new Date()) {
+  const [h, m] = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: ZONA_HORARIA }).format(ahora).split(":").map(Number);
+  const [hc, mc] = HORA_CIERRE.split(":").map(Number);
+  return h * 60 + m >= hc * 60 + mc;
+}
+
+/** «domingo, 13 de diciembre de 2026» en la fecha de Colombia. */
+export function fechaColombia(ahora = new Date()) {
+  return new Intl.DateTimeFormat("es-CO", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: ZONA_HORARIA }).format(ahora);
+}
+
+/** Intenciones de atención al cliente, en orden: la primera que coincide gana. Se buscan sobre el texto sin tildes. */
+const INTENCIONES = [
+  ["horario", /\b(horario|a que hora (abren|cierran|atienden)|hasta que hora|estan abiertos|abren|cierran|atienden hoy)\b/], // antes que «hora»: «¿hasta qué hora atienden?»
+  ["hora", /\b(que hora|que horas|horas son|hora es|la hora|hora tienes|me das la hora|dime la hora)\b/],
+  ["fecha", /\b(que dia es|que fecha|fecha de hoy|dia de hoy|en que dia)\b/],
+  ["domicilio", /\b(domicilio|domicilios|envio|envios|delivery|a domicilio|cuanto cobran por (llevar|enviar)|recoger|cobertura)\b/],
+  ["pagos", /\b(pago|pagos|pagar|nequi|daviplata|pse|tarjeta|efectivo|transferencia|medios? de pago)\b/],
+  ["tamanos", /\b(tamano|tamanos|medida|medidas|centimetros|cm|porciones|cuantas personas (come|alcanza))\b/],
+  ["pedido", /\b(mi pedido|mis pedidos|estado del pedido|donde va|no ha llegado|no llego|reclamo|queja)\b/],
+  ["promociones", /\b(promo|promocion|promociones|descuento|descuentos|cupon|cupones|oferta|ofertas)\b/],
+  ["contacto", /\b(telefono|whatsapp|celular|llamar|numero de contacto|contacto|direccion del local|donde quedan|ubicacion)\b/],
+  ["menu", /\b(menu|carta|que pizzas (hay|tienen|venden)|que venden|sabores|bebidas|gaseosa|postres?)\b/],
+  ["gracias", /^(muchas )?gracias\b|^(ok|listo|vale|perfecto)\s*,?\s*gracias/],
+  ["saludo", /^(hola|buenas|buenos dias|buenas tardes|buenas noches|hey|que tal)[\s!.,]*$/],
+];
+
+/** Palabras que sí son del negocio: si aparecen, el mensaje se toma como respuesta al flujo. */
+const VOCABULARIO_PIZZERIA = new Set([
+  ...Object.keys(GRUPOS), ...Object.values(GRUPOS).flat(),
+  "pepperoni", "peperoni", "pollo", "tocineta", "tocino", "carne", "carnes", "pina", "hawaiana", "maiz", "espinaca",
+  "berenjena", "calabacin", "salsa", "bbq", "albahaca", "oregano", "ajo", "anchoa", "atun", "camaron", "mariscos",
+  "verdura", "verduras", "vegetariana", "vegana", "masa", "borde", "pizza", "pizzas", "ninguno", "ninguna", "nada",
+  "preferencia", "cualquiera", "igual", "carnivora", "mexicana", "napolitana", "margarita", "pamplona", "diablo",
+]);
+const INTERROGATIVAS = /^(que|quien|quienes|cual|cuales|como|cuando|donde|por que|porque|para que|cuanto|cuantos|sabes|conoces|me puedes|puedes|podrias|dime|dame|cuentame|explicame|escribe|escribeme|hazme|ayudame|recomiendame|hablame|ensename|busca|buscame|traduce|opinas)\b/;
+/** Temas que nunca son de la pizzería aunque el mensaje sea corto («te amo», «un poema»). */
+const AJENOS = /\b(chiste|poema|cancion|pelicula|serie|futbol|partido|mundial|clima|tarea|examen|politica|presidente|elecciones|novela|te amo|te quiero|eres (una )?(ia|robot|humano)|capital de|receta)\b/;
+/** Groserías: se contestan con respeto y se vuelve al pedido. */
+const OFENSAS = /\b(idiota|estupido|estupida|imbecil|tonto|tonta|inutil|malparido|gonorrea|hijueputa|marica|pendejo|mierda|basura|no sirves|no sirve para nada)\b/;
+
+const esRespuestaValida = (paso, t) => {
+  if (paso === 2) return /\d|\b(mil|millon|pesos|plata|presupuesto|lo que sea|no se)\b/.test(t);
+  if (paso === 3) return /\d|\b(uno|una|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|personas?|somos|solo yo|yo solo|pareja|para mi|mi novia|mi novio|familia|amigos|no se)\b/.test(t);
+  return false;
+};
+
+/** Decide qué hacer con un mensaje del cliente en el paso `paso` (0 sí · 1 no · 2 presupuesto · 3 personas).
+ *  Devuelve {tipo:"respuesta"} si es la respuesta a la pregunta en curso (el flujo sigue igual que antes),
+ *  o {tipo, texto} con lo que debe contestar el asistente antes de repetir la pregunta. */
+export function clasificarMensaje(texto, paso = 0, ahora = new Date(), azar = () => 0) {
+  const crudo = String(texto ?? "").trim();
+  const t = sinTildes(crudo).replace(/[¿?¡!]/g, " ").replace(/\s+/g, " ").trim();
+  if (!t) return { tipo: "respuesta" };
+  // Presupuesto y personas: cualquier número es respuesta (los mensajes de error ya existen para valores malos).
+  if (OFENSAS.test(t)) return { tipo: "respeto", texto: elegir(VARIANTES.respeto, azar) };
+  if (esRespuestaValida(paso, t)) return { tipo: "respuesta" };
+
+  const intencion = INTENCIONES.find(([, re]) => re.test(t))?.[0];
+  if (intencion === "hora") return { tipo: "hora", texto: `Son las ${horaColombia(ahora)} (hora de Colombia). ${yaCerro(ahora) ? `Por hoy ya cerramos: atendemos hasta las ${HORA_CIERRE}.` : NEGOCIO.horario}` };
+  if (intencion === "fecha") return { tipo: "fecha", texto: `Hoy es ${fechaColombia(ahora)}.` };
+  if (intencion === "saludo") return { tipo: "saludo", texto: elegir(VARIANTES.saludo, azar) };
+  if (intencion === "gracias") return { tipo: "gracias", texto: elegir(VARIANTES.gracias, azar) };
+  const fuera = { tipo: "fuera_de_tema", texto: elegir(VARIANTES.fuera_de_tema, azar) };
+  if (AJENOS.test(t)) return fuera;
+  if (intencion) return { tipo: "atencion", tema: intencion, texto: NEGOCIO[intencion] };
+
+  const palabras = t.split(" ");
+  const hablaDePizza = palabras.some((p) => VOCABULARIO_PIZZERIA.has(p) || VOCABULARIO_PIZZERIA.has(p.replace(/e?s$/, "")))
+    || Object.values(GRUPOS).flat().some((w) => t.includes(w));
+  // Pasos de ingredientes: una lista corta («chorizo y queso», «pepperoni») sigue siendo respuesta aunque el
+  // ingrediente no esté en las listas; el servidor lo valida. Es fuera de tema si pregunta otra cosa o es largo sin nada de pizza.
+  const pregunta = /[?¿]/.test(crudo) || INTERROGATIVAS.test(t);
+  if (paso <= 1) {
+    // «¿cuál lleva más queso?»: es del negocio pero es una pregunta. Con IA (T4-14) se contesta; sin IA
+    // se toma como respuesta del paso, como antes.
+    if (hablaDePizza) return pregunta ? { tipo: "respuesta", pregunta: true } : { tipo: "respuesta" };
+    if (!pregunta && palabras.length <= 4) return { tipo: "respuesta" };
+    return fuera;
+  }
+  // Presupuesto y personas sin números: si menciona pizza o ingredientes es una respuesta mal escrita (el flujo
+  // ya tiene su mensaje de corrección); cualquier otra cosa es fuera de tema.
+  if (hablaDePizza && pregunta) return { tipo: "respuesta", pregunta: true };
+  return hablaDePizza ? { tipo: "respuesta" } : fuera;
+}
+
+/** Tipos de mensaje que contesta la IA generativa cuando está disponible (T4-14). La hora, la fecha, los
+ *  saludos, los agradecimientos y los llamados al respeto siempre los contestan las reglas: son exactos e inmediatos. */
+export const usaIa = (c) => c.tipo === "atencion" || c.tipo === "fuera_de_tema" || c.pregunta === true;
+
+/* ---------------------------------------------------------------------------------------------
+ * Ritmo de la conversación: el asistente «piensa» antes de contestar. La espera depende de lo que
+ * se le pregunta (una hora se contesta rápido; buscar pizzas o resolver una duda toma más) y del
+ * largo del mensaje, con una variación al azar para que no suene mecánico. Siempre es corta: nunca
+ * pasa de 3,5 s, para mantener al cliente atento sin que se aburra.
+ * ------------------------------------------------------------------------------------------- */
+export const RITMO = {
+  saludo: [450, 900], gracias: [450, 850], hora: [650, 1200], fecha: [650, 1200],
+  respuesta: [600, 1300],        // pasa a la siguiente pregunta
+  atencion: [1100, 2100],        // duda de la pizzería
+  fuera_de_tema: [900, 1700], respeto: [1000, 1700],
+  recomendar: [1600, 2800],      // «Buscando pizzas…» antes de mostrar las tarjetas
+  ia: [1200, 2400],              // pregunta libre que contesta la IA (incluye el tiempo real del servicio)
+};
+export const TOPE_PENSAR_MS = 3500;
+
+/** Milisegundos que el asistente «piensa» antes de responder a `texto` según el `tipo` de respuesta. */
+export function tiempoDePensar(tipo, texto = "", azar = Math.random) {
+  const [min, max] = RITMO[tipo] ?? RITMO.respuesta;
+  const lectura = Math.min(600, String(texto).length * 12); // leer un mensaje largo también toma tiempo
+  return Math.min(TOPE_PENSAR_MS, Math.round(min + (max - min) * azar() + lectura));
+}
+
+/** Lo que muestra el indicador mientras piensa. */
+export const ETIQUETA_PENSANDO = { recomendar: "Buscando pizzas…", atencion: "Revisando…", ia: "Pensando…" };
+export const etiquetaPensando = (tipo) => ETIQUETA_PENSANDO[tipo] ?? "Escribiendo…";

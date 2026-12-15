@@ -1,0 +1,5 @@
+/* T4-40: avisos del carrito (deshacer retiro, cantidad mínima) */
+.inline-notice.undo{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:14px}
+.inline-notice.undo .notice-button{font-size:13px;min-height:44px;min-width:44px;padding:8px 14px}
+.quantity button.en-minimo{opacity:.45;cursor:not-allowed}
+.cart-drawer .notice-actions .notice-button{font-size:13px;min-height:44px}
