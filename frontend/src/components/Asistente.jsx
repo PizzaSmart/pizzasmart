@@ -6,7 +6,7 @@ import { normalizarRanking, textoUnidades } from "../lib/ventas.js";
 import { iaSigueDisponible, preguntarIa } from "../api/asistente.js";
 import "./Asistente.css";
 import { IconoPizza } from "./Iconos.jsx";
-import { PASO_DE_CAMPO, RAPIDAS, TEXTOS, clasificarMensaje, consultaLocal, etiquetaPensando, preguntaDelPaso, sinIngredientes, tiempoDePensar, usaIa } from "../lib/asistente.js";
+import { PASO_DE_CAMPO, RAPIDAS, TEXTOS, clasificarMensaje, consultaLocal, etiquetaPensando, sinIngredientes, tiempoDePensar, usaIa } from "../lib/asistente.js";
 
 // En las pruebas el asistente contesta de inmediato; en la tienda «piensa» un momento (ver RITMO en asistente.js).
 const RITMO_POR_DEFECTO = import.meta.env?.MODE === "test" ? () => 0 : tiempoDePensar;
@@ -25,6 +25,7 @@ export default function Asistente({ abierto, onCerrar, onAbrir, ritmo = RITMO_PO
   const catalogoRef = useRef(null);
   const finRef = useRef(null);
   const campoRef = useRef(null);
+  const refocoRef = useRef(false); // el cliente escribió en el campo: al terminar de «pensar» el cursor vuelve ahí
   const fabRef = useRef(null);
   const cerrarRef = useRef(onCerrar);
   cerrarRef.current = onCerrar;
@@ -74,6 +75,13 @@ export default function Asistente({ abierto, onCerrar, onAbrir, ritmo = RITMO_PO
     return () => clearTimeout(t);
   }, [pensando]);
   useEffect(() => { finRef.current?.scrollIntoView?.({ block: "end" }); }, [mensajes, pensando]);
+  // El campo se desactiva mientras el asistente piensa y el navegador le quita el cursor: al volver a activarse se
+  // devuelve, para seguir escribiendo sin tocar el cuadro otra vez.
+  useEffect(() => {
+    if (pensando || !abierto || !refocoRef.current) return;
+    refocoRef.current = false;
+    campoRef.current?.focus();
+  }, [pensando, abierto, mensajes.length]);
 
   const reiniciar = useCallback(() => {
     abortRef.current?.abort();
@@ -189,7 +197,8 @@ export default function Asistente({ abierto, onCerrar, onAbrir, ritmo = RITMO_PO
     // Alcance (T4-14): la hora, la fecha y las dudas de la pizzería se contestan; lo ajeno al negocio se
     // redirige con respeto. Si la IA generativa está disponible, ella contesta las dudas, las preguntas sobre
     // pizzas y lo fuera de tema (siempre dentro de la pizzería); si no, contestan las reglas. En todos los casos
-    // el asistente repite la pregunta en curso y NO toma el mensaje como respuesta.
+    // el mensaje NO se toma como respuesta a la pregunta en curso, y la respuesta no termina repitiendo esa pregunta:
+    // los botones rápidos y el campo de texto siguen mostrando en qué paso va la conversación.
     if (!conflicto) {
       const c = clasificarMensaje(respuesta, paso, new Date(), Math.random);
       if (c.tipo !== "respuesta" || c.pregunta) {
@@ -198,7 +207,7 @@ export default function Asistente({ abierto, onCerrar, onAbrir, ritmo = RITMO_PO
         if (deIa === null && c.tipo === "respuesta") { setPensando(false); return guardarRespuesta(respuesta); } // sin IA: como antes
         if (deIa === null && !(await pausa(c.tipo, respuesta))) return;
         setPensando(false);
-        return agregar({ rol: "bot", texto: `${deIa ?? c.texto} ${preguntaDelPaso(paso)}`.trim() });
+        return agregar({ rol: "bot", texto: String(deIa ?? c.texto).trim() });
       }
     }
     return guardarRespuesta(respuesta);
@@ -312,7 +321,7 @@ export default function Asistente({ abierto, onCerrar, onAbrir, ritmo = RITMO_PO
                   <button type="button" className="chip-top" onClick={verMasVendidas} disabled={Boolean(pensando)}>Ver las más vendidas</button>
                   {rapidas.map((r) => <button key={r} type="button" onClick={() => responder(r)} disabled={Boolean(pensando)}>{etiquetaRapida(r)}</button>)}
                 </div>
-                <form className="chat-input" onSubmit={(e) => { e.preventDefault(); responder(texto); }}>
+                <form className="chat-input" onSubmit={(e) => { e.preventDefault(); refocoRef.current = Boolean(texto.trim()); responder(texto); }}>
                   <input ref={campoRef} value={texto} onChange={(e) => setTexto(e.target.value)} placeholder={conflicto ? "Sí lo quiero / No lo quiero" : placeholder} aria-label="Tu respuesta" disabled={Boolean(pensando)} />
                   <button type="submit" aria-label="Enviar" disabled={Boolean(pensando)}>Enviar</button>
                 </form>
