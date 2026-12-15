@@ -36,6 +36,8 @@
   .panel-shell .adm-tabla td::before{content:attr(data-etiqueta);color:#9b9997;font-size:12px}
   .panel-shell .adm-tabla td.num{text-align:right}
   .panel-shell .adm-motivo{max-width:none}
+  /* La nota de la tabla ocupaba una columna de ~80 px porque la tabla pasa a bloques: se muestra como párrafo a todo el ancho. */
+  .panel-shell .adm-tabla caption{display:block;width:100%;box-sizing:border-box;white-space:normal;padding:12px 12px 10px;line-height:1.5}
 }
 
 /* T4-31 · Zonas editables */
