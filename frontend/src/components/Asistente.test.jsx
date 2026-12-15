@@ -279,3 +279,66 @@ describe("accesibilidad y red (T4-07)", () => {
     vi.useRealTimers();
   });
 });
+
+describe("T4-41 · más vendidas y accesibilidad", () => {
+  const RANKING = { tipo: "MAS_VENDIDAS", mensaje: "Estas son las pizzas con más unidades entregadas.", aviso: null, items: [
+    { puesto: 1, producto_id: 4, nombre: "Margarita", categoria: "Clásicas", unidades_entregadas: 5, variante_id: 42 },
+    { puesto: 2, producto_id: 1, nombre: "Pamplona", categoria: "Especiales", unidades_entregadas: 3, variante_id: 12 },
+    { puesto: 3, producto_id: 2, nombre: "Hawaiana", categoria: "Clásicas", unidades_entregadas: 1, variante_id: 22 }] };
+  const conRanking = (respuesta) => {
+    globalThis.fetch = vi.fn(async (url) => {
+      if (String(url).includes("/recomendaciones/mas-vendidas")) return respuesta();
+      return { ok: false, status: 404, json: async () => ({ error: { mensaje: "no" } }) };
+    });
+  };
+
+  test("al abrir, el foco queda en «Tu respuesta»", () => {
+    simular();
+    abrir();
+    expect(screen.getByLabelText("Tu respuesta")).toHaveFocus();
+  });
+
+  test("«Ver las más vendidas» muestra el ranking 1, 2, 3 con unidades", async () => {
+    conRanking(() => ({ ok: true, status: 200, json: async () => RANKING }));
+    abrir();
+    await userEvent.click(screen.getByRole("button", { name: "Ver las más vendidas" }));
+    const lista = await screen.findByRole("list", { name: "Pizzas más vendidas" });
+    const filas = lista.querySelectorAll("li");
+    expect(filas).toHaveLength(3);
+    expect(filas[0]).toHaveTextContent("1");
+    expect(filas[0]).toHaveTextContent("Margarita");
+    expect(filas[0]).toHaveTextContent("5 unidades entregadas");
+    expect(filas[2]).toHaveTextContent("Hawaiana");
+    expect(screen.getByLabelText("Tu respuesta")).toBeInTheDocument(); // sigue la conversación
+  });
+
+  test("sin pedidos entregados muestra destacadas sin puestos y con el aviso", async () => {
+    conRanking(() => ({ ok: true, status: 200, json: async () => ({ ...RANKING, tipo: "DESTACADAS", aviso: "Aún no hay pedidos entregados: estas son destacadas de la casa.", items: RANKING.items.map((i) => ({ ...i, puesto: null, unidades_entregadas: null })) }) }));
+    abrir();
+    await userEvent.click(screen.getByRole("button", { name: "Ver las más vendidas" }));
+    expect(await screen.findByRole("list", { name: "Destacadas de la casa" })).toBeInTheDocument();
+    expect(screen.getByText(/Aún no hay pedidos entregados/)).toBeInTheDocument();
+    expect(screen.queryByLabelText("Puesto 1")).not.toBeInTheDocument();
+  });
+
+  test("si falla el servidor ofrece «Reintentar»", async () => {
+    let falla = true;
+    conRanking(() => (falla ? { ok: false, status: 500, json: async () => ({ error: { mensaje: "x" } }) } : { ok: true, status: 200, json: async () => RANKING }));
+    abrir();
+    await userEvent.click(screen.getByRole("button", { name: "Ver las más vendidas" }));
+    expect(await screen.findByText(/No pude traer las más vendidas/)).toBeInTheDocument();
+    falla = false;
+    await userEvent.click(screen.getByRole("button", { name: "Reintentar" }));
+    expect(await screen.findByRole("list", { name: "Pizzas más vendidas" })).toBeInTheDocument();
+  });
+
+  test("«Empezar de nuevo» también aparece tras ver las más vendidas y limpia la conversación", async () => {
+    conRanking(() => ({ ok: true, status: 200, json: async () => RANKING }));
+    abrir();
+    expect(screen.queryByRole("button", { name: "Empezar de nuevo" })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Ver las más vendidas" }));
+    await screen.findByRole("list", { name: "Pizzas más vendidas" });
+    await userEvent.click(screen.getByRole("button", { name: "Empezar de nuevo" }));
+    expect(screen.queryByRole("list", { name: "Pizzas más vendidas" })).not.toBeInTheDocument();
+  });
+});

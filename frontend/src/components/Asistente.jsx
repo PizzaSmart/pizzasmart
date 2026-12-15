@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { cargarCatalogoCompleto, pedirRecomendaciones } from "../api/recomendaciones.js";
+import { masVendidas } from "../api/ventas.js";
+import { normalizarRanking, textoUnidades } from "../lib/ventas.js";
 import { iaSigueDisponible, preguntarIa } from "../api/asistente.js";
 import "./Asistente.css";
 import { IconoPizza } from "./Iconos.jsx";
@@ -136,6 +138,26 @@ export default function Asistente({ abierto, onCerrar, onAbrir, ritmo = RITMO_PO
     setPaso(PASO_DE_CAMPO[campo]);
   }
 
+  /** «Ver las más vendidas» (T4-41): ranking público 1, 2, 3 sin interrumpir las preguntas en curso. */
+  async function verMasVendidas() {
+    if (pensando) return;
+    const turno = turnoRef.current;
+    abortRef.current?.abort();
+    const control = new AbortController();
+    abortRef.current = control;
+    agregar({ rol: "usuario", texto: "Ver las más vendidas" });
+    setPensando("Buscando las más vendidas…");
+    try {
+      const r = normalizarRanking(await masVendidas({ limite: 3, signal: control.signal }));
+      if (turno !== turnoRef.current) return;
+      if (!r.items.length) agregar({ rol: "bot", texto: "Todavía no tengo pizzas para mostrar. Mira el menú completo.", acciones: [{ texto: "Ver el menú completo", alHacer: irAlMenu }] });
+      else agregar({ rol: "bot", texto: r.mensaje ?? "Estas son las pizzas más vendidas.", ranking: r });
+    } catch (e) {
+      if (e.name === "AbortError" || turno !== turnoRef.current) return;
+      agregar({ rol: "bot", error: true, texto: "No pude traer las más vendidas ahora. Inténtalo de nuevo.", acciones: [{ texto: "Reintentar", alHacer: verMasVendidas }, { texto: "Ver el menú completo", alHacer: irAlMenu }] });
+    } finally { if (abortRef.current === control) { abortRef.current = null; setPensando(false); } }
+  }
+
   function mostrar(r) {
     const recs = (r.recomendaciones ?? []).slice(0, 3);
     const aviso = [r.nota, r.no_reconocidos?.length ? `No reconocí: ${r.no_reconocidos.join(", ")}. Seguí con lo demás.` : null].filter(Boolean).join(" ");
@@ -227,7 +249,7 @@ export default function Asistente({ abierto, onCerrar, onAbrir, ritmo = RITMO_PO
             <div className="chat-head">
               <div><strong>Asistente PizzaSmart</strong><small>Te ayudo a elegir tu pizza</small></div>
               <div className="chat-head-actions">
-                {paso > 0 && <button className="chat-actions-reset" onClick={reiniciar} style={{ border: "1px solid var(--line)", color: "#fff", background: "transparent", borderRadius: 8, padding: "8px 10px", fontSize: 11 }}>Empezar de nuevo</button>}
+                {(paso > 0 || mensajes.length > 1) && <button className="chat-actions-reset" onClick={reiniciar}>Empezar de nuevo</button>}
                 <button className="chat-close" onClick={onCerrar} aria-label="Cerrar asistente">×</button>
               </div>
             </div>
@@ -252,6 +274,21 @@ export default function Asistente({ abierto, onCerrar, onAbrir, ritmo = RITMO_PO
                       ))}
                     </div>
                   )}
+                  {m.ranking && (
+                    <>
+                      <ol className="chat-top" aria-label={m.ranking.tipo === "MAS_VENDIDAS" ? "Pizzas más vendidas" : "Destacadas de la casa"}>
+                        {m.ranking.items.map((i, k) => (
+                          <li key={`${i.producto_id}-${k}`}>
+                            {m.ranking.tipo === "MAS_VENDIDAS" && <b className="chat-top-puesto" aria-label={`Puesto ${i.puesto ?? k + 1}`}>{i.puesto ?? k + 1}</b>}
+                            <span><strong>{i.nombre}</strong>{i.categoria ? ` · ${i.categoria}` : ""}
+                              {m.ranking.tipo === "MAS_VENDIDAS" && i.unidades != null ? <small>{textoUnidades(i.unidades)} entregadas</small> : null}</span>
+                            <button type="button" onClick={() => verPizza({ producto_id: i.producto_id, variante_id: i.variante_id })}>Ver</button>
+                          </li>
+                        ))}
+                      </ol>
+                      {m.ranking.aviso && <div className="inline-notice info" role="status"><span>{m.ranking.aviso}</span></div>}
+                    </>
+                  )}
                   {m.aviso && <div className="inline-notice info" role="status"><span>{m.aviso}</span></div>}
                   {m.acciones && (
                     <div className="chat-actions">{m.acciones.map((a) => <button key={a.texto} onClick={a.alHacer}>{a.texto}</button>)}</div>
@@ -272,6 +309,7 @@ export default function Asistente({ abierto, onCerrar, onAbrir, ritmo = RITMO_PO
             {paso < 4 ? (
               <>
                 <div className="chip-row">
+                  <button type="button" className="chip-top" onClick={verMasVendidas} disabled={Boolean(pensando)}>Ver las más vendidas</button>
                   {rapidas.map((r) => <button key={r} type="button" onClick={() => responder(r)} disabled={Boolean(pensando)}>{etiquetaRapida(r)}</button>)}
                 </div>
                 <form className="chat-input" onSubmit={(e) => { e.preventDefault(); responder(texto); }}>
@@ -282,6 +320,7 @@ export default function Asistente({ abierto, onCerrar, onAbrir, ritmo = RITMO_PO
             ) : (
               <div className="chat-input done">
                 <button onClick={reiniciar}>Nueva consulta</button>
+                <button onClick={verMasVendidas} disabled={Boolean(pensando)}>Ver las más vendidas</button>
                 <button onClick={irAlMenu}>Ir al menú</button>
               </div>
             )}
