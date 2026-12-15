@@ -83,3 +83,16 @@ def detalle_producto(
         "variantes": variantes,
         "ingredientes": fila["ingredientes"],
     }
+
+
+# Sprint 4: los módulos nuevos se montan aquí para que cada tarea se pueda subir en cualquier orden
+# sin tocar `main.py`. Un módulo que aún no existe se omite; cualquier otro error sí se muestra.
+from importlib import import_module  # noqa: E402
+
+for _modulo in ("envio", "admin_categorias", "admin_cupones", "admin_usuarios"):
+    _ruta = f"app.modules.{_modulo}"
+    try:
+        router.include_router(import_module(_ruta).router)
+    except ModuleNotFoundError as _exc:
+        if _exc.name != _ruta:
+            raise
