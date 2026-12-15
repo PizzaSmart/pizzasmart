@@ -28,6 +28,11 @@ RUTAS_PUBLICAS = {
     ("POST", "/recomendaciones"),               # asistente HU-09: lo usa el cliente sin iniciar sesión
     ("GET", "/recomendaciones/mas-vendidas"),
     ("POST", "/asistente/mensaje"),             # chat con IA (T4-14): también sin iniciar sesión
+    ("GET", "/envio/zonas"),                    # tarifas por zona (T4-26): el checkout las muestra
+}
+# Rutas públicas de tareas del sprint 4 que pueden o no estar ya subidas (se permiten sin sesión si existen).
+RUTAS_PUBLICAS_OPCIONALES = {
+    ("POST", "/envio/estimar"),                 # T4-28: distancia y tarifa por dirección
 }
 
 
@@ -48,7 +53,7 @@ def test_la_lista_de_rutas_publicas_esta_al_dia():
     assert RUTAS_PUBLICAS <= set(_rutas_api())
 
 
-@pytest.mark.parametrize("metodo,ruta", sorted(set(_rutas_api()) - RUTAS_PUBLICAS))
+@pytest.mark.parametrize("metodo,ruta", sorted(set(_rutas_api()) - RUTAS_PUBLICAS - RUTAS_PUBLICAS_OPCIONALES))
 def test_toda_ruta_no_publica_exige_sesion(e, metodo, ruta):
     url = API + re.sub(r"\{\w+\}", "1", ruta)  # {pedido_id}, {producto_id}, {variante_id}...
     r = e.cliente.request(metodo, url, json={})
