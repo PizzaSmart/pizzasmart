@@ -17,7 +17,7 @@ export default function TarjetaPizza({ producto, categoria }) {
   const ir = useNavigate();
   const disponible = producto.disponible !== false;
   return (
-    <article className={disponible ? "pizza-card" : "pizza-card unavailable"}>
+    <article className={disponible ? "pizza-card" : "pizza-card unavailable"} onClick={(e) => { if (!e.target.closest("button")) ir(`/pizza/${producto.id}`); }}>
       <div className="pizza-image">
         <ImagenPizza producto={producto} />
         <span className="card-label">{disponible ? categoria : "No disponible"}</span>

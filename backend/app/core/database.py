@@ -21,4 +21,6 @@ def get_conexion():
         log.error("No se pudo conectar a PostgreSQL: %s", exc)
         raise ServicioNoDisponible("No se pudo conectar con la base de datos.") from exc
     with conn:
+        # Las columnas TIMESTAMP guardan hora UTC (now() usa la zona de la sesión); el frontend las muestra en hora de Colombia.
+        conn.execute("SET TIME ZONE 'UTC'")
         yield conn

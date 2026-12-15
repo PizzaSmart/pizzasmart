@@ -14,6 +14,7 @@ import Menu from "./pages/Menu.jsx";
 import DetallePizza from "./pages/DetallePizza.jsx";
 import MisPedidos from "./pages/MisPedidos.jsx";
 import Panel from "./pages/Panel.jsx";
+import { Terminos, Privacidad } from "./pages/Legal.jsx";
 
 function PaginaNoEncontrada() {
   return (
@@ -55,6 +56,8 @@ export default function App() {
       <Route element={<Estructura />}>
         <Route path="/" element={<Inicio />} />
         <Route path="/menu" element={<Menu />} />
+        <Route path="/terminos" element={<Terminos />} />
+        <Route path="/privacidad" element={<Privacidad />} />
         <Route path="/pizza/:id" element={<DetallePizza />} />
         <Route path="/pedidos" element={<RutaProtegida roles={["CLIENTE"]} titulo="ver tus pedidos"><MisPedidos /></RutaProtegida>} />
         <Route path="/pedidos/:id" element={<RutaProtegida roles={["CLIENTE"]} titulo="ver tus pedidos"><MisPedidos /></RutaProtegida>} />

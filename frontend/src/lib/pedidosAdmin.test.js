@@ -18,7 +18,7 @@ test("agrupa por estado, el más antiguo primero (entregados al revés)", () => 
 });
 
 test("haceCuanto", () => {
-  const t = new Date("2026-01-01T12:00:00").getTime();
+  const t = Date.parse("2026-01-01T12:00:00Z"); // el servidor manda hora UTC sin «Z»
   expect(haceCuanto("2026-01-01T11:59:40", t)).toBe("ahora mismo");
   expect(haceCuanto("2026-01-01T11:55:00", t)).toBe("hace 5 min");
   expect(haceCuanto("2026-01-01T09:00:00", t)).toBe("hace 3 h");

@@ -141,3 +141,18 @@ html,body{overflow-x:clip}
   .aparece-pre{transform:none;transition:opacity .6s ease-out var(--retraso,0ms)}
   .marquee>div{animation-duration:50s!important;animation-iteration-count:infinite!important}
 }
+
+/* Correcciones tras las pruebas del equipo (diciembre 2026) */
+.pizza-card{cursor:pointer}
+.pizza-card:hover{border-color:rgba(255,90,36,.55)}
+.newsletter-form{display:grid;gap:6px}
+.newsletter button{cursor:pointer}
+.newsletter-error{color:#ff8a7a;font-size:12px}
+.newsletter-ok{margin:0;padding:10px 12px;border:1px solid rgba(80,200,120,.35);border-radius:10px;background:rgba(80,200,120,.08);color:#bfe9cc;font-size:13px;line-height:1.45}
+.campo-aviso{display:block;margin-top:4px;color:#ffb36b;font-size:12px}
+.legal-page{max-width:760px;padding-top:40px;padding-bottom:64px}
+.legal-page h1{margin:0 0 18px}
+.legal-body{display:grid;gap:14px;color:#c9c7c5;font-size:15px;line-height:1.65}
+.legal-body h2{margin:14px 0 0;font-size:18px;color:#fff}
+.legal-body p,.legal-body ul{margin:0}
+.legal-body ul{padding-left:20px}
