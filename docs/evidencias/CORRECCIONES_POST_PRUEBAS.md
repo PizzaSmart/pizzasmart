@@ -20,3 +20,10 @@ son correcciones de mantenimiento, una por cada hallazgo, con su prueba automát
 | 8 | El modal «Únete a PizzaSmart» se cierra al seleccionar texto | Se cerraba con cualquier `click` sobre el fondo, también al soltar el ratón fuera tras arrastrar | Solo cierra si el clic empieza y termina sobre el fondo | `frontend/src/components/AuthModal.jsx`, `admin/ModalAdmin.jsx` |
 | 9 | El teléfono (Nequi/Daviplata/contacto) acepta letras sin avisar | Sin filtro | Solo números, `+`, espacios y guion; aviso «Este campo es solo para números.» | `frontend/src/components/CartDrawer.jsx`, `lib/formato.js` |
 | 10 | Hay que pulsar «Ver detalle» o «+» para abrir un producto | Solo los botones navegaban | Toda la tarjeta abre el producto (los botones conservan su función) | `frontend/src/components/TarjetaPizza.jsx`, `styles/extras.css` |
+
+## Segunda ronda (15 de diciembre de 2026, tarde)
+
+| # | Error reportado | Causa | Corrección | Archivos principales |
+|---|---|---|---|---|
+| 11 | En un celular con zoom o letra grande desaparece el botón «Empezar de nuevo» | La ventana del chat usaba `100vh` (incluye la barra del navegador) y las respuestas rápidas ocupaban tres filas | La ventana se ajusta a `100dvh`, la cabecera no se sale y las respuestas rápidas van en una sola fila con desplazamiento | `frontend/src/components/Asistente.css` |
+| 12 | Las respuestas rápidas estorban cuando contesta la IA | Se mostraban siempre, aunque la IA ya conversara libremente | Cuando la IA contesta, las respuestas rápidas se esconden detrás de «Mostrar sugerencias»; si no hay IA (503/404) siguen a la vista | `frontend/src/components/Asistente.jsx`, `Asistente.test.jsx` |

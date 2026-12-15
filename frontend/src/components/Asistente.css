@@ -35,3 +35,25 @@
 .assistant-window .chat-top li>span{flex:1;min-width:0}
 .assistant-window .chat-top small{display:block;font-size:12px;opacity:.85}
 .assistant-window .chat-top button{min-height:44px;min-width:44px;font-size:13px;background:#d93e0d;border:1px solid #d93e0d;color:#fff;border-radius:8px;padding:0 14px;cursor:pointer}
+
+/* Con la IA activa las respuestas rápidas se esconden detrás de «Mostrar sugerencias» para no estorbar la conversación. */
+.assistant-window .chip-toggle{padding:0 22px 8px;flex:none}
+.assistant-window .chip-toggle button{min-height:32px;border:0;background:transparent;color:#bdbab7;font-size:12px;text-decoration:underline;cursor:pointer;padding:0}
+
+/* Celular (también con zoom o letra grande): la ventana se ajusta a la pantalla visible (dvh), la cabecera con «Empezar de nuevo»
+   no se sale, y las respuestas rápidas van en una sola fila con desplazamiento en vez de ocupar tres filas. */
+.assistant-window .chat-head,.assistant-window .chip-row,.assistant-window .chat-input{flex:none}
+.assistant-window .chat-body{min-height:0}
+.assistant-window .chat-head>div:first-child{min-width:0}
+.assistant-window .chat-actions-reset{white-space:nowrap}
+@media (max-width:640px){
+  .assistant-window{height:min(620px,calc(100vh - 104px));height:min(620px,calc(100dvh - 104px));max-height:calc(100dvh - 104px);bottom:84px}
+  .assistant-window .chat-head{padding:10px 12px;gap:8px}
+  .assistant-window .chat-head small{display:none}
+  .assistant-window .chat-head strong{font-size:15px}
+  .assistant-window .chat-body{padding:14px}
+  .assistant-window .chip-row{flex-wrap:nowrap;overflow-x:auto;padding:0 14px 10px;-webkit-overflow-scrolling:touch}
+  .assistant-window .chip-row button{flex:none;white-space:nowrap}
+  .assistant-window .chip-toggle{padding:0 14px 6px}
+  .assistant-window .chat-input{padding:10px 14px}
+}
