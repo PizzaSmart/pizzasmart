@@ -1,0 +1,60 @@
+/* T4-30 · Estilos compartidos de las pestañas de administración (tablas, formularios, motivos). Mínimo 12 px (T4-03). */
+.panel-shell .adm-tabla{width:100%;border-collapse:collapse;background:#121214;border:1px solid var(--line);border-radius:10px;overflow:hidden;font-size:13px}
+.panel-shell .adm-tabla caption{text-align:left;padding:0 0 10px;color:#9b9997;font-size:12px}
+.panel-shell .adm-tabla th{text-align:left;font-size:12px;font-weight:700;color:#9b9997;padding:12px 14px;border-bottom:1px solid var(--line);white-space:nowrap}
+.panel-shell .adm-tabla td{padding:12px 14px;border-bottom:1px solid var(--line);vertical-align:middle}
+.panel-shell .adm-tabla tr:last-child td{border-bottom:0}
+.panel-shell .adm-tabla td.num{text-align:right;font-variant-numeric:tabular-nums}
+.panel-shell .adm-acciones{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.panel-shell .adm-acciones button,.panel-shell .adm-eliminar button,.panel-shell .adm-barra button{border:1px solid var(--line);color:#fff;background:transparent;border-radius:5px;padding:0 12px;min-height:40px;font-size:12px;font-weight:600;cursor:pointer}
+.panel-shell .adm-acciones button:hover:not(:disabled),.panel-shell .adm-eliminar button:hover:not(:disabled){border-color:var(--orange)}
+.panel-shell .adm-eliminar button.peligro{background:#b3261e;border-color:#b3261e}
+.panel-shell .adm-eliminar button:disabled,.panel-shell .adm-acciones button:disabled{opacity:.5;cursor:not-allowed}
+.panel-shell .adm-eliminar{display:inline-flex;gap:8px;align-items:center;flex-wrap:wrap}
+.panel-shell .adm-motivo{color:#cfcbc6;font-size:12px;max-width:260px;line-height:1.35}
+.panel-shell .adm-campo{display:grid;gap:6px;margin-bottom:14px}
+.panel-shell .adm-campo label{font-size:13px;font-weight:600}
+.panel-shell .adm-campo input:not([type=checkbox]),.panel-shell .adm-campo select,.panel-shell .adm-campo textarea{width:100%;background:#101012;border:1px solid var(--line);border-radius:6px;color:#fff;padding:11px 12px;font-size:14px;min-height:44px}
+.panel-shell .adm-campo input.invalid,.panel-shell .adm-campo select.invalid{border-color:#ff6b5e}
+.panel-shell .adm-error{color:#ff8a80;font-size:12px}
+.panel-shell .adm-ayuda{color:#9b9997;font-size:12px}
+.panel-shell .adm-check{display:flex;gap:8px;align-items:center;font-size:13px;margin-bottom:14px}
+.panel-shell .adm-barra{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:16px}
+.panel-shell .adm-barra .primary,.panel-shell .adm-form-acciones .primary{border:1px solid var(--orange);background:var(--orange);color:#fff;border-radius:5px;padding:0 16px;min-height:44px;font-size:13px;font-weight:700;cursor:pointer}
+.panel-shell .adm-form-acciones{display:flex;gap:10px;margin-top:8px;flex-wrap:wrap}
+.panel-shell .adm-form-acciones button:not(.primary){border:1px solid var(--line);color:#fff;background:transparent;border-radius:5px;padding:0 16px;min-height:44px;font-size:13px;cursor:pointer}
+.panel-shell .adm-form-acciones button:disabled{opacity:.6;cursor:wait}
+.panel-shell .adm-etiqueta{display:inline-block;border:1px solid var(--line);border-radius:99px;padding:3px 10px;font-size:12px;color:#cfcbc6}
+.panel-shell .adm-etiqueta.on{border-color:#2e7d4f;color:#7ddba0}
+.panel-shell .adm-etiqueta.off{border-color:#6b6b6b;color:#9b9997}
+.panel-shell .adm-scroll{overflow-x:auto}
+@media (max-width:700px){
+  .panel-shell .adm-tabla thead{position:absolute;left:-9999px}
+  .panel-shell .adm-tabla,.panel-shell .adm-tabla tbody,.panel-shell .adm-tabla tr,.panel-shell .adm-tabla td{display:block;width:100%}
+  .panel-shell .adm-tabla tr{padding:10px 4px;border-bottom:1px solid var(--line)}
+  .panel-shell .adm-tabla td{border:0;padding:6px 12px;display:flex;justify-content:space-between;gap:12px}
+  .panel-shell .adm-tabla td::before{content:attr(data-etiqueta);color:#9b9997;font-size:12px}
+  .panel-shell .adm-tabla td.num{text-align:right}
+  .panel-shell .adm-motivo{max-width:none}
+}
+
+/* T4-31 · Zonas editables */
+.panel-shell .adm-zonas{display:grid;gap:14px;margin:16px 0}
+.panel-shell .adm-zona{border:1px solid var(--line);border-radius:10px;background:#121214;padding:14px 16px;display:grid;grid-template-columns:2fr 1fr 1fr 1.2fr;gap:0 14px;align-items:start}
+.panel-shell .adm-zona legend{font-weight:700;font-size:13px;padding:0 6px}
+.panel-shell .adm-zona .adm-check,.panel-shell .adm-zona>small,.panel-shell .adm-zona>button{grid-column:1/-1}
+.panel-shell .adm-zona>button{justify-self:start;border:1px solid var(--line);color:#fff;background:transparent;border-radius:5px;min-height:40px;padding:0 12px;font-size:12px;cursor:pointer}
+@media (max-width:700px){.panel-shell .adm-zona{grid-template-columns:1fr 1fr}.panel-shell .adm-zona .adm-campo:first-of-type{grid-column:1/-1}}
+
+/* Casilla «Activo/Activa» pegada a su texto (antes quedaba al otro extremo de la fila) */
+.panel-shell label.adm-check{display:flex;flex-direction:row;align-items:center;justify-content:flex-start;gap:10px;width:auto;margin:6px 0;font-size:14px;color:#fff;cursor:pointer}
+.panel-shell label.adm-check input[type=checkbox]{flex:none;width:20px;height:20px;min-height:0;margin:0;padding:0;accent-color:#d93e0d;cursor:pointer}
+
+/* Listas desplegables (rol en la tabla de usuarios y de los formularios): opciones legibles sobre fondo oscuro */
+.panel-shell td select,.panel-shell .adm-campo select{background:#101012;color:#fff;border:1px solid var(--line);border-radius:6px;font-size:14px;min-height:44px;padding:8px 12px;color-scheme:dark}
+.panel-shell td select:disabled{opacity:.7;cursor:not-allowed}
+.panel-shell select option{background:#101012;color:#fff}
+
+/* Pantalla «Local» (T4-31): formulario de una columna, legible y con el mapa a todo el ancho */
+.panel-shell .adm-form-local{display:grid;gap:14px;max-width:720px}
+.panel-shell .adm-form-local .adm-etiqueta-fija{font-size:14px;color:#fff}
