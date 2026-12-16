@@ -22,6 +22,7 @@ from app.core.config import Settings
 
 ZONA = ZoneInfo("America/Bogota")
 TELEFONO = "+57 601 555 0198"
+HORA_APERTURA = "12:00"
 HORA_CIERRE = "23:00"
 MAX_CARACTERES = 600
 PREGUNTAS_DEL_CHAT = [
@@ -56,8 +57,8 @@ def datos_del_negocio(pizzas: list[dict], zonas: list[dict], ahora: datetime, se
     local = ahora.astimezone(ZONA)
     lineas = [
         f"Fecha y hora actual en Colombia: {local.strftime('%d/%m/%Y %I:%M %p')}.",
-        f"Horario: atendemos hasta las {HORA_CIERRE}"
-        + (" (por hoy ya cerramos)" if local.strftime("%H:%M") >= HORA_CIERRE else "")
+        f"Horario: atendemos todos los días de {HORA_APERTURA} a {HORA_CIERRE}"
+        + (" (en este momento estamos cerrados)" if not (HORA_APERTURA <= local.strftime("%H:%M") < HORA_CIERRE) else "")
         + f". Teléfono y WhatsApp: {TELEFONO}.",
         "Tamaños: Personal (25 cm, 1 persona), Mediana (33 cm, 2 personas), Familiar (40 cm, 4 personas).",
         "Pagos: tarjeta, PSE, Nequi, Daviplata o efectivo. Recoger en el local no tiene costo de envío.",
@@ -69,6 +70,13 @@ def datos_del_negocio(pizzas: list[dict], zonas: list[dict], ahora: datetime, se
     if zonas:
         tarifas = "; ".join(f"hasta {Decimal(str(z['km_max'])).normalize():f} km {_pesos(z['precio'])}" for z in zonas)
         lineas.append(f"Domicilio según distancia: {tarifas}.")
+    vendidas = sorted((p for p in pizzas if (p.get("unidades_entregadas") or 0) > 0),
+                      key=lambda p: -p["unidades_entregadas"])[:3]
+    if vendidas:
+        lineas.append("Más vendidas (por unidades entregadas): "
+                      + ", ".join(f"{p['nombre']} ({p['unidades_entregadas']} u.)" for p in vendidas) + ".")
+    else:
+        lineas.append("Todavía no hay pedidos entregados: no afirmes que una pizza es la más vendida; puedes sugerir las destacadas de la casa.")
     lineas.append("Pizzas disponibles hoy (precio por tamaño):")
     for p in pizzas:
         tamanos = ", ".join(f"{v['nombre']} {_pesos(v['precio'])}" for v in (p.get("variantes") or []))

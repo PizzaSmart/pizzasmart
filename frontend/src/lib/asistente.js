@@ -1,6 +1,7 @@
 /** Lógica pura del asistente guiado (T3-08, HU-08/HU-09). Textos y reglas del documento
  *  «Flujo conversacional del asistente» y «Tarjetas de recomendación» (diseño, Sprint 3).
  *  Sin React ni red: el diálogo y el cálculo local de recomendaciones se prueban solos. */
+import { HORA_CIERRE as CIERRE, HORA_APERTURA as APERTURA } from "./horario.js";
 import { precio } from "./formato.js";
 
 export const TELEFONO = "+57 601 555 0198";
@@ -209,13 +210,13 @@ export function consultaLocal({ productos, si, no, presupuesto, personas }) {
  * usan los datos fijos de abajo, que son los mismos del catálogo, el checkout y la base de datos.
  * ------------------------------------------------------------------------------------------- */
 export const ZONA_HORARIA = "America/Bogota";
-export const HORA_CIERRE = "23:00"; // la misma que muestra la portada («Abierto ahora · hasta las 23:00»)
+export { HORA_CIERRE, HORA_APERTURA } from "./horario.js"; // la misma que muestra la portada
 
 export const NEGOCIO = {
   tamanos: "Manejamos tres tamaños: Personal (25 cm, para 1 persona), Mediana (33 cm, para 2) y Familiar (40 cm, para 4).",
   domicilio: "El domicilio cuesta según la distancia: $ 5.000 hasta 3 km, $ 7.500 hasta 6 km, $ 11.000 hasta 10 km y $ 15.000 hasta 15 km. Si recoges en el local, el envío es gratis.",
   pagos: "Puedes pagar con tarjeta, PSE, Nequi, Daviplata o en efectivo.",
-  horario: `Hoy atendemos hasta las ${HORA_CIERRE}.`,
+  horario: `Atendemos todos los días de ${APERTURA} a ${CIERRE}, hora de Colombia.`,
   contacto: `Puedes llamarnos o escribirnos al ${TELEFONO}.`,
   menu: "En el menú están todas nuestras pizzas con sus ingredientes, tamaños y precios. Yo te ayudo a escoger según tus gustos, presupuesto y número de personas.",
   pedido: `Puedes ver el estado de tus pedidos en «Mis pedidos» con tu cuenta. Si algo salió mal con un pedido, llámanos al ${TELEFONO}.`,
@@ -260,7 +261,7 @@ export function horaColombia(ahora = new Date()) {
 /** true desde la hora de cierre hasta la medianoche (hora de Colombia). */
 export function yaCerro(ahora = new Date()) {
   const [h, m] = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: ZONA_HORARIA }).format(ahora).split(":").map(Number);
-  const [hc, mc] = HORA_CIERRE.split(":").map(Number);
+  const [hc, mc] = CIERRE.split(":").map(Number);
   return h * 60 + m >= hc * 60 + mc;
 }
 
@@ -277,7 +278,7 @@ const INTENCIONES = [
   ["domicilio", /\b(domicilio|domicilios|envio|envios|delivery|a domicilio|cuanto cobran por (llevar|enviar)|recoger|cobertura)\b/],
   ["pagos", /\b(pago|pagos|pagar|nequi|daviplata|pse|tarjeta|efectivo|transferencia|medios? de pago)\b/],
   ["tamanos", /\b(tamano|tamanos|medida|medidas|centimetros|cm|porciones|cuantas personas (come|alcanza))\b/],
-  ["pedido", /\b(mi pedido|mis pedidos|estado del pedido|donde va|no ha llegado|no llego|reclamo|queja)\b/],
+  ["pedido", /\b(mi pedido|mis pedidos|mi orden|mi pizza (ya|esta|no)|estado del pedido|estado de mi|donde va|donde esta mi|como va (mi|el|la)|ya (salio|esta listo|esta lista|llego)|no ha llegado|no llego|cuanto (demora|tarda|falta)|cuando (llega|me llega)|pedido que hice|pedido ya hecho|reclamo|queja)\b/],
   ["promociones", /\b(promo|promocion|promociones|descuento|descuentos|cupon|cupones|oferta|ofertas)\b/],
   ["contacto", /\b(telefono|whatsapp|celular|llamar|numero de contacto|contacto|direccion del local|donde quedan|ubicacion)\b/],
   ["menu", /\b(menu|carta|que pizzas (hay|tienen|venden)|que venden|sabores|bebidas|gaseosa|postres?)\b/],
@@ -317,7 +318,7 @@ export function clasificarMensaje(texto, paso = 0, ahora = new Date(), azar = ()
   if (esRespuestaValida(paso, t)) return { tipo: "respuesta" };
 
   const intencion = INTENCIONES.find(([, re]) => re.test(t))?.[0];
-  if (intencion === "hora") return { tipo: "hora", texto: `Son las ${horaColombia(ahora)} (hora de Colombia). ${yaCerro(ahora) ? `Por hoy ya cerramos: atendemos hasta las ${HORA_CIERRE}.` : NEGOCIO.horario}` };
+  if (intencion === "hora") return { tipo: "hora", texto: `Son las ${horaColombia(ahora)} (hora de Colombia). ${yaCerro(ahora) ? `Por hoy ya cerramos: atendemos de ${APERTURA} a ${CIERRE}.` : NEGOCIO.horario}` };
   if (intencion === "fecha") return { tipo: "fecha", texto: `Hoy es ${fechaColombia(ahora)}.` };
   if (intencion === "saludo") return { tipo: "saludo", texto: elegir(VARIANTES.saludo, azar) };
   if (intencion === "gracias") return { tipo: "gracias", texto: elegir(VARIANTES.gracias, azar) };
@@ -346,7 +347,32 @@ export function clasificarMensaje(texto, paso = 0, ahora = new Date(), azar = ()
 
 /** Tipos de mensaje que contesta la IA generativa cuando está disponible (T4-14). La hora, la fecha, los
  *  saludos, los agradecimientos y los llamados al respeto siempre los contestan las reglas: son exactos e inmediatos. */
-export const usaIa = (c) => c.tipo === "atencion" || c.tipo === "fuera_de_tema" || c.pregunta === true;
+export const usaIa = (c) => !esPreguntaDePedido(c) && (c.tipo === "atencion" || c.tipo === "fuera_de_tema" || c.pregunta === true);
+
+/** «¿cómo va mi pedido?»: la contesta el chat con los datos reales del cliente (GET /pedidos/mis), no la IA ni un texto fijo. */
+export const esPreguntaDePedido = (c) => c.tipo === "atencion" && c.tema === "pedido";
+
+const codigoDe = (p) => p.codigo ?? `PS-${String(p.id).padStart(4, "0")}`;
+const TEXTO_ESTADO = {
+  PENDIENTE: (c) => `Tu pedido ${c} está pendiente: ya lo recibimos y pronto empezamos a prepararlo.`,
+  EN_PREPARACION: (c) => `Tu pedido ${c} ya está en preparación: estamos armando tus pizzas.`,
+};
+
+/** Respuesta del chat sobre el pedido del cliente. `pedidos` es la lista de GET /pedidos/mis (o null si no hay sesión).
+ *  Solo existen los estados Pendiente, En preparación y Entregado: nunca se afirma que algo «va en camino». */
+export function respuestaPedido({ usuario, pedidos }) {
+  if (!usuario) return "Para decirte cómo va tu pedido necesito saber quién eres: inicia sesión y te cuento. También lo ves en «Mis pedidos».";
+  if (usuario.rol !== "CLIENTE") return "Los pedidos del local los ves y los actualizas desde el panel, en la sección «Pedidos».";
+  const lista = [...(pedidos ?? [])].sort((a, b) => b.id - a.id);
+  if (!lista.length) return "Aún no has realizado ningún pedido, así que no tienes ninguno pendiente. Cuando hagas uno, aquí te cuento cómo va.";
+  const activos = lista.filter((p) => p.estado !== "ENTREGADO");
+  if (!activos.length) return `No tienes pedidos pendientes. Tu último pedido, ${codigoDe(lista[0])}, ya fue entregado.`;
+  const frase = (p) => (TEXTO_ESTADO[p.estado] ?? (() => `Tu pedido ${codigoDe(p)} está ${String(p.estado).toLowerCase()}.`))(codigoDe(p));
+  if (activos.length === 1) return `${frase(activos[0])} Lo ves en «Mis pedidos».`;
+  const etiqueta = { PENDIENTE: "pendiente", EN_PREPARACION: "en preparación" };
+  const resumen = activos.slice(0, 3).map((p) => `${codigoDe(p)} está ${etiqueta[p.estado] ?? String(p.estado).toLowerCase()}`).join("; ");
+  return `Tienes ${activos.length} pedidos en curso: ${resumen}. Los ves en «Mis pedidos».`;
+}
 
 /* ---------------------------------------------------------------------------------------------
  * Ritmo de la conversación: el asistente «piensa» antes de contestar. La espera depende de lo que

@@ -124,9 +124,20 @@ def test_revisar_salida_limpia_y_recorta():
 
 def test_hora_de_colombia_en_las_instrucciones():
     s = servicio.instrucciones([], [], datetime(2026, 12, 14, 4, 3, tzinfo=timezone.utc), None)
-    assert "13/12/2026 11:03 PM" in s and "por hoy ya cerramos" in s
+    assert "13/12/2026 11:03 PM" in s and "estamos cerrados" in s and "de 12:00 a 23:00" in s
     antes = servicio.instrucciones([], [], datetime(2026, 12, 14, 1, 30, tzinfo=timezone.utc), None)
-    assert "por hoy ya cerramos" not in antes
+    assert "estamos cerrados" not in antes
+    madrugada = servicio.instrucciones([], [], datetime(2026, 12, 14, 14, 0, tzinfo=timezone.utc), None)  # 09:00 en Colombia
+    assert "estamos cerrados" in madrugada
+
+
+def test_mas_vendidas_en_las_instrucciones_solo_si_hay_ventas():
+    base = {"nombre": "Pamplona", "categoria": "Clásicas", "ingredientes": ["queso"], "variantes": []}
+    con = servicio.instrucciones([{**base, "unidades_entregadas": 12}, {**base, "nombre": "Diablo", "unidades_entregadas": 0}],
+                                 [], datetime(2026, 12, 14, 20, 0, tzinfo=timezone.utc), None)
+    assert "Más vendidas (por unidades entregadas): Pamplona (12 u.)" in con and "Diablo (0" not in con
+    sin = servicio.instrucciones([{**base, "unidades_entregadas": 0}], [], datetime(2026, 12, 14, 20, 0, tzinfo=timezone.utc), None)
+    assert "no afirmes que una pizza es la más vendida" in sin
 
 
 @pytest.mark.parametrize("entrada,esperado", [

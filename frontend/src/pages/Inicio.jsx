@@ -1,3 +1,4 @@
+import { textoInsignia } from "../lib/horario.js";
 import { useNavigate } from "react-router-dom";
 import { Link } from "react-router-dom";
 import { Flecha } from "../components/Iconos.jsx";
@@ -18,9 +19,9 @@ export default function Inicio() {
     <>
       <section className="hero" id="inicio">
         <div className="hero-copy">
-          <div className="open-pill"><span />Abierto ahora · hasta las 23:00</div>
+          <div className="open-pill"><span />{textoInsignia()}</div>
           <h1>Pizza artesanal,<br />hecha <em>al momento.</em></h1>
-          <p className="hero-text">Elige tu pizza, personaliza la masa y sigue tu pedido en tiempo real, desde el horno hasta tu puerta.</p>
+          <p className="hero-text">Elige tu pizza, pídela a domicilio o para recoger y consulta el estado de tu pedido desde tu cuenta.</p>
           <div className="hero-actions">
             <button className="button button-primary" onClick={() => ir("/menu")}>Pedir ahora <Flecha /></button>
           </div>

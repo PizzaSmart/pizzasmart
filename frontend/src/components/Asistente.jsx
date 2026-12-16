@@ -2,11 +2,13 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { cargarCatalogoCompleto, pedirRecomendaciones } from "../api/recomendaciones.js";
 import { masVendidas } from "../api/ventas.js";
+import { listarMisPedidos } from "../api/pedidos.js";
+import { useAuth } from "../context/AuthContext.jsx";
 import { normalizarRanking, textoUnidades } from "../lib/ventas.js";
 import { iaSigueDisponible, preguntarIa } from "../api/asistente.js";
 import "./Asistente.css";
 import { IconoPizza } from "./Iconos.jsx";
-import { PASO_DE_CAMPO, RAPIDAS, TEXTOS, clasificarMensaje, consultaLocal, etiquetaPensando, sinIngredientes, tiempoDePensar, usaIa } from "../lib/asistente.js";
+import { PASO_DE_CAMPO, RAPIDAS, TEXTOS, clasificarMensaje, consultaLocal, TELEFONO, esPreguntaDePedido, etiquetaPensando, respuestaPedido, sinIngredientes, tiempoDePensar, usaIa } from "../lib/asistente.js";
 
 // En las pruebas el asistente contesta de inmediato; en la tienda «piensa» un momento (ver RITMO en asistente.js).
 const RITMO_POR_DEFECTO = import.meta.env?.MODE === "test" ? () => 0 : tiempoDePensar;
@@ -21,6 +23,7 @@ const PREGUNTAS = [TEXTOS.saludo, TEXTOS.p2, TEXTOS.p3];
  *  un 422 trae el mensaje del asistente en detalles[0].mensaje y el chat vuelve a la pregunta de ese campo. */
 export default function Asistente({ abierto, onCerrar, onAbrir, ritmo = RITMO_POR_DEFECTO }) {
   const navegar = useNavigate();
+  const { usuario } = useAuth() ?? {};
   const idRef = useRef(0);
   const catalogoRef = useRef(null);
   const finRef = useRef(null);
@@ -203,9 +206,14 @@ export default function Asistente({ abierto, onCerrar, onAbrir, ritmo = RITMO_PO
     // los botones rápidos y el campo de texto siguen mostrando en qué paso va la conversación.
     if (!conflicto) {
       const c = clasificarMensaje(respuesta, paso, new Date(), Math.random);
+      if (esPreguntaDePedido(c)) return contestarPedido();
       if (c.tipo !== "respuesta" || c.pregunta) {
         const deIa = usaIa(c) ? await contestarConIa(respuesta) : null;
         if (deIa === false) return; // se reinició mientras pensaba
+        if (deIa === null && c.tipo === "respuesta" && c.pregunta && respuesta.split(/\s+/).length > 3) { // pregunta libre y la IA no contestó: no se toma como respuesta del paso
+          setPensando(false);
+          return agregar({ rol: "bot", error: true, texto: `Ahora no puedo responder esa pregunta. Puedes reintentar en unos segundos, seguir con las preguntas guiadas o llamarnos al ${TELEFONO}.`, acciones: [{ texto: "Reintentar", alHacer: () => responder(respuesta) }] });
+        }
         if (deIa === null && c.tipo === "respuesta") { setPensando(false); return guardarRespuesta(respuesta); } // sin IA: como antes
         if (deIa === null && !(await pausa(c.tipo, respuesta))) return;
         setPensando(false);
@@ -213,6 +221,21 @@ export default function Asistente({ abierto, onCerrar, onAbrir, ritmo = RITMO_PO
       }
     }
     return guardarRespuesta(respuesta);
+  }
+
+  /** Estado real del pedido del cliente (GET /pedidos/mis). Sin sesión o sin pedidos se explica con claridad. */
+  async function contestarPedido() {
+    const turno = turnoRef.current;
+    setPensando("Revisando tu pedido…");
+    let pedidos = null;
+    let falla = false;
+    if (usuario?.rol === "CLIENTE") {
+      try { pedidos = await listarMisPedidos(); } catch { falla = true; }
+    }
+    if (turno !== turnoRef.current) return;
+    setPensando(false);
+    if (falla) return agregar({ rol: "bot", error: true, texto: "No pude consultar tu pedido en este momento. Revisa en «Mis pedidos» o inténtalo de nuevo en unos segundos.", acciones: [{ texto: "Reintentar", alHacer: contestarPedido }] });
+    return agregar({ rol: "bot", texto: respuestaPedido({ usuario, pedidos }) });
   }
 
   /** Pide la respuesta a la IA (T4-14). Devuelve el texto, null si hay que usar las reglas o false si se reinició. */
