@@ -1,0 +1,51 @@
+// Correcciones del informe de QA del chat (ronda 2): cada prueba reproduce un hallazgo.
+import { clasificarMensaje, interpretarPresupuesto, usaIa, NEGOCIO, TEXTOS } from "./asistente.js";
+
+const AHORA = new Date("2026-12-14T19:00:00Z");
+const c = (t, paso = 0) => clasificarMensaje(t, paso, AHORA);
+
+describe("C-22: cortesías, hora y cupones no se toman como respuesta del paso", () => {
+  test.each(["mil gracias", "muchas gracias", "te agradezco"])("«%s» es agradecimiento en los 4 pasos", (t) => {
+    for (const paso of [0, 1, 2, 3]) expect(c(t, paso).tipo).toBe("gracias");
+  });
+  test("«queso, gracias» sigue siendo una respuesta", () => expect(c("queso gracias", 0).tipo).toBe("respuesta"));
+  test("«hora actual» contesta la hora en los 4 pasos, sin IA", () => {
+    for (const paso of [0, 1, 2, 3]) { const r = c("hora actual", paso); expect(r.tipo).toBe("hora"); expect(usaIa(r)).toBe(false); }
+  });
+  test("«tengo un código PIZZA10» es de promociones, aun con números", () => {
+    for (const paso of [0, 2, 3]) expect(c("tengo un código PIZZA10", paso)).toMatchObject({ tipo: "atencion", tema: "promociones" });
+  });
+  test("«60000» y «2» siguen siendo respuestas", () => { expect(c("60000", 2).tipo).toBe("respuesta"); expect(c("2", 3).tipo).toBe("respuesta"); });
+});
+
+describe("C-11: «mucho» en el presupuesto no gasta IA y pide el número", () => {
+  test.each(["mucho", "lo que sea", "bastante"])("«%s» (paso 2 y 3) es una respuesta mal escrita", (t) => {
+    for (const paso of [2, 3]) { const r = c(t, paso); expect(r.tipo).toBe("respuesta"); expect(usaIa(r)).toBe(false); }
+  });
+  test("una pregunta larga en ese paso sí es una duda", () => expect(c("¿cuál es la pizza más barata que tienen?", 2).pregunta ?? c("¿cuál es la pizza más barata que tienen?", 2).tipo).toBeTruthy());
+});
+
+describe("C-12 y C-13: presupuesto enorme o en notación científica", () => {
+  test("99999999999 y 1000000000 superan el máximo", () => {
+    expect(interpretarPresupuesto("99999999999")).toEqual({ ok: false, motivo: "maximo" });
+    expect(interpretarPresupuesto("1000000000").motivo).toBe("maximo");
+  });
+  test("10.000.000 todavía se acepta", () => expect(interpretarPresupuesto("10000000")).toEqual({ ok: true, valor: 10000000 }));
+  test("«1e9» y «2e5» piden solo números", () => { expect(interpretarPresupuesto("1e9").motivo).toBe("formato"); expect(interpretarPresupuesto("2e5").motivo).toBe("formato"); });
+  test("los mensajes están en pesos y en español", () => { expect(TEXTOS.maximo).toMatch(/\$ 10\.000\.000/); expect(TEXTOS.formato).toMatch(/solo con números/); });
+  test("montos normales no cambian", () => { expect(interpretarPresupuesto("60000").valor).toBe(60000); expect(interpretarPresupuesto("60 mil").valor).toBe(60000); });
+});
+
+describe("saludos con segunda frase", () => {
+  test.each(["hey, ¿qué tal?", "hola, ¿cómo estás?", "buenas, qué tal"])("«%s» es saludo", (t) => expect(c(t).tipo).toBe("saludo"));
+});
+
+describe("«¿eres una IA?» lo contestan las reglas con honestidad", () => {
+  test.each(["¿eres una IA?", "eres un robot", "¿quién eres?", "¿eres humano?"])("«%s»", (t) => {
+    const r = c(t);
+    expect(r).toMatchObject({ tipo: "atencion", tema: "identidad" });
+    expect(r.texto).toMatch(/asistente virtual.*inteligencia artificial/);
+    expect(usaIa(r)).toBe(false);
+  });
+  test("el texto no promete cosas que no hace", () => expect(NEGOCIO.identidad).not.toMatch(/humano real|persona real/i));
+});

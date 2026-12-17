@@ -184,3 +184,10 @@ def test_la_ubicacion_del_local_va_en_las_instrucciones():
 def test_sin_local_configurado_no_se_inventa_ninguna_direccion():
     s = servicio.instrucciones([], [], datetime(2026, 12, 14, 18, 0, tzinfo=timezone.utc), None, None)
     assert "Ubicación del local" not in s
+
+
+def test_el_contexto_no_inventa_whatsapp_y_limita_el_ranking():
+    """QA ronda 2 (C-23, C-42): el sitio no publica WhatsApp, y la IA debe citar solo la línea «Más vendidas»."""
+    datos = servicio.datos_del_negocio([], [], datetime(2026, 12, 14, 19, 0, tzinfo=timezone.utc))
+    assert "no tenemos WhatsApp" in datos and "y WhatsApp" not in datos
+    assert "cita exactamente la línea «Más vendidas»" in servicio.REGLAS

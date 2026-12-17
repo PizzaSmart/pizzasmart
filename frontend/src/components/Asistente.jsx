@@ -8,7 +8,7 @@ import { normalizarRanking, textoUnidades } from "../lib/ventas.js";
 import { iaSigueDisponible, preguntarIa } from "../api/asistente.js";
 import "./Asistente.css";
 import { IconoPizza } from "./Iconos.jsx";
-import { PASO_DE_CAMPO, RAPIDAS, TEXTOS, clasificarMensaje, consultaLocal, TELEFONO, esPreguntaDePedido, etiquetaPensando, respuestaPedido, sinIngredientes, tiempoDePensar, usaIa } from "../lib/asistente.js";
+import { PASO_DE_CAMPO, RAPIDAS, interpretarPresupuesto, TEXTOS, clasificarMensaje, consultaLocal, TELEFONO, esPreguntaDePedido, etiquetaPensando, respuestaPedido, sinIngredientes, tiempoDePensar, usaIa } from "../lib/asistente.js";
 
 // En las pruebas el asistente contesta de inmediato; en la tienda «piensa» un momento (ver RITMO en asistente.js).
 const RITMO_POR_DEFECTO = import.meta.env?.MODE === "test" ? () => 0 : tiempoDePensar;
@@ -114,6 +114,11 @@ export default function Asistente({ abierto, onCerrar, onAbrir, ritmo = RITMO_PO
     setPensando(etiquetaPensando("recomendar"));
     try {
       let r;
+      // «1e9» o un monto de miles de millones: se corrige aquí con un mensaje claro, sin pasar por el servidor.
+      const rp = interpretarPresupuesto(d.presupuesto);
+      if (!rp.ok && (rp.motivo === "formato" || rp.motivo === "maximo")) {
+        return corregir(Object.assign(new Error(TEXTOS[rp.motivo]), { status: 422, detalles: [{ campo: "presupuesto", mensaje: TEXTOS[rp.motivo] }] }), d);
+      }
       try {
         r = await pedirRecomendaciones({ ingredientes_si: [d.si], ingredientes_no: [d.no], presupuesto: d.presupuesto, personas: d.personas }, { signal: control.signal });
       } catch (e) {
@@ -177,7 +182,7 @@ export default function Asistente({ abierto, onCerrar, onAbrir, ritmo = RITMO_PO
     const alternativas = (r.alternativas ?? []).slice(0, 3);
     const acciones = [{ texto: "Ajustar respuestas", alHacer: reiniciar }, { texto: "Ver el menú completo", alHacer: irAlMenu }];
     if (recs.length) agregar({ rol: "bot", texto: r.mensaje, tarjetas: recs, aviso });
-    else agregar({ rol: "bot", texto: r.mensaje, tarjetas: alternativas.length ? alternativas : undefined, aviso, acciones });
+    else agregar({ rol: "bot", texto: alternativas.length ? TEXTOS.sinResultadosCercanas : r.mensaje, tarjetas: alternativas.length ? alternativas : undefined, aviso, acciones });
     setPaso(4);
   }
 
@@ -355,7 +360,7 @@ export default function Asistente({ abierto, onCerrar, onAbrir, ritmo = RITMO_PO
                   </div>
                 )}
                 <form className="chat-input" onSubmit={(e) => { e.preventDefault(); refocoRef.current = Boolean(texto.trim()); responder(texto); }}>
-                  <input ref={campoRef} value={texto} onChange={(e) => setTexto(e.target.value)} placeholder={conflicto ? "Sí lo quiero / No lo quiero" : placeholder} aria-label="Tu respuesta" disabled={Boolean(pensando)} />
+                  <input ref={campoRef} value={texto} onChange={(e) => setTexto(e.target.value)} placeholder={conflicto ? "Sí lo quiero / No lo quiero" : placeholder} aria-label="Tu respuesta" maxLength={500} disabled={Boolean(pensando)} />
                   <button type="submit" aria-label="Enviar" disabled={Boolean(pensando)}>Enviar</button>
                 </form>
               </>
