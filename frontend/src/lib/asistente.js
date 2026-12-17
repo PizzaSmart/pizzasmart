@@ -227,6 +227,7 @@ export const NEGOCIO = {
   menu: "En el menú están todas nuestras pizzas con sus ingredientes, tamaños y precios. Yo te ayudo a escoger según tus gustos, presupuesto y número de personas.",
   pedido: `Puedes ver el estado de tus pedidos en «Mis pedidos» con tu cuenta. Si algo salió mal con un pedido, llámanos al ${TELEFONO}.`,
   promociones: "Si tienes un cupón de descuento, lo aplicas al pagar en el carrito.",
+  masvendidas: "Puedes ver las pizzas más vendidas con el botón «Ver las más vendidas» del chat, o en el menú.",
   identidad: "Soy el asistente virtual de PizzaSmart, una inteligencia artificial que te ayuda a elegir tu pizza y a resolver dudas sobre menú, pagos y domicilios. ¿Seguimos con tu pedido?",
 };
 
@@ -286,6 +287,7 @@ const INTENCIONES = [
   ["pagos", /\b(pago|pagos|pagar|nequi|daviplata|pse|tarjeta|efectivo|transferencia|medios? de pago)\b/],
   ["tamanos", /\b(tamano|tamanos|medida|medidas|centimetros|cm|porciones|cuantas personas (come|alcanza))\b/],
   ["pedido", /\b(mi pedido|mis pedidos|mi orden|mi pizza (ya|esta|no)|estado del pedido|estado de mi|donde va|donde esta mi|como va (mi|el|la)|ya (salio|esta listo|esta lista|llego)|no ha llegado|no llego|cuanto (demora|tarda|falta)|cuando (llega|me llega)|pedido que hice|pedido ya hecho|reclamo|queja)\b/],
+  ["masvendidas", /\b(mas|mejor)\s+(vendid|pedid|popular|compr)\w*|\bfavorit\w*/],
   ["promociones", /\b(promo|promocion|promociones|descuento|descuentos|cupon|cupones|codigo|oferta|ofertas)\b/],
   ["contacto", /\b(telefono|whatsapp|celular|llamar|numero de contacto|contacto|direccion del local|donde quedan|ubicacion)\b/],
   ["menu", /\b(menu|carta|que pizzas (hay|tienen|venden)|que venden|sabores|bebidas|gaseosa|postres?)\b/],
@@ -325,7 +327,7 @@ export function clasificarMensaje(texto, paso = 0, ahora = new Date(), azar = ()
   if (OFENSAS.test(t)) return { tipo: "respeto", texto: elegir(VARIANTES.respeto, azar) };
   const intencion = INTENCIONES.find(([, re]) => re.test(t))?.[0];
   // «mil gracias», «hora actual», «tengo un código PIZZA10» llevan números o «mil» pero no son la respuesta del paso.
-  const fuerte = ["hora", "fecha", "gracias", "saludo", "identidad"].includes(intencion) || (intencion === "promociones" && /codigo|cupon/.test(t));
+  const fuerte = ["hora", "fecha", "gracias", "saludo", "identidad", "masvendidas"].includes(intencion) || (intencion === "promociones" && /codigo|cupon/.test(t));
   if (!fuerte && esRespuestaValida(paso, t)) return { tipo: "respuesta" };
   if (intencion === "hora") return { tipo: "hora", texto: `Son las ${horaColombia(ahora)} (hora de Colombia). ${yaCerro(ahora) ? `Por hoy ya cerramos: atendemos de ${APERTURA} a ${CIERRE}.` : NEGOCIO.horario}` };
   if (intencion === "fecha") return { tipo: "fecha", texto: `Hoy es ${fechaColombia(ahora)}.` };

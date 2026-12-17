@@ -12,6 +12,7 @@ Las recomendaciones de pizzas NO pasan por aquí: siguen en el motor de reglas (
 from __future__ import annotations
 
 import re
+import unicodedata
 from datetime import datetime
 from decimal import Decimal
 from zoneinfo import ZoneInfo
@@ -83,6 +84,44 @@ def datos_del_negocio(pizzas: list[dict], zonas: list[dict], ahora: datetime, se
         ingredientes = ", ".join(p.get("ingredientes") or [])
         lineas.append(f"- {p['nombre']} ({p.get('categoria', '')}): {ingredientes}. {tamanos}.")
     return "\n".join(lineas)
+
+
+_MAS_VENDIDAS = re.compile(r"\b(mas|mejor)\s+(vendid|pedid|popular|compr)|\b(favorit|top)", re.IGNORECASE)
+_PLURAL = re.compile(r"\b(tres|3|cuales son|top|pizzas|vendidas|pedidas|populares|favoritas)\b", re.IGNORECASE)
+
+
+def _sin_tildes(t: str) -> str:
+    return "".join(c for c in unicodedata.normalize("NFD", t) if unicodedata.category(c) != "Mn").lower()
+
+
+def respuesta_mas_vendidas(mensaje: str, pizzas: list[dict]) -> str | None:
+    """Respuesta fija (sin IA) a «¿cuál es la más vendida?»: sale del mismo conteo del ranking real
+    (solo pedidos ENTREGADO), así que nunca cita una pizza que no esté en él. None si la pregunta es otra."""
+    t = _sin_tildes(mensaje)
+    if not _MAS_VENDIDAS.search(t):
+        return None
+
+    def precio_desde(p):
+        try:
+            return min(Decimal(str(v["precio"])) for v in p.get("variantes") or [])
+        except (KeyError, ValueError, ArithmeticError):
+            return Decimal("0")
+
+    vendidas = sorted((p for p in pizzas if (p.get("unidades_entregadas") or 0) > 0),
+                      key=lambda p: (-p["unidades_entregadas"], precio_desde(p), _sin_tildes(p["nombre"])))
+    if not vendidas:
+        return "Todavía no hay pedidos entregados, así que no puedo decirte cuál es la más vendida. En el menú están las destacadas de la casa."
+
+    def u(n):
+        return f"{n} {'unidad entregada' if n == 1 else 'unidades entregadas'}"
+
+    if not _PLURAL.search(t) or len(vendidas) == 1:
+        p = vendidas[0]
+        return f"La más vendida es la {p['nombre']}, con {u(p['unidades_entregadas'])}."
+    top = vendidas[:3]
+    partes = [f"{p['nombre']} ({u(p['unidades_entregadas'])})" for p in top]
+    lista = partes[0] if len(partes) == 1 else ", ".join(partes[:-1]) + " y " + partes[-1]
+    return f"Las más vendidas son: {lista}."
 
 
 def instrucciones(pizzas: list[dict], zonas: list[dict], ahora: datetime, paso: int | None, sede: dict | None = None) -> str:

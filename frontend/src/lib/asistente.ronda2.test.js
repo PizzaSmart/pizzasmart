@@ -49,3 +49,10 @@ describe("«¿eres una IA?» lo contestan las reglas con honestidad", () => {
   });
   test("el texto no promete cosas que no hace", () => expect(NEGOCIO.identidad).not.toMatch(/humano real|persona real/i));
 });
+
+describe("C-42: «más vendidas» es una pregunta, no una respuesta del paso", () => {
+  test.each(["¿cuáles son las tres pizzas más vendidas?", "¿cuál es la más vendida?", "las más pedidas", "cuál es la favorita"])("«%s» en los 4 pasos va a atención (el servidor la contesta con el ranking real)", (t) => {
+    for (const paso of [0, 1, 2, 3]) expect(c(t, paso)).toMatchObject({ tipo: "atencion", tema: "masvendidas" });
+  });
+  test("si no hay IA, el texto de respaldo manda al botón", () => expect(NEGOCIO.masvendidas).toMatch(/Ver las más vendidas/));
+});
