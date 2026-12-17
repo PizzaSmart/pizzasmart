@@ -26,6 +26,8 @@ export default function Header() {
         {usuario?.rol !== "EMPLEADO" && <Link to="/menu" className={actual(pathname === "/menu" || pathname.startsWith("/pizza/"))}>Menú</Link>}
         {usuario && !esPersonal(usuario.rol) && <Link to="/pedidos" className={actual(pathname.startsWith("/pedidos"))}>Mis pedidos</Link>}
         {usuario && esPersonal(usuario.rol) && <Link to="/panel" className={actual(pathname.startsWith("/panel"))}>Panel</Link>}
+        {/* En el celular el botón «Registrarse» de la cabecera se oculta por espacio: aquí queda a un toque (H-15). */}
+        {!usuario && <button type="button" className="nav-register" onClick={abrirRegistro}>Registrarse</button>}
       </nav>
       <div className="header-actions">
         {usuario ? (

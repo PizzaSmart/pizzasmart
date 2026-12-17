@@ -4,7 +4,8 @@ import { Link } from "react-router-dom";
 import { Flecha } from "./Iconos.jsx";
 import SeccionesOscurecen from "./SeccionesOscurecen.jsx";
 
-const CORREO_VALIDO = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+const MAX_CORREO = 150; // el mismo tope que el servidor usa para los correos
+const CORREO_VALIDO = /^[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}$/;
 
 /** «¿Quieres novedades?»: valida el correo y, al enviar, reemplaza el campo por un agradecimiento.
  *  Es una versión de demostración: el correo no se guarda en ningún servidor. */
@@ -15,7 +16,8 @@ function Novedades() {
 
   const enviar = (e) => {
     e.preventDefault();
-    if (!CORREO_VALIDO.test(correo.trim())) { setError("Escribe un correo válido, por ejemplo tu@email.com."); return; }
+    const limpio = correo.trim();
+    if (limpio.length > MAX_CORREO || !CORREO_VALIDO.test(limpio)) { setError("Escribe un correo válido, por ejemplo tu@email.com."); return; }
     setError(""); setCorreo(""); setListo(true);
   };
 
@@ -29,7 +31,7 @@ function Novedades() {
   return (
     <form className="newsletter-form" onSubmit={enviar} noValidate>
       <div className="newsletter">
-        <input type="email" value={correo} onChange={(e) => { setCorreo(e.target.value); setError(""); }} placeholder="tu@email.com"
+        <input type="email" maxLength={MAX_CORREO + 20} value={correo} onChange={(e) => { setCorreo(e.target.value); setError(""); }} placeholder="tu@email.com"
           aria-label="Correo electrónico" aria-invalid={Boolean(error)} aria-describedby={error ? "novedades-error" : undefined} autoComplete="email" />
         <button type="submit" aria-label="Suscribirme"><Flecha /></button>
       </div>

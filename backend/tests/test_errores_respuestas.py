@@ -83,3 +83,29 @@ def test_base_de_datos_caida_a_mitad_de_la_peticion_da_503(caplog):
         error = formato_comun(cliente.get("/prueba/base-caida"), 503, "SERVICIO_NO_DISPONIBLE")
     assert "base de datos" in error["mensaje"]
     assert any("Base de datos no disponible" in r.getMessage() and "/prueba/base-caida" in r.getMessage() for r in caplog.records)
+
+
+def test_mensajes_de_validacion_en_espanol():
+    from pydantic import BaseModel, Field, ValidationError
+    from app.core.errores import mensaje_en_espanol
+
+    class M(BaseModel):
+        nombre: str = Field(min_length=1, max_length=5)
+        edad: int = Field(ge=1, le=10)
+
+    errores = {e["loc"][0] + ":" + e["type"]: mensaje_en_espanol(e)
+               for e in _errores(M, {"nombre": "abcdefgh", "edad": 99})}
+    assert errores["nombre:string_too_long"] == "Es demasiado largo: máximo 5 caracteres."
+    assert errores["edad:less_than_equal"] == "Debe ser menor o igual a 10."
+    faltan = [mensaje_en_espanol(e) for e in _errores(M, {})]
+    assert faltan == ["Este campo es obligatorio.", "Este campo es obligatorio."]
+    assert not any("String should" in m or "Field required" in m for m in faltan)
+
+
+def _errores(modelo, datos):
+    from pydantic import ValidationError
+    try:
+        modelo(**datos)
+    except ValidationError as exc:
+        return exc.errors()
+    return []
