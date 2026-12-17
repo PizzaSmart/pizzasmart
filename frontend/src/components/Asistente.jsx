@@ -46,6 +46,7 @@ export default function Asistente({ abierto, onCerrar, onAbrir, ritmo = RITMO_PO
   // botones de ingredientes, presupuesto o personas (no tienen que ver con lo que se está hablando); quedan «Ver las más
   // vendidas» y «Seguir con la recomendación», que retoma la pregunta guiada en que iba.
   const [modoLibre, setModoLibre] = useState(false);
+  const ultimoEnvioRef = useRef({ texto: "", en: 0 });
   const iaRef = useRef(true); // pasa a false si el servidor no tiene IA: no se vuelve a esperar por ella
   const turnoRef = useRef(0); // cambia al reiniciar: una respuesta que llega tarde de una conversación anterior se descarta
 
@@ -200,9 +201,13 @@ export default function Asistente({ abierto, onCerrar, onAbrir, ritmo = RITMO_PO
     else agregar({ rol: "bot", texto: TEXTOS.p4 });
   }
 
-  async function responder(valor) {
+  async function responder(valor, desdeBoton = false) {
     const respuesta = String(valor).trim();
     if (!respuesta || pensando) return;
+    // Doble clic rápido en un botón: el segundo envío idéntico (menos de 1 s después) se ignora.
+    const ahora = Date.now();
+    if (desdeBoton && ultimoEnvioRef.current.texto === respuesta && ahora - ultimoEnvioRef.current.en < 1000) return;
+    if (desdeBoton) ultimoEnvioRef.current = { texto: respuesta, en: ahora };
     setTexto("");
     agregar({ rol: "usuario", texto: respuesta });
 
@@ -303,7 +308,15 @@ export default function Asistente({ abierto, onCerrar, onAbrir, ritmo = RITMO_PO
     }
     if (paso === 0) return guardar("si", respuesta, 1);
     if (paso === 1) return guardar("no", respuesta, 2);
-    if (paso === 2) return guardar("presupuesto", respuesta, 3);
+    if (paso === 2) {
+      const rp = interpretarPresupuesto(respuesta);
+      if (!rp.ok) { // «0», «-5», «1e9»…: se corrige aquí, en la misma pregunta, sin avanzar a «personas»
+        if (!(await pausa("respuesta", respuesta))) return;
+        setPensando(false);
+        return agregar({ rol: "bot", texto: TEXTOS[rp.motivo] ?? TEXTOS.noEntendi });
+      }
+      return guardar("presupuesto", respuesta, 3);
+    }
     if (paso === 3) return guardar("personas", respuesta, 4);
   }
 
@@ -334,7 +347,7 @@ export default function Asistente({ abierto, onCerrar, onAbrir, ritmo = RITMO_PO
                         <article className="reco-card" key={`${s.producto_id}-${s.variante_id}`}>
                           {urlImagen(s.imagen_url) ? <img src={urlImagen(s.imagen_url)} alt={`Pizza ${s.nombre}`} /> : <div className="cat-noimg">Sin imagen</div>}
                           <div>
-                            <span className="reco-badge">{s.etiqueta}</span>
+                            <span className="reco-badge">{s.etiqueta === "Más entregada" ? "Popular" : s.etiqueta}</span>
                             <h3>{s.nombre} <small>· {s.cantidad > 1 ? `${s.cantidad} × ${s.tamano}` : s.tamano}</small></h3>
                             <strong>{precio(s.precio_unitario)}{s.cantidad > 1 ? <small> c/u · total {precio(s.total)}</small> : null}</strong>
                             <p>{s.razon}</p>
@@ -382,7 +395,7 @@ export default function Asistente({ abierto, onCerrar, onAbrir, ritmo = RITMO_PO
                   <button type="button" className="chip-top" onClick={verMasVendidas} disabled={Boolean(pensando)}>Ver las más vendidas</button>
                   {modoLibre && !conflicto
                     ? <button type="button" onClick={seguirGuiado} disabled={Boolean(pensando)}>Seguir con la recomendación</button>
-                    : rapidas.map((r) => <button key={r} type="button" onClick={() => responder(r)} disabled={Boolean(pensando)}>{etiquetaRapida(r)}</button>)}
+                    : rapidas.map((r) => <button key={r} type="button" onClick={() => responder(r, true)} disabled={Boolean(pensando)}>{etiquetaRapida(r)}</button>)}
                 </div>
               </>
             )}

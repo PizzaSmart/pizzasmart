@@ -52,9 +52,9 @@ test("flujo completo con el cálculo local: tarjetas con precio, motivo y botón
 test("presupuesto negativo: el mensaje aparece y el chat vuelve a la pregunta del presupuesto, sin repetir las demás", async () => {
   simular();
   abrir();
-  await decir("queso"); await decir("Ninguno"); await decir("-20000"); await decir("2");
+  await decir("queso"); await decir("Ninguno"); await decir("-20000");
   expect(await screen.findByText("El presupuesto no puede ser negativo. Corrígelo e indícame un valor mayor que cero.")).toBeInTheDocument();
-  await decir("60000");
+  await decir("60000"); await decir("2");
   expect(await screen.findByText("Margarita")).toBeInTheDocument();
 });
 
@@ -104,7 +104,7 @@ test("con el endpoint real: traduce las respuestas al contrato y pinta lo que de
   expect(screen.getByText("Margarita")).toBeInTheDocument();
   expect(screen.getByText("· Mediana")).toBeInTheDocument();
   expect(screen.getByText("$ 32.900")).toBeInTheDocument();
-  expect(screen.getByText("Más entregada")).toBeInTheDocument();
+  expect(screen.getByText("Popular")).toBeInTheDocument();
   expect(screen.getByText(/Lleva queso; no lleva cebolla/)).toBeInTheDocument();
   expect(screen.getByText(/No reconocí: zzz/)).toBeInTheDocument();
   const llamada = globalThis.fetch.mock.calls.find(([u]) => String(u).endsWith("/recomendaciones"));
@@ -426,4 +426,22 @@ test("con la IA disponible, un mensaje libre sobre una pizza (sin signos de preg
   expect(await screen.findByText("La Navarra lleva chorizo y mozzarella.")).toBeInTheDocument();
   expect(llamadas).toEqual([{ mensaje: "la pizza Navarra que trae", paso: 0 }]);
   expect(screen.queryByText(/Perfecto\. ¿Qué ingredientes no quieres/)).not.toBeInTheDocument();
+});
+
+test("presupuesto «0»: se rechaza en la misma pregunta, sin pasar a «personas»", async () => {
+  simular();
+  abrir();
+  await decir("queso"); await decir("Ninguno");
+  await decir("0");
+  expect(await screen.findByText(/Necesito un número mayor que cero para el presupuesto/)).toBeInTheDocument();
+  expect(screen.getByPlaceholderText("Ej. 60000")).toBeInTheDocument();
+});
+
+test("doble clic rápido en un botón rápido envía una sola vez", async () => {
+  simular();
+  abrir();
+  const boton = screen.getByRole("button", { name: "Queso" });
+  await userEvent.dblClick(boton);
+  await waitFor(() => expect(screen.getByText(/Perfecto\. ¿Qué ingredientes no quieres/)).toBeInTheDocument());
+  expect(screen.getAllByText("Queso", { selector: ".chat-msg.user > p" })).toHaveLength(1);
 });
