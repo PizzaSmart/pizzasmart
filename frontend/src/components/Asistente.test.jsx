@@ -372,27 +372,26 @@ test("un presupuesto escrito en una frase («Mi presupuesto es de 350.000») no 
   expect((await screen.findAllByRole("button", { name: "Ver detalle y pedir" })).length).toBeGreaterThan(0);
 });
 
-test("con IA activa las respuestas rápidas se esconden y se pueden mostrar con «Mostrar sugerencias»", async () => {
+test("después de una respuesta libre solo quedan «Ver las más vendidas» y «Seguir con la recomendación»; esta retoma la pregunta guiada", async () => {
   simularConIa(() => ok("La Margarita lleva tomate y fior di latte."));
   abrir();
-  expect(screen.getByRole("button", { name: "Ver las más vendidas" })).toBeInTheDocument(); // antes de que conteste la IA se ven
-  expect(screen.queryByRole("button", { name: /sugerencias/ })).not.toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Ver las más vendidas" })).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Chorizo" })).toBeInTheDocument(); // en la pregunta guiada sí hay ingredientes
   await decir("¿Cuál pizza lleva tomate?");
   await esperarRespuestaSinPregunta(/La Margarita lleva tomate/);
-  expect(screen.queryByRole("button", { name: "Ver las más vendidas" })).not.toBeInTheDocument();
-  await userEvent.click(screen.getByRole("button", { name: "Mostrar sugerencias" }));
   expect(screen.getByRole("button", { name: "Ver las más vendidas" })).toBeInTheDocument();
-  await userEvent.click(screen.getByRole("button", { name: "Ocultar sugerencias" }));
-  expect(screen.queryByRole("button", { name: "Ver las más vendidas" })).not.toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "Chorizo" })).not.toBeInTheDocument();
+  await userEvent.click(screen.getByRole("button", { name: "Seguir con la recomendación" }));
+  expect(screen.queryByRole("button", { name: "Seguir con la recomendación" })).not.toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Chorizo" })).toBeInTheDocument();
 });
 
-test("sin IA (503) las respuestas rápidas se quedan siempre a la vista y «Empezar de nuevo» las restablece", async () => {
-  simularConIa(() => caida);
+test("una respuesta de la IA que nombra una pizza del menú muestra su tarjeta con «Ver detalle y pedir»", async () => {
+  simularConIa(() => ok("Te recomiendo la Margarita, es muy clásica."));
   abrir();
-  await decir("cuéntame un chiste");
-  await esperarRespuestaSinPregunta(/PizzaSmart/);
-  expect(screen.getByRole("button", { name: "Ver las más vendidas" })).toBeInTheDocument();
-  expect(screen.queryByRole("button", { name: /sugerencias/ })).not.toBeInTheDocument();
+  await decir("¿Cuál me recomiendas para algo sencillo?");
+  await esperarRespuestaSinPregunta(/Te recomiendo la Margarita/);
+  expect(await screen.findByRole("button", { name: "Ver detalle y pedir" })).toBeInTheDocument();
 });
 
 test("si la IA falla con una pregunta libre sobre una pizza: avisa y reinicia con las preguntas por defecto", async () => {
