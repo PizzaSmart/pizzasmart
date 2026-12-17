@@ -124,6 +124,39 @@ MENSAJES_EN_ESPANOL = {
 }
 
 
+def mensaje_en_espanol(e: dict) -> str:
+    """Traduce el mensaje de validación de Pydantic (en inglés) a un texto claro para el cliente.
+    Los validadores propios del proyecto ya escriben su mensaje en español: se dejan tal cual."""
+    tipo, ctx = e.get("type", ""), e.get("ctx") or {}
+    if tipo == "value_error" or tipo == "assertion_error":
+        return str(e.get("msg", "")).removeprefix("Value error, ").removeprefix("Assertion failed, ") or "Valor no válido."
+    if tipo == "missing":
+        return "Este campo es obligatorio."
+    if tipo == "string_too_long":
+        return f"Es demasiado largo: máximo {ctx.get('max_length')} caracteres."
+    if tipo == "string_too_short":
+        return "Este campo es obligatorio." if ctx.get("min_length") == 1 else f"Es demasiado corto: mínimo {ctx.get('min_length')} caracteres."
+    if tipo in ("too_long", "too_short"):
+        return "La lista tiene una cantidad de elementos no permitida."
+    if tipo in ("greater_than", "greater_than_equal"):
+        return f"Debe ser mayor o igual a {ctx.get('ge', ctx.get('gt'))}."
+    if tipo in ("less_than", "less_than_equal"):
+        return f"Debe ser menor o igual a {ctx.get('le', ctx.get('lt'))}."
+    if tipo in ("int_parsing", "int_type", "int_from_float"):
+        return "Debe ser un número entero."
+    if tipo in ("float_parsing", "float_type", "decimal_parsing", "decimal_type"):
+        return "Debe ser un número."
+    if tipo in ("string_type", "bool_type", "bool_parsing"):
+        return "El valor no tiene el formato correcto."
+    if tipo in ("literal_error", "enum"):
+        return "El valor no es una de las opciones permitidas."
+    if tipo == "json_invalid":
+        return "El cuerpo de la petición no es un JSON válido."
+    if tipo == "extra_forbidden":
+        return "Este campo no está permitido."
+    return "Valor no válido."
+
+
 def _cabeceras_cors(request: Request) -> dict[str, str]:
     """El 500 lo arma el middleware más externo de Starlette, por fuera de CORS: sin estas cabeceras el
     navegador descarta la respuesta y el frontend ve «sin conexión» en vez del mensaje de error."""
@@ -143,7 +176,7 @@ def registrar_manejadores(app: FastAPI) -> None:
     @app.exception_handler(RequestValidationError)
     async def _validacion(_: Request, exc: RequestValidationError):
         detalles = [
-            {"campo": ".".join(str(p) for p in e["loc"]), "mensaje": e["msg"]}
+            {"campo": ".".join(str(p) for p in e["loc"]), "mensaje": mensaje_en_espanol(e)}
             for e in exc.errors()
         ]
         return respuesta_error(422, "DATOS_INVALIDOS", "Los datos enviados no son válidos.", detalles)

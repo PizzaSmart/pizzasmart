@@ -24,6 +24,14 @@ export default function PedidosAdmin() {
     return () => clearInterval(t);
   }, [reintentar]);
 
+  // Esc cierra el detalle del pedido (H-13).
+  useEffect(() => {
+    if (!seleccion) return undefined;
+    const f = (e) => e.key === "Escape" && setSeleccion(null);
+    document.addEventListener("keydown", f);
+    return () => document.removeEventListener("keydown", f);
+  }, [seleccion]);
+
   const abrir = useCallback(async (p) => {
     setSeleccion({ id: p.id, cargando: true });
     try { setSeleccion({ id: p.id, datos: await detallePedido(p.id) }); }

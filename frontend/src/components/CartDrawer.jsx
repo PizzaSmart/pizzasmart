@@ -92,6 +92,15 @@ export default function CartDrawer() {
   const esCliente = usuario?.rol === "CLIENTE";
 
   const cerrar = () => { c.cerrar(); if (c.vista === "exito") seguirPedido(false); };
+  // Esc cierra el carrito, igual que el modal de acceso y el chat (H-13).
+  const cerrarRef = useRef(cerrar);
+  cerrarRef.current = cerrar;
+  useEffect(() => {
+    if (!c.abierto) return undefined;
+    const f = (e) => e.key === "Escape" && cerrarRef.current();
+    document.addEventListener("keydown", f);
+    return () => document.removeEventListener("keydown", f);
+  }, [c.abierto]);
 
   const seguirPedido = (navegar = true) => {
     const id = c.pedidoCreado?.id;
