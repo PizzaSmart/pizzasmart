@@ -7,7 +7,7 @@ import { useAuth } from "../context/AuthContext.jsx";
 import { useCart } from "../context/CartContext.jsx";
 import { armarPedido, normalizarPedido, validarCheckout } from "../lib/checkout.js";
 import { precio, limpiarTelefono } from "../lib/formato.js";
-import { etiquetaPedido, guardarPedido } from "../lib/pedidosLocales.js";
+import { etiquetaPedido } from "../lib/pedidosLocales.js";
 import EnvioPorDireccion from "./EnvioPorDireccion.jsx";
 import { Flecha, IconoCarrito } from "./Iconos.jsx";
 
@@ -124,7 +124,6 @@ export default function CartDrawer() {
     try {
       const resp = await crearPedido(armarPedido({ items: c.items, form: datos, costoEnvio: envio, total, km: envioInfo.km, cupon: porcentaje > 0 ? cuponAplicado.codigo : null }));
       const pedido = normalizarPedido(resp, c.items, { costoEnvio: envio, form });
-      guardarPedido(usuario.email, pedido);
       c.confirmarPedido(pedido);
     } catch (e) {
       if (e.esConflicto) {
@@ -164,7 +163,7 @@ export default function CartDrawer() {
           <div className="success-state">
             <span>PS</span>
             <h3>Ya estamos calentando el horno.</h3>
-            <p>Pedido <strong>#{etiquetaPedido(c.pedidoCreado)}</strong> confirmado en estado Pendiente. Puedes seguirlo en tiempo real.</p>
+            <p>Pedido <strong>#{etiquetaPedido(c.pedidoCreado)}</strong> confirmado en estado Pendiente. Puedes ver cómo avanza en «Mis pedidos».</p>
             <ul className="receipt" aria-label="Comprobante del pedido">
               {c.pedidoCreado.items.map((l) => (
                 <li key={`${l.producto_id}-${l.variante_id}`}><span>{l.cantidad} × {l.nombre} <small>{l.variante}</small></span><b>{precio(l.precio_unitario_historico * l.cantidad)}</b></li>

@@ -199,6 +199,18 @@ export async function demoFetch(ruta, init = {}) {
     return ok(masVendidasDemo(Number(new URLSearchParams(ruta.split("?")[1] ?? "").get("limite")) || 5));
   }
 
+  // ---- Cliente: sus pedidos (GET /pedidos/mis y detalle) ----
+  if (metodo === "GET" && (camino === "/pedidos/mis" || /^\/pedidos\/\d+$/.test(camino))) {
+    const u = usuarioDelToken(init);
+    if (!u) return falla(401, "NO_AUTENTICADO", "Tu sesión venció. Inicia sesión de nuevo.");
+    if (u.rol === "CLIENTE") {
+      const propios = pedidosDelLocal().filter((p) => PEDIDOS_SEMILLA.some((s) => s.id === p.id) || leer(CLAVE_PEDIDOS, []).some((x) => x.id === p.id));
+      if (camino === "/pedidos/mis") return ok(propios.map(resumenPedido));
+      const ped = propios.find((p) => p.id === Number(camino.split("/")[2]));
+      return ped ? ok(ped) : falla(404, "NO_ENCONTRADO", "El pedido no existe.");
+    }
+  }
+
   // ---- Personal: pedidos (T3-07) y catálogo admin (T3-05) ----
   if (camino === "/pedidos" && metodo === "GET" || /^\/pedidos\/\d+(\/estado)?$/.test(camino) || camino.startsWith("/admin/")) {
     const u = usuarioDelToken(init);

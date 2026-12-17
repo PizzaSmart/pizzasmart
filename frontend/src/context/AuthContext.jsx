@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { iniciarSesion as apiLogin, registrarCliente as apiRegistro } from "../api/auth.js";
 import { configurarSesionApi } from "../api/cliente.js";
@@ -32,7 +32,10 @@ export function AuthProvider({ children }) {
     setModal({ modo: "login", aviso: "expired" });
   }, [salir, navegar]);
 
-  useEffect(() => { configurarSesionApi({ obtenerToken: () => tokenRef.current, alExpirar: expirar }); }, [expirar]);
+  // Layout effect, no useEffect: al recargar una pantalla del panel (F5), sus peticiones iniciales se lanzan en el
+  // useEffect de la pantalla, que corre ANTES que el de este proveedor. Los efectos de layout de todo el árbol corren
+  // antes que cualquier useEffect, así la primera petición ya sabe leer el token (antes salía sin él y daba 401).
+  useLayoutEffect(() => { configurarSesionApi({ obtenerToken: () => tokenRef.current, alExpirar: expirar }); }, [expirar]);
 
   // Vence la sesión a la hora indicada por el JWT, aunque el usuario no haga nada.
   useEffect(() => {
