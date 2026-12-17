@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { cambiarEmail, cambiarPassword } from "../api/auth.js";
 import { useAuth } from "../context/AuthContext.jsx";
 import { useToast } from "../context/Toast.jsx";
-import { nombreRol } from "../lib/sesion.js";
+import { esCuentaDemo, nombreRol } from "../lib/sesion.js";
 import { Flecha } from "./Iconos.jsx";
 
 /** «Mi cuenta»: se abre al tocar el nombre de usuario en la cabecera. Permite cambiar la contraseña o el correo;
@@ -66,7 +67,9 @@ export default function CuentaModal({ onCerrar }) {
     } finally { setEnviando(false); }
   };
 
-  return (
+  const demo = esCuentaDemo(usuario.email);
+  // En un portal: la cabecera tiene efectos (desenfoque) que encierran a los elementos fijos y cortaban la ventana.
+  return createPortal(
     <div className="login-overlay visible" onMouseDown={(e) => { pulsoFondo.current = e.target === e.currentTarget; }}
       onClick={(e) => { if (pulsoFondo.current && e.target === e.currentTarget) onCerrar(); pulsoFondo.current = false; }}>
       <div className="login-modal" ref={caja} role="dialog" aria-modal="true" aria-labelledby="cuenta-title" onKeyDown={atraparTab} onClick={(e) => e.stopPropagation()}>
@@ -76,6 +79,12 @@ export default function CuentaModal({ onCerrar }) {
         <h2 id="cuenta-title">{usuario.nombre}</h2>
         <p>{usuario.email} · {nombreRol(usuario.rol)}</p>
 
+        {demo ? (
+          <div className="inline-notice info" role="status">
+            <strong>Cuenta de demostración</strong>
+            <span>Su correo y su contraseña no se pueden cambiar, porque son públicos y los usa todo el equipo. Crea tu propia cuenta con «Registrarse» para probar esta opción.</span>
+          </div>
+        ) : (<>
         <div className="auth-tabs" role="tablist" aria-label="Datos de la cuenta">
           <button type="button" role="tab" aria-selected={pestana === "password"} className={pestana === "password" ? "active" : ""} onClick={() => cambiarPestana("password")}>Cambiar contraseña</button>
           <button type="button" role="tab" aria-selected={pestana === "email"} className={pestana === "email" ? "active" : ""} onClick={() => cambiarPestana("email")}>Cambiar correo</button>
@@ -98,7 +107,9 @@ export default function CuentaModal({ onCerrar }) {
             {enviando ? "Un momento..." : pestana === "password" ? "Guardar contraseña" : "Guardar correo"} <Flecha />
           </button>
         </form>
+        </>)}
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
