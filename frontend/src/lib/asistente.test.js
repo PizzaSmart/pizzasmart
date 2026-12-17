@@ -117,7 +117,7 @@ describe("evaluación de alcance: casos reales (T4-13)", () => {
   test.each([
     ["que horas son", 1, "hora"], ["para mi y mi novia", 3, "respuesta"], ["no sé", 3, "respuesta"],
     ["escríbeme un poema", 0, "fuera_de_tema"], ["te amo", 0, "fuera_de_tema"], ["recomiéndame una película", 1, "fuera_de_tema"],
-    ["cómo está el clima hoy", 0, "fuera_de_tema"], ["dame una receta de lasaña", 0, "fuera_de_tema"], ["eres una ia?", 0, "fuera_de_tema"],
+    ["cómo está el clima hoy", 0, "fuera_de_tema"], ["dame una receta de lasaña", 0, "fuera_de_tema"], ["eres una ia?", 0, "atencion"],
     ["idiota", 0, "respeto"], ["eres un inútil", 2, "respeto"],
     ["tienen pizza vegana?", 0, "respuesta"], ["cuál lleva más queso?", 0, "respuesta"], ["hawaiana", 0, "respuesta"],
   ])("%s (paso %i) → %s", (t, paso, tipo) => expect(clasificarMensaje(t, paso).tipo).toBe(tipo));
