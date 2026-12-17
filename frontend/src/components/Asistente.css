@@ -57,3 +57,8 @@
   .assistant-window .chip-toggle{padding:0 14px 6px}
   .assistant-window .chat-input{padding:10px 14px}
 }
+
+/* Móviles angostos (360 px): la ventana nunca se sale de la pantalla. */
+@media (max-width:420px){
+  .assistant-window{width:calc(100vw - 24px);max-width:calc(100vw - 24px);right:12px;left:auto}
+}

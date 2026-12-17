@@ -297,7 +297,7 @@ const INTENCIONES = [
   ["contacto", /\b(telefono|whatsapp|celular|llamar|numero de contacto|contacto|direccion del local|donde quedan|ubicacion)\b/],
   ["menu", /\b(menu|carta|que pizzas (hay|tienen|venden)|que venden|sabores|bebidas|gaseosa|postres?)\b/],
   ["gracias", /^((mil|muchas|muchisimas|un millon de) )?gracias\b|^te (lo )?agradezco\b|^(ok|listo|vale|perfecto)\s*,?\s*gracias/],
-  ["saludo", /^(hola|buenas|buenos dias|buenas tardes|buenas noches|hey|que tal)([\s,]+(que tal|como estas|como vas|como te va))?[\s!.,]*$/],
+  ["saludo", /^(hola|buenas|buenos dias|buenas tardes|buenas noches|hey|que tal)([\s,]+(buenas|buenos dias|buenas tardes|buenas noches|que tal|como estas|como vas|como te va))?[\s!.,]*$/],
   ["identidad", /\b(eres|sos) (una |un )?(ia|inteligencia artificial|robot|bot|humano|persona|real)\b|\bcomo te llamas\b|\bquien eres\b/],
 ];
 
@@ -446,8 +446,11 @@ export function pizzasMencionadas(texto, productos = [], max = 3) {
       break;
     }
   }
-  return hallados.sort((a, b) => a.en - b.en).slice(0, max).flatMap(({ p }) => {
-    const v = (p.variantes ?? []).filter((x) => x.activo !== false).sort((a, b) => Number(a.precio_total) - Number(b.precio_total))[0];
+  return hallados.sort((a, b) => a.en - b.en).slice(0, max).flatMap(({ p, en }) => {
+    const activas = (p.variantes ?? []).filter((x) => x.activo !== false).sort((a, b) => Number(a.precio_total) - Number(b.precio_total));
+    // Si el texto nombra un tamaño junto a la pizza («Margarita Familiar»), la tarjeta usa ese; si no, el más económico.
+    const cerca = t.slice(Math.max(0, en - 25), en + sinTildes(p.nombre).length + 25);
+    const v = activas.find((x) => new RegExp(`\\b${sinTildes(x.nombre ?? "")}\\b`).test(cerca) && x.nombre) ?? activas[0];
     if (!v) return [];
     const ingredientes = (p.ingredientes ?? []).map((i) => (typeof i === "string" ? i : i.nombre)).filter(Boolean);
     return [{

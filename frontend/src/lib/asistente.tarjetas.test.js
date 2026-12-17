@@ -25,3 +25,9 @@ test("ignora pizzas no disponibles o sin tamaños, respeta el orden y el máximo
   expect(pizzasMencionadas("Margarita y Pamplona", CAT, 1)).toHaveLength(1);
   expect(pizzasMencionadas("nada de pizzas", CAT)).toEqual([]);
 });
+
+test("usa el tamaño que nombra el texto junto a la pizza", () => {
+  const cat = [{ id: 4, nombre: "Margarita", disponible: true, ingredientes: [], variantes: [{ id: 41, nombre: "Personal", precio_total: 22900, activo: true }, { id: 42, nombre: "Familiar", precio_total: 48900, activo: true }] }];
+  expect(pizzasMencionadas("Te sirve la Margarita Familiar a $ 48.900.", cat)[0]).toMatchObject({ variante_id: 42, tamano: "Familiar", precio_unitario: 48900 });
+  expect(pizzasMencionadas("Te sirve la Margarita.", cat)[0]).toMatchObject({ variante_id: 41 });
+});
