@@ -253,6 +253,23 @@ export async function demoFetch(ruta, init = {}) {
     guardar(CLAVE_CUENTAS, [...cuentas, nueva]);
     return ok(sesionDe(nueva), 201);
   }
+  if (metodo === "PATCH" && (camino === "/auth/me/password" || camino === "/auth/me/email")) {
+    const u = usuarioDelToken(init);
+    if (!u) return falla(401, "NO_AUTENTICADO", "Tu sesión venció. Inicia sesión de nuevo.");
+    if (CUENTAS_BASE.some((c) => c.id === u.id)) return falla(403, "SIN_PERMISO", "Las cuentas de demostración no se pueden modificar. Crea tu propia cuenta para probar esta opción.");
+    if (cuerpo.password_actual !== u.password) return falla(422, "DATOS_INVALIDOS", "La contraseña actual no es correcta.", [{ campo: "password_actual", mensaje: "La contraseña actual no es correcta." }]);
+    const cuentas = leer(CLAVE_CUENTAS, []);
+    if (camino === "/auth/me/password") {
+      if (String(cuerpo.password_nueva ?? "").length < 8) return falla(422, "DATOS_INVALIDOS", "La contraseña nueva debe tener al menos 8 caracteres.", [{ campo: "password_nueva", mensaje: "La contraseña nueva debe tener al menos 8 caracteres." }]);
+      guardar(CLAVE_CUENTAS, cuentas.map((c) => (c.id === u.id ? { ...c, password: cuerpo.password_nueva } : c)));
+      return ok({ mensaje: "Contraseña actualizada." });
+    }
+    const email = String(cuerpo.email_nuevo ?? "").trim().toLowerCase();
+    if (!email.includes("@")) return falla(422, "DATOS_INVALIDOS", "Escribe un correo válido.", [{ campo: "email_nuevo", mensaje: "Escribe un correo válido." }]);
+    if ([...CUENTAS_BASE, ...cuentas].some((c) => c.email === email)) return falla(409, "CONFLICTO", "Ya existe una cuenta con este correo.");
+    guardar(CLAVE_CUENTAS, cuentas.map((c) => (c.id === u.id ? { ...c, email } : c)));
+    return ok({ id: u.id, nombre: u.nombre, email, rol: u.rol });
+  }
   if (metodo === "POST" && camino === "/pedidos") {
     const u = usuarioDelToken(init);
     if (!u) return falla(401, "NO_AUTENTICADO", "Tu sesión venció. Inicia sesión de nuevo.");

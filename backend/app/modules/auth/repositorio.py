@@ -40,6 +40,13 @@ class RepositorioUsuarios:
             "UPDATE usuarios SET password_hash = %s WHERE id = %s", (password_hash, usuario_id)
         )
 
+    def actualizar_email(self, usuario_id: int, email: str) -> dict:
+        """Cambia el correo (ya en minúsculas) y devuelve el usuario público actualizado."""
+        return self.conn.execute(
+            "UPDATE usuarios SET email = %s WHERE id = %s RETURNING id, nombre, email, rol, activo",
+            (email, usuario_id),
+        ).fetchone()
+
     def fijar_contexto_auditoria(self, usuario_id: int | None, ip: str | None, user_agent: str | None) -> None:
         """T2-22: deja quién/desde dónde en la conexión; los triggers de `auditoria` lo leen.
 
