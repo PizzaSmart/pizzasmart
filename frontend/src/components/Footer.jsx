@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { pedirJson } from "../api/cliente.js";
 import { Link } from "react-router-dom";
 import { Flecha } from "./Iconos.jsx";
 import SeccionesOscurecen from "./SeccionesOscurecen.jsx";
@@ -39,6 +40,15 @@ function Novedades() {
 
 /** Pie de página del mockup V4 (T2-16). */
 export default function Footer() {
+  // La dirección la guarda el administrador en el panel «Local»; si el servidor no responde se muestra la ciudad.
+  const [direccion, setDireccion] = useState("Pamplona, Norte de Santander");
+  useEffect(() => {
+    const control = new AbortController();
+    pedirJson("/envio/local", { signal: control.signal })
+      .then((l) => { if (l?.direccion) setDireccion(l.direccion); })
+      .catch(() => {});
+    return () => control.abort();
+  }, []);
   return (
     <footer>
       <SeccionesOscurecen />
@@ -48,7 +58,7 @@ export default function Footer() {
           <p>Pizza artesanal hecha sin atajos, en el corazón de Pamplona.</p>
         </div>
         <div><small>HORARIO</small><strong>Lun — Dom</strong><p>12:00 a 23:00</p></div>
-        <div><small>LOCAL PAMPLONA</small><strong>Calle 106 # 18A–32</strong><p>+57 601 555 0198</p></div>
+        <div><small>LOCAL PAMPLONA</small><strong>{direccion}</strong><p>+57 601 555 0198</p></div>
         <div>
           <small>¿QUIERES NOVEDADES?</small>
           <Novedades />

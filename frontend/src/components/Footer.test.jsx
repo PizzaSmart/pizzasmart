@@ -26,3 +26,10 @@ test("novedades: al enviar un correo válido el campo desaparece y se agradece",
   expect(screen.queryByLabelText("Correo electrónico")).not.toBeInTheDocument();
   expect(screen.queryByRole("button", { name: "Suscribirme" })).not.toBeInTheDocument();
 });
+
+test("la dirección del local sale del servidor (la que guarda el administrador)", async () => {
+  globalThis.fetch = vi.fn(async () => ({ ok: true, status: 200, json: async () => ({ nombre: "PizzaSmart", direccion: "Parque Águeda Gallardo, Pamplona" }) }));
+  montar();
+  expect(await screen.findByText("Parque Águeda Gallardo, Pamplona")).toBeInTheDocument();
+  expect(screen.queryByText(/Calle 106/)).not.toBeInTheDocument();
+});
