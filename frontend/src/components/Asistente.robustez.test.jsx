@@ -181,3 +181,28 @@ describe("ronda 2 del QA", () => {
     expect(screen.getByLabelText("Tu respuesta")).toHaveAttribute("maxlength", "500");
   });
 });
+
+describe("informe de la prueba como cliente", () => {
+  test("después de la recomendación el campo de texto sigue disponible y las dudas van a la IA", async () => {
+    const llamadas = simular({ ia: () => resp({ texto: "La Familiar de Margarita cuesta $ 48.900.", fuente: "ia" }) });
+    abrir(); await flujoCompleto();
+    await decir("y una familiar");
+    await waitFor(() => expect(ultimo()).toMatch(/Familiar de Margarita/));
+    expect(llamadas).toEqual([{ mensaje: "y una familiar" }]); // sin «paso»: ya no hay una pregunta en curso
+    expect(screen.getByRole("button", { name: "Nueva consulta" })).toBeInTheDocument();
+  });
+
+  test("si la IA falla después de la recomendación, avisa y vuelve a las preguntas por defecto", async () => {
+    simular(); abrir(); await flujoCompleto();
+    await decir("y una familiar");
+    await waitFor(() => expect(ultimo()).toMatch(/IA no está disponible|IA no disponible|con IA no está disponible/i));
+    expect(screen.getAllByText(/Hola, soy el asistente/)).toHaveLength(1);
+  });
+
+  test("«esto no sirve» recibe una disculpa en cualquier paso", async () => {
+    simular(); abrir();
+    await decir("queso"); await decir("Ninguno"); await decir("60000");
+    await decir("esto no sirve");
+    await waitFor(() => expect(ultimo()).toMatch(/Lamento/));
+  });
+});

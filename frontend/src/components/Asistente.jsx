@@ -210,7 +210,10 @@ export default function Asistente({ abierto, onCerrar, onAbrir, ritmo = RITMO_PO
     // el mensaje NO se toma como respuesta a la pregunta en curso, y la respuesta no termina repitiendo esa pregunta:
     // los botones rápidos y el campo de texto siguen mostrando en qué paso va la conversación.
     if (!conflicto) {
-      const c = clasificarMensaje(respuesta, paso, new Date(), Math.random);
+      const c = clasificarMensaje(respuesta, Math.min(paso, 3), new Date(), Math.random);
+      // Después de la recomendación (paso 4) ya no hay una pregunta en curso: todo lo que no sea un tema de reglas es
+      // una duda libre para la IA («y una familiar», «cuál me conviene»).
+      if (paso === 4 && c.tipo === "respuesta") c.pregunta = true;
       if (esPreguntaDePedido(c)) return contestarPedido();
       if (c.tipo !== "respuesta" || c.pregunta) {
         const teniaIa = iaRef.current;
@@ -219,9 +222,9 @@ export default function Asistente({ abierto, onCerrar, onAbrir, ritmo = RITMO_PO
         // Pregunta libre sobre la pizzería y la IA no contestó: se avisa y se pasa a las preguntas por defecto.
         // Si la IA falló justo ahora, el chat se reinicia (así no queda una conversación a medias); si ya se sabía
         // que no estaba, solo se avisa y se repite la pregunta del paso en que va.
-        if (deIa === null && c.tipo === "respuesta" && c.pregunta && respuesta.split(/\s+/).length > 2) {
+        if (deIa === null && c.tipo === "respuesta" && c.pregunta && (paso === 4 || respuesta.split(/\s+/).length > 2)) {
           setPensando(false);
-          if (teniaIa) { reiniciar(); return agregar({ rol: "bot", texto: TEXTOS.iaNoDisponible }); }
+          if (teniaIa || paso === 4) { reiniciar(); return agregar({ rol: "bot", texto: TEXTOS.iaNoDisponible }); }
           return agregar({ rol: "bot", texto: `${TEXTOS.iaNoDisponible} ${preguntaDelPaso(paso)}`.trim() });
         }
         if (deIa === null && c.tipo === "respuesta") { setPensando(false); return guardarRespuesta(respuesta); } // sin IA: como antes
@@ -255,7 +258,7 @@ export default function Asistente({ abierto, onCerrar, onAbrir, ritmo = RITMO_PO
     const inicio = Date.now();
     setPensando(etiquetaPensando("ia"));
     try {
-      const r = await preguntarIa({ mensaje, paso });
+      const r = await preguntarIa({ mensaje, paso: paso === 4 ? undefined : paso }); // en el paso 4 no hay pregunta en curso
       if (!(await pausa("ia", mensaje, Date.now() - inicio))) return false;
       if (r?.texto) setIaActiva(true);
       return r?.texto || null;
@@ -351,7 +354,7 @@ export default function Asistente({ abierto, onCerrar, onAbrir, ritmo = RITMO_PO
               )}
               <div ref={finRef} />
             </div>
-            {paso < 4 ? (
+            {paso < 4 && (
               <>
                 {iaActiva && (
                   <div className="chip-toggle">
@@ -364,18 +367,19 @@ export default function Asistente({ abierto, onCerrar, onAbrir, ritmo = RITMO_PO
                     {rapidas.map((r) => <button key={r} type="button" onClick={() => responder(r)} disabled={Boolean(pensando)}>{etiquetaRapida(r)}</button>)}
                   </div>
                 )}
-                <form className="chat-input" onSubmit={(e) => { e.preventDefault(); refocoRef.current = Boolean(texto.trim()); responder(texto); }}>
-                  <input ref={campoRef} value={texto} onChange={(e) => setTexto(e.target.value)} placeholder={conflicto ? "Sí lo quiero / No lo quiero" : placeholder} aria-label="Tu respuesta" maxLength={500} disabled={Boolean(pensando)} />
-                  <button type="submit" aria-label="Enviar" disabled={Boolean(pensando)}>Enviar</button>
-                </form>
               </>
-            ) : (
+            )}
+            {paso === 4 && (
               <div className="chat-input done">
                 <button onClick={reiniciar}>Nueva consulta</button>
                 <button onClick={verMasVendidas} disabled={Boolean(pensando)}>Ver las más vendidas</button>
                 <button onClick={irAlMenu}>Ir al menú</button>
               </div>
             )}
+            <form className="chat-input" onSubmit={(e) => { e.preventDefault(); refocoRef.current = Boolean(texto.trim()); responder(texto); }}>
+              <input ref={campoRef} value={texto} onChange={(e) => setTexto(e.target.value)} placeholder={conflicto ? "Sí lo quiero / No lo quiero" : paso === 4 ? "¿Otra duda? Escríbela aquí" : placeholder} aria-label="Tu respuesta" maxLength={500} disabled={Boolean(pensando)} />
+              <button type="submit" aria-label="Enviar" disabled={Boolean(pensando)}>Enviar</button>
+            </form>
           </div>
         </div>
       )}
