@@ -7,7 +7,7 @@ import useAnimacionesInicio from "../hooks/useAnimacionesInicio.js";
 const PASOS = [
   ["01", "Elige tu favorita", "Explora el catálogo por categoría o pide ayuda al asistente."],
   ["02", "Escoge el tamaño", "Personal, mediana o familiar, con el precio real de cada una."],
-  ["03", "Síguela en vivo", "Pendiente, en preparación y entregado, siempre en tu pantalla."],
+  ["03", "Sigue tu pedido", "Pendiente, en preparación y entregado: lo ves en «Mis pedidos» con tu cuenta."],
 ];
 const CINTA = ["MASA MADRE", "HORNO DE PIEDRA", "INGREDIENTES FRESCOS", "ENTREGA EN CALIENTE"];
 
@@ -25,16 +25,12 @@ export default function Inicio() {
           <div className="hero-actions">
             <button className="button button-primary" onClick={() => ir("/menu")}>Pedir ahora <Flecha /></button>
           </div>
-          <div className="hero-proof">
-            <div className="avatars"><span>CR</span><span>JP</span><span>LM</span></div>
-            <div><div className="stars">★★★★★</div><small>4.9 · Más de 1.200 pedidos</small></div>
-          </div>
         </div>
         <div className="hero-visual">
           <div className="hero-image"><img src="/img/mockup/hero.jpg" alt="Pizza artesanal recién horneada con ingredientes frescos" /></div>
           <div className="floating-card live-card">
             <span className="pulse"><i /></span>
-            <div><strong>Seguimiento en vivo</strong><small>Cada paso, en tu pantalla</small></div>
+            <div><strong>Sigue tu pedido</strong><small>Pendiente, en preparación, entregado</small></div>
           </div>
           <div className="floating-card ingredient-card">
             <span>48h</span>

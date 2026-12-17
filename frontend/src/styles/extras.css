@@ -173,3 +173,11 @@ html,body{overflow-x:clip}
     padding: 12px 16px; font-size: 14px; font-weight: 700; margin-top: 6px; min-height: 44px;
   }
 }
+
+/* «Iniciar sesión» como botón con contorno naranja: antes era solo texto gris y casi no se veía. */
+.header-actions .login-button {
+  border: 1px solid var(--orange); color: #fff; border-radius: 8px; min-height: 44px; padding: 0 16px; font-weight: 700;
+  transition: background .18s;
+}
+.header-actions .login-button:hover { background: rgba(255, 90, 36, .16); color: #fff; }
+@media (max-width: 480px) { .header-actions .login-button { padding: 0 10px; font-size: 11px; min-height: 40px; } }
