@@ -394,3 +394,11 @@ test("sin IA (503) las respuestas rápidas se quedan siempre a la vista y «Empe
   expect(screen.getByRole("button", { name: "Ver las más vendidas" })).toBeInTheDocument();
   expect(screen.queryByRole("button", { name: /sugerencias/ })).not.toBeInTheDocument();
 });
+
+test("sin IA, una pregunta larga no se toma como respuesta del paso y avisa con honestidad", async () => {
+  simularConIa(() => caida);
+  abrir();
+  await decir("¿cuál es la pizza más vendida de todas?");
+  expect(await screen.findByText(/Ahora no puedo responder esa pregunta/)).toBeInTheDocument();
+  expect(screen.queryByText(/Perfecto\. ¿Qué ingredientes no quieres/)).not.toBeInTheDocument();
+});

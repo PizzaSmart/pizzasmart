@@ -1,8 +1,10 @@
-import { useMemo } from "react";
+import { useEffect } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { useAuth } from "../context/AuthContext.jsx";
+import { listarMisPedidos, obtenerPedido } from "../api/pedidos.js";
+import { useApi } from "../hooks/useApi.js";
 import { precio } from "../lib/formato.js";
-import { etiquetaPedido, ETIQUETA_ESTADO, fechaCorta, listarPedidos, ORDEN_ESTADOS } from "../lib/pedidosLocales.js";
+import { etiquetaPedido, ETIQUETA_ESTADO, fechaCorta, ORDEN_ESTADOS } from "../lib/pedidosLocales.js";
 
 const CLASE_ESTADO = { PENDIENTE: "pending", EN_PREPARACION: "cooking", ENTREGADO: "done" };
 const TITULOS = ["Tu pedido está pendiente", "Tu pizza está en preparación", "Tu pedido fue entregado"];
@@ -19,10 +21,10 @@ function Seguimiento({ pedido }) {
         <p className="arrival-label">Última actualización</p>
         <strong className="arrival-time small">{fecha}</strong>
         <ul className="detail-items light">
-          {pedido.items.map((l) => (
-            <li key={`${l.producto_id}-${l.variante_id}`}><span>{l.cantidad} × {l.nombre} <small>{l.variante}</small></span><strong>{precio(l.precio_unitario_historico * l.cantidad)}</strong></li>
+          {(pedido.items ?? []).map((l) => (
+            <li key={`${l.producto_id}-${l.variante_id}`}><span>{l.cantidad} × {l.nombre_producto ?? l.nombre} <small>{l.nombre_variante ?? l.variante}</small></span><strong>{precio(l.precio_unitario_historico * l.cantidad)}</strong></li>
           ))}
-          {pedido.costo_envio > 0 && <li><span>Envío</span><strong>{precio(pedido.costo_envio)}</strong></li>}
+          {Number(pedido.costo_envio) > 0 && <li><span>Envío</span><strong>{precio(pedido.costo_envio)}</strong></li>}
           <li className="total"><span>Total pagado</span><strong>{precio(pedido.total)}</strong></li>
         </ul>
       </div>
@@ -38,13 +40,23 @@ function Seguimiento({ pedido }) {
   );
 }
 
-/** «Mis pedidos»: comprobante y estado de los pedidos del cliente (T2-08). */
+const REFRESCO_MS = 20000;
+
+/** «Mis pedidos»: pedidos del cliente leídos del servidor (GET /pedidos/mis); el estado se refresca solo. */
 export default function MisPedidos() {
-  const { usuario, expirar } = useAuth();
+  const { expirar } = useAuth();
   const { id } = useParams();
   const ir = useNavigate();
-  const pedidos = useMemo(() => listarPedidos(usuario.email), [usuario.email, id]);
+  const lista = useApi((signal) => listarMisPedidos(signal), []);
+  const pedidos = lista.datos ?? [];
   const actual = pedidos.find((p) => String(p.id) === id) ?? pedidos[0];
+  const detalle = useApi((signal) => (actual ? obtenerPedido(actual.id, signal) : Promise.resolve(null)), [actual?.id, actual?.estado]);
+
+  // El personal cambia el estado desde el panel: se consulta de nuevo cada 20 s mientras la pestaña esté visible.
+  useEffect(() => {
+    const t = setInterval(() => { if (document.visibilityState === "visible") lista.reintentar(); }, REFRESCO_MS);
+    return () => clearInterval(t);
+  }, [lista.reintentar]);
 
   return (
     <section className="section-wrap page-shell">
@@ -52,7 +64,15 @@ export default function MisPedidos() {
         <div><p className="eyebrow">MIS PEDIDOS</p><h2>Sigue tu pedido.</h2></div>
         <p>Pendiente, en preparación y entregado: cada cambio se refleja aquí.</p>
       </div>
-      {pedidos.length === 0 ? (
+      {lista.cargando && !lista.datos ? (
+        <p className="demo-note">Cargando tus pedidos…</p>
+      ) : lista.error && !lista.datos ? (
+        <div className="empty-state-card stats-empty">
+          <h3>No pudimos cargar tus pedidos</h3>
+          <p>{lista.error.message ?? "Revisa tu conexión e inténtalo de nuevo."}</p>
+          <button onClick={lista.reintentar}>Reintentar</button>
+        </div>
+      ) : pedidos.length === 0 ? (
         <div className="empty-state-card stats-empty">
           <div className="empty-symbol">PE</div>
           <h3>Aún no tienes pedidos</h3>
@@ -71,10 +91,10 @@ export default function MisPedidos() {
               </button>
             ))}
           </div>
-          {actual && <Seguimiento pedido={actual} />}
+          {actual && <Seguimiento pedido={{ ...actual, ...(detalle.datos?.id === actual.id ? detalle.datos : {}), estado: actual.estado }} />}
         </div>
       )}
-      <p className="demo-note">Los pedidos se guardan en este navegador. <Link to="/menu">Seguir pidiendo</Link>
+      <p className="demo-note">El estado se actualiza solo cada pocos segundos. <Link to="/menu">Seguir pidiendo</Link>
         {import.meta.env.VITE_MODO_DEMO === "true" && <> · <button className="demo-link inline" onClick={expirar}>Demo: simular sesión vencida</button></>}
       </p>
     </section>

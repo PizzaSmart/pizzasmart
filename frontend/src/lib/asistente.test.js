@@ -1,4 +1,4 @@
-import { usaIa, clasificarMensaje, RITMO, tiempoDePensar, TOPE_PENSAR_MS, VARIANTES, consultaLocal, NEGOCIO, TEXTOS_ALCANCE, interpretarIngredientes, interpretarPersonas, interpretarPresupuesto, recomendarLocal, sinIngredientes, TEXTOS } from "./asistente.js";
+import { usaIa, esPreguntaDePedido, respuestaPedido, clasificarMensaje, RITMO, tiempoDePensar, TOPE_PENSAR_MS, VARIANTES, consultaLocal, NEGOCIO, TEXTOS_ALCANCE, interpretarIngredientes, interpretarPersonas, interpretarPresupuesto, recomendarLocal, sinIngredientes, TEXTOS } from "./asistente.js";
 
 const ing = (...n) => n.map((nombre) => ({ nombre }));
 const v = (id, nombre, total) => ({ id, nombre, precio_total: total, activo: true });
@@ -156,6 +156,41 @@ describe("qué contesta la IA generativa (T4-14)", () => {
 });
 
 describe("la hora dice si ya cerramos", () => {
-  test("antes del cierre", () => expect(clasificarMensaje("¿qué hora es?", 0, new Date("2026-12-14T01:30:00Z")).texto).toMatch(/8:30.*Hoy atendemos hasta las 23:00/));
+  test("antes del cierre", () => expect(clasificarMensaje("¿qué hora es?", 0, new Date("2026-12-14T01:30:00Z")).texto).toMatch(/8:30.*Atendemos todos los días de 12:00 a 23:00/));
   test("después del cierre", () => expect(clasificarMensaje("¿qué hora es?", 0, new Date("2026-12-14T04:46:00Z")).texto).toMatch(/11:46.*Por hoy ya cerramos/));
+});
+
+describe("estado del pedido en el chat", () => {
+  const cliente = { rol: "CLIENTE", nombre: "Ana" };
+  it("reconoce preguntas sobre un pedido ya hecho", () => {
+    for (const q of ["¿Cómo va mi pedido?", "mi pedido ya salió?", "cuánto demora mi pedido", "¿Dónde está mi pedido?", "estado de mi pedido"]) {
+      const c = clasificarMensaje(q, 0);
+      expect(esPreguntaDePedido(c), q).toBe(true);
+      expect(usaIa(c)).toBe(false);
+    }
+    expect(esPreguntaDePedido(clasificarMensaje("¿qué pizzas hay?", 0))).toBe(false);
+  });
+  it("sin sesión pide iniciar sesión", () => {
+    expect(respuestaPedido({ usuario: null, pedidos: null })).toMatch(/inicia sesión/);
+  });
+  it("cliente sin pedidos: aún no ha realizado ninguno", () => {
+    expect(respuestaPedido({ usuario: cliente, pedidos: [] })).toMatch(/Aún no has realizado ningún pedido/);
+  });
+  it("dice el estado real: pendiente y en preparación, sin inventar «en camino»", () => {
+    const pend = respuestaPedido({ usuario: cliente, pedidos: [{ id: 7, codigo: "PS-1007", estado: "PENDIENTE" }] });
+    expect(pend).toMatch(/PS-1007 está pendiente/);
+    const prep = respuestaPedido({ usuario: cliente, pedidos: [{ id: 7, codigo: "PS-1007", estado: "EN_PREPARACION" }] });
+    expect(prep).toMatch(/en preparación/);
+    expect(`${pend} ${prep}`).not.toMatch(/en camino/i);
+  });
+  it("si todo está entregado, no hay pedidos pendientes", () => {
+    expect(respuestaPedido({ usuario: cliente, pedidos: [{ id: 3, codigo: "PS-1003", estado: "ENTREGADO" }] })).toMatch(/No tienes pedidos pendientes.*PS-1003.*entregado/);
+  });
+  it("varios en curso: los resume", () => {
+    const r = respuestaPedido({ usuario: cliente, pedidos: [{ id: 9, codigo: "PS-1009", estado: "PENDIENTE" }, { id: 8, codigo: "PS-1008", estado: "EN_PREPARACION" }] });
+    expect(r).toMatch(/2 pedidos en curso.*PS-1009 está pendiente.*PS-1008 está en preparación/);
+  });
+  it("el personal es enviado al panel", () => {
+    expect(respuestaPedido({ usuario: { rol: "ADMIN" }, pedidos: null })).toMatch(/panel/);
+  });
 });
