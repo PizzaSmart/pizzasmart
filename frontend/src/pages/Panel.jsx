@@ -1,6 +1,7 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { Link, NavLink, Navigate, Route, Routes } from "react-router-dom";
 import { useAuth } from "../context/AuthContext.jsx";
+import CuentaModal from "../components/CuentaModal.jsx";
 import { nombreRol } from "../lib/sesion.js";
 import PedidosAdmin from "./panel/PedidosAdmin.jsx";
 import ProductosAdmin from "./panel/ProductosAdmin.jsx";
@@ -43,6 +44,7 @@ export function opcionesMenu(esAdmin) {
  *  Diseño del mockup: menú lateral con la marca, las secciones, la persona que entró y «Cerrar sesión». */
 export default function Panel() {
   const { usuario, cerrarSesion } = useAuth();
+  const [cuentaAbierta, setCuentaAbierta] = useState(false);
   const esAdmin = usuario.rol === "ADMIN";
   const iniciales = usuario.nombre.split(" ").map((p) => p[0]).join("").slice(0, 2).toUpperCase();
   // El panel ocupa toda la pantalla: mientras está abierto se oculta la cabecera y el pie de la tienda.
@@ -58,7 +60,7 @@ export default function Panel() {
           ))}
         </nav>
         <div className="panel-persona">
-          <div className="panel-usuario"><b aria-hidden="true">{iniciales}</b><span><strong>{usuario.nombre}</strong><small>{nombreRol(usuario.rol)}</small></span></div>
+          <button type="button" className="panel-usuario" onClick={() => setCuentaAbierta(true)} aria-label="Mi cuenta: ver perfil, cambiar contraseña o correo" title="Mi cuenta"><b aria-hidden="true">{iniciales}</b><span><strong>{usuario.nombre}</strong><small>{nombreRol(usuario.rol)}</small></span><i className="panel-pista" aria-hidden="true">›</i></button>
           <button type="button" className="panel-salir" onClick={cerrarSesion}>Cerrar sesión</button>
         </div>
       </aside>
@@ -73,6 +75,7 @@ export default function Panel() {
           <Route path="*" element={<Navigate to="/panel/pedidos" replace />} />
         </Routes>
       </section>
+    {cuentaAbierta && <CuentaModal onCerrar={() => setCuentaAbierta(false)} />}
     </div>
   );
 }
