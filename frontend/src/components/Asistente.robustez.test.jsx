@@ -64,9 +64,9 @@ describe("flujo de recomendación", () => {
 
   test("presupuesto negativo y personas en cero se corrigen sin reiniciar", async () => {
     simular(); abrir();
-    await decir("queso"); await decir("Ninguno"); await decir("-5000"); await decir("2");
+    await decir("queso"); await decir("Ninguno"); await decir("-5000");
     await waitFor(() => expect(ultimo()).toMatch(/negativo/i));
-    await decir("60000");
+    await decir("60000"); await decir("2");
     expect(await screen.findByText("Margarita")).toBeInTheDocument();
   });
 
@@ -156,7 +156,7 @@ describe("pedidos en el chat", () => {
 describe("ronda 2 del QA", () => {
   test("C-12/C-13: un presupuesto enorme o «1e9» se corrige sin llamar al servidor", async () => {
     simular(); abrir();
-    await decir("queso"); await decir("Ninguno"); await decir("99999999999"); await decir("2");
+    await decir("queso"); await decir("Ninguno"); await decir("99999999999");
     await waitFor(() => expect(ultimo()).toMatch(/10\.000\.000/));
     expect(globalThis.fetch.mock.calls.some(([u]) => String(u).endsWith("/recomendaciones"))).toBe(false);
   });
