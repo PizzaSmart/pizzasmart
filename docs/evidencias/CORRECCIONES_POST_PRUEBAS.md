@@ -89,3 +89,17 @@ son correcciones de mantenimiento, una por cada hallazgo, con su prueba automát
 | 43 | Las tres cuentas de demostración son públicas: cualquiera podría cambiarles la clave y dañar la demostración | — | El servidor responde 403 si se intenta modificar `cliente@`, `empleado@` o `admin@pizzasmart.co`; una cuenta nueva sí puede | `backend/app/modules/auth/router.py` |
 | 44 | «Mi cuenta» salía cortada en la tienda, y el empleado y el administrador no tenían cómo abrir su perfil (el panel no tiene la cabecera) | La ventana se dibujaba dentro de la cabecera, cuyos efectos encierran a los elementos fijos; el panel no tenía el acceso | La ventana se dibuja fuera de la cabecera; en el panel, la persona del menú lateral es un botón que abre «Mi cuenta»; las cuentas de demostración ven su perfil con un aviso en lugar de los formularios | `components/CuentaModal.jsx`, `pages/Panel.jsx`, `pages/Panel.css`, `lib/sesion.js` |
 | 45 | «La pizza Navarra que trae» (pregunta sin signos) se tomaba como ingrediente y el chat seguía con las preguntas por defecto en vez de contestar | Solo se reconocían como preguntas los mensajes con «?» o que empezaran por una palabra interrogativa | El chat reconoce preguntas libres con «trae», «lleva», «tiene», «cuesta», «recomiendas», etc. y las manda a la IA. Si la IA falla, avisa «El asistente con IA no está disponible en este momento. Seguimos con las preguntas por defecto.», reinicia el chat y vuelve a las preguntas guiadas; si ya se sabía que la IA no estaba, solo avisa y repite la pregunta del paso | `frontend/src/lib/asistente.js`, `components/Asistente.jsx` |
+
+## Octava ronda (17 de diciembre de 2026): prueba del chat como cliente normal (45 mensajes)
+
+69 % de las respuestas correctas; precios, ingredientes, horario, dirección y teléfono coincidieron con el sitio. Los errores fueron de comprensión de frases libres.
+
+| # | Observación | Corrección | Archivos principales |
+|---|---|---|---|
+| 46 | «algo para un niño» y «y una familiar» se tomaban como ingredientes | En los pasos de ingredientes, los pedidos con tamaño, personas u ocasión se mandan a la IA | `frontend/src/lib/asistente.js` |
+| 47 | «cuánto sale el envío a 5 km» se tomaba como presupuesto de 5 | Una intención con forma de pregunta tiene prioridad sobre un número | `frontend/src/lib/asistente.js` |
+| 48 | «esto no sirve» recibía «Indícame un número de personas válido» | Respuesta de disculpa con el teléfono | `frontend/src/lib/asistente.js` |
+| 49 | «¿cuánto demora el pedido?» pedía iniciar sesión | Respuesta honesta sin inventar minutos; con «mi pedido» sigue dando el estado | `frontend/src/lib/asistente.js` |
+| 50 | Después de la recomendación desaparecía el campo de texto | El campo sigue disponible; las dudas van a la IA y, si falla, se avisa y se vuelve a las preguntas por defecto | `frontend/src/components/Asistente.jsx` |
+| 51 | La IA hablaba de «cupones disponibles» sin precisar, no decía que no aceptamos Bitcoin, añadía el aviso de contaminación cruzada en preguntas normales, listaba quesos para «sin lactosa» y sugería pocas pizzas para 9 personas | Instrucciones más precisas (cupones, medios de pago, postres, alérgenos y capacidad por tamaño) | `backend/app/modules/asistente_ia/servicio.py` |
+| — | Etiqueta «Más entregada» repetida y «unidades entregadas» como jerga; «Nueva consulta» borra el historial; tres sugerencias familiares para 3 personas | Sin cambios: decisiones de diseño anotadas como mejoras | — |

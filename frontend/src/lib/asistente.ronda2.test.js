@@ -65,3 +65,24 @@ describe("mensajes libres sobre la pizzería, aunque no lleven signos de pregunt
     expect(c(t, 0)).toEqual({ tipo: "respuesta" });
   });
 });
+
+describe("informe de la prueba como cliente: lo que se corrige", () => {
+  test.each(["algo para un niño", "y una familiar", "quiero algo para una cena", "somos 3 y una es vegetariana", "una mediana por favor"])("«%s» en los pasos de ingredientes es un pedido libre para la IA", (t) => {
+    for (const paso of [0, 1]) { const r = c(t, paso); expect(r).toMatchObject({ tipo: "respuesta", pregunta: true }); expect(usaIa(r)).toBe(true); }
+  });
+  test("«cuanto sale el envio a 5 km» en el paso del presupuesto es una pregunta de domicilio, no un presupuesto de 5", () => {
+    expect(c("cuanto sale el envio a 5 km", 2)).toMatchObject({ tipo: "atencion", tema: "domicilio" });
+    expect(c("cuanto sale el envio a 5 km", 3)).toMatchObject({ tipo: "atencion", tema: "domicilio" });
+    expect(c("60000", 2).tipo).toBe("respuesta");
+  });
+  test.each(["esto no sirve", "no me entiendes", "pésimo servicio, no funciona"])("«%s» recibe una disculpa, no una orden de formulario", (t) => {
+    for (const paso of [0, 2, 3]) { const r = c(t, paso); expect(r).toMatchObject({ tipo: "atencion", tema: "queja" }); expect(r.texto).toMatch(/Lamento/); expect(usaIa(r)).toBe(false); }
+  });
+  test("«cuánto demora el pedido» (sin «mi») no pide iniciar sesión: da una respuesta honesta sin inventar minutos", () => {
+    const r = c("cuanto demora el pedido", 0);
+    expect(r).toMatchObject({ tipo: "atencion", tema: "demora" });
+    expect(r.texto).not.toMatch(/\d+\s*(min|minutos)/i);
+    expect(c("cuánto demora mi pedido", 0).tema).toBe("pedido"); // con «mi», sí es el estado del suyo
+  });
+  test("cupones: sin inventar descuentos", () => expect(NEGOCIO.promociones).toMatch(/No tenemos descuentos por estudiantes/));
+});

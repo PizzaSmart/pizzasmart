@@ -219,3 +219,13 @@ def test_el_endpoint_contesta_mas_vendidas_sin_llamar_a_la_ia():
     assert enviadas == []
     # y funciona aunque la IA no esté configurada
     assert cliente(None, clave="").post(URL, json={"mensaje": "la más vendida", "paso": 0}).status_code == 200
+
+
+def test_las_reglas_de_la_ia_corrigen_lo_visto_en_la_prueba_como_cliente():
+    """Informe de la prueba como cliente: sin avisos de contaminación fuera de alergias, sin cupones inventados,
+    con la capacidad de cada tamaño para no recomendar pizzas de menos."""
+    assert "SOLO cuando preguntan por alergias" in servicio.REGLAS
+    assert "Familiar para 4" in servicio.REGLAS and "más de 8 personas" in servicio.REGLAS
+    assert "Bitcoin" in servicio.REGLAS and "solo manejamos pizzas" in servicio.REGLAS
+    datos = servicio.datos_del_negocio([], [], datetime(2026, 12, 14, 19, 0, tzinfo=timezone.utc))
+    assert "no hay descuentos de estudiantes ni 2x1" in datos
