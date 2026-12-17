@@ -6,6 +6,7 @@ import { precio } from "./formato.js";
 
 export const TELEFONO = "+57 601 555 0198";
 export const MAX_PERSONAS = 50;
+export const PRESUPUESTO_MAXIMO = 10_000_000; // el mismo tope que valida el servidor
 
 export const TEXTOS = {
   saludo: "Hola, soy el asistente de PizzaSmart. Te ayudo a elegir pizzas disponibles según tus gustos. Primero: ¿qué ingredientes sí quieres? (por ejemplo: queso, chorizo)",
@@ -15,11 +16,14 @@ export const TEXTOS = {
   negativo: "El presupuesto no puede ser negativo. Corrígelo e indícame un valor mayor que cero.",
   cero: "Necesito un número mayor que cero para el presupuesto, por ejemplo 60000.",
   rango: "Indícame un solo valor: el máximo que quieres gastar.",
+  formato: "Escribe el presupuesto solo con números, por ejemplo 60000.",
+  maximo: "El presupuesto máximo es $ 10.000.000. Indícame un valor menor, por ejemplo 60000.",
   noEntendi: "No entendí tu respuesta. Dime un ingrediente que te guste o quieras evitar, o elige una opción.",
   conflicto: "Mencionaste ese ingrediente en las dos respuestas. ¿Lo quieres o no?",
   personasInvalidas: "Indícame un número de personas válido, de 1 en adelante.",
   grupoGrande: `Para grupos de más de ${MAX_PERSONAS} personas escríbenos al ${TELEFONO} y armamos tu pedido.`,
   sinResultados: "No encontré pizzas con esas preferencias. ¿Quieres ajustar tus respuestas?",
+  sinResultadosCercanas: "No encontré pizzas con esas preferencias, pero estas son las más cercanas: no llevan lo que no quieres y caben en tu presupuesto. ¿Quieres ajustar tus respuestas?",
   presupuestoInsuficiente: (personas, total, presupuesto) =>
     `Con esas preferencias, la opción más económica para ${personas} ${personas === 1 ? "persona" : "personas"} cuesta ${precio(total)}, por encima de tu presupuesto de ${precio(presupuesto)}. ¿Quieres ajustar tus respuestas?`,
   sinVentas: "Aún no hay pedidos entregados, así que son destacados de la casa; no afirmamos cuáles son las más populares.",
@@ -85,6 +89,7 @@ export function interpretarIngredientes(texto, ingredientesCatalogo = []) {
 export function interpretarPresupuesto(texto) {
   const t = sinTildes(texto).replace(/\$|\bcop\b|pesos?/g, "").trim();
   if (/^\d[\d.,\s]*(mil|k)?\s*(-|a|hasta)\s*\$?\d/.test(t) && /\d\s*(-|a|hasta)\s*\d/.test(t)) return { ok: false, motivo: "rango" };
+  if (/\d\s*e\s*[+-]?\d/.test(t) && !/[a-df-z]/.test(t.replace(/\d\s*e\s*[+-]?\d/g, ""))) return { ok: false, motivo: "formato" }; // «1e9»
   if (/^-/.test(t)) return /\d/.test(t) ? { ok: false, motivo: "negativo" } : { ok: false, motivo: "cero" };
   let m = t.match(/^(\d+(?:[.,\s]\d{3})*|\d+(?:[.,]\d+)?)\s*(mil|k)?$/);
   if (!m) {
@@ -99,6 +104,7 @@ export function interpretarPresupuesto(texto) {
   if (m[2]) n = Number(m[1].replace(",", ".").replace(/\s/g, "")) * 1000;
   else n = Number(m[1].replace(/[.,\s]/g, ""));
   if (!Number.isFinite(n) || n <= 0) return { ok: false, motivo: "cero" };
+  if (n > PRESUPUESTO_MAXIMO) return { ok: false, motivo: "maximo" };
   return { ok: true, valor: Math.round(n) };
 }
 
@@ -221,6 +227,7 @@ export const NEGOCIO = {
   menu: "En el menú están todas nuestras pizzas con sus ingredientes, tamaños y precios. Yo te ayudo a escoger según tus gustos, presupuesto y número de personas.",
   pedido: `Puedes ver el estado de tus pedidos en «Mis pedidos» con tu cuenta. Si algo salió mal con un pedido, llámanos al ${TELEFONO}.`,
   promociones: "Si tienes un cupón de descuento, lo aplicas al pagar en el carrito.",
+  identidad: "Soy el asistente virtual de PizzaSmart, una inteligencia artificial que te ayuda a elegir tu pizza y a resolver dudas sobre menú, pagos y domicilios. ¿Seguimos con tu pedido?",
 };
 
 export const TEXTOS_ALCANCE = {
@@ -273,17 +280,18 @@ export function fechaColombia(ahora = new Date()) {
 /** Intenciones de atención al cliente, en orden: la primera que coincide gana. Se buscan sobre el texto sin tildes. */
 const INTENCIONES = [
   ["horario", /\b(horario|a que hora (abren|cierran|atienden)|hasta que hora|estan abiertos|abren|cierran|atienden hoy)\b/], // antes que «hora»: «¿hasta qué hora atienden?»
-  ["hora", /\b(que hora|que horas|horas son|hora es|la hora|hora tienes|me das la hora|dime la hora)\b/],
+  ["hora", /\b(que hora|que horas|horas son|hora es|la hora|hora tienes|me das la hora|dime la hora|hora actual)\b/],
   ["fecha", /\b(que dia es|que fecha|fecha de hoy|dia de hoy|en que dia)\b/],
   ["domicilio", /\b(domicilio|domicilios|envio|envios|delivery|a domicilio|cuanto cobran por (llevar|enviar)|recoger|cobertura)\b/],
   ["pagos", /\b(pago|pagos|pagar|nequi|daviplata|pse|tarjeta|efectivo|transferencia|medios? de pago)\b/],
   ["tamanos", /\b(tamano|tamanos|medida|medidas|centimetros|cm|porciones|cuantas personas (come|alcanza))\b/],
   ["pedido", /\b(mi pedido|mis pedidos|mi orden|mi pizza (ya|esta|no)|estado del pedido|estado de mi|donde va|donde esta mi|como va (mi|el|la)|ya (salio|esta listo|esta lista|llego)|no ha llegado|no llego|cuanto (demora|tarda|falta)|cuando (llega|me llega)|pedido que hice|pedido ya hecho|reclamo|queja)\b/],
-  ["promociones", /\b(promo|promocion|promociones|descuento|descuentos|cupon|cupones|oferta|ofertas)\b/],
+  ["promociones", /\b(promo|promocion|promociones|descuento|descuentos|cupon|cupones|codigo|oferta|ofertas)\b/],
   ["contacto", /\b(telefono|whatsapp|celular|llamar|numero de contacto|contacto|direccion del local|donde quedan|ubicacion)\b/],
   ["menu", /\b(menu|carta|que pizzas (hay|tienen|venden)|que venden|sabores|bebidas|gaseosa|postres?)\b/],
-  ["gracias", /^(muchas )?gracias\b|^(ok|listo|vale|perfecto)\s*,?\s*gracias/],
-  ["saludo", /^(hola|buenas|buenos dias|buenas tardes|buenas noches|hey|que tal)[\s!.,]*$/],
+  ["gracias", /^((mil|muchas|muchisimas|un millon de) )?gracias\b|^te (lo )?agradezco\b|^(ok|listo|vale|perfecto)\s*,?\s*gracias/],
+  ["saludo", /^(hola|buenas|buenos dias|buenas tardes|buenas noches|hey|que tal)([\s,]+(que tal|como estas|como vas|como te va))?[\s!.,]*$/],
+  ["identidad", /\b(eres|sos) (una |un )?(ia|inteligencia artificial|robot|bot|humano|persona|real)\b|\bcomo te llamas\b|\bquien eres\b/],
 ];
 
 /** Palabras que sí son del negocio: si aparecen, el mensaje se toma como respuesta al flujo. */
@@ -315,14 +323,16 @@ export function clasificarMensaje(texto, paso = 0, ahora = new Date(), azar = ()
   if (!t) return { tipo: "respuesta" };
   // Presupuesto y personas: cualquier número es respuesta (los mensajes de error ya existen para valores malos).
   if (OFENSAS.test(t)) return { tipo: "respeto", texto: elegir(VARIANTES.respeto, azar) };
-  if (esRespuestaValida(paso, t)) return { tipo: "respuesta" };
-
   const intencion = INTENCIONES.find(([, re]) => re.test(t))?.[0];
+  // «mil gracias», «hora actual», «tengo un código PIZZA10» llevan números o «mil» pero no son la respuesta del paso.
+  const fuerte = ["hora", "fecha", "gracias", "saludo", "identidad"].includes(intencion) || (intencion === "promociones" && /codigo|cupon/.test(t));
+  if (!fuerte && esRespuestaValida(paso, t)) return { tipo: "respuesta" };
   if (intencion === "hora") return { tipo: "hora", texto: `Son las ${horaColombia(ahora)} (hora de Colombia). ${yaCerro(ahora) ? `Por hoy ya cerramos: atendemos de ${APERTURA} a ${CIERRE}.` : NEGOCIO.horario}` };
   if (intencion === "fecha") return { tipo: "fecha", texto: `Hoy es ${fechaColombia(ahora)}.` };
   if (intencion === "saludo") return { tipo: "saludo", texto: elegir(VARIANTES.saludo, azar) };
   if (intencion === "gracias") return { tipo: "gracias", texto: elegir(VARIANTES.gracias, azar) };
   const fuera = { tipo: "fuera_de_tema", texto: elegir(VARIANTES.fuera_de_tema, azar) };
+  if (intencion === "identidad") return { tipo: "atencion", tema: "identidad", texto: NEGOCIO.identidad };
   if (AJENOS.test(t)) return fuera;
   if (intencion) return { tipo: "atencion", tema: intencion, texto: NEGOCIO[intencion] };
 
@@ -342,12 +352,14 @@ export function clasificarMensaje(texto, paso = 0, ahora = new Date(), azar = ()
   // Presupuesto y personas sin números: si menciona pizza o ingredientes es una respuesta mal escrita (el flujo
   // ya tiene su mensaje de corrección); cualquier otra cosa es fuera de tema.
   if (hablaDePizza && pregunta) return { tipo: "respuesta", pregunta: true };
+  // «mucho», «lo que sea»: una palabra o dos sin pregunta es una respuesta mal escrita; el flujo pide el número (sin gastar IA).
+  if (!pregunta && palabras.length <= 3) return { tipo: "respuesta" };
   return hablaDePizza ? { tipo: "respuesta" } : fuera;
 }
 
 /** Tipos de mensaje que contesta la IA generativa cuando está disponible (T4-14). La hora, la fecha, los
  *  saludos, los agradecimientos y los llamados al respeto siempre los contestan las reglas: son exactos e inmediatos. */
-export const usaIa = (c) => !esPreguntaDePedido(c) && (c.tipo === "atencion" || c.tipo === "fuera_de_tema" || c.pregunta === true);
+export const usaIa = (c) => !esPreguntaDePedido(c) && c.tema !== "identidad" && (c.tipo === "atencion" || c.tipo === "fuera_de_tema" || c.pregunta === true);
 
 /** «¿cómo va mi pedido?»: la contesta el chat con los datos reales del cliente (GET /pedidos/mis), no la IA ni un texto fijo. */
 export const esPreguntaDePedido = (c) => c.tipo === "atencion" && c.tema === "pedido";

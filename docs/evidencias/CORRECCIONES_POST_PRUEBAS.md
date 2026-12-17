@@ -61,3 +61,20 @@ son correcciones de mantenimiento, una por cada hallazgo, con su prueba automát
 | 28 | La portada mostraba «★★★★★ 4.9 · Más de 1.200 pedidos» con tres avatares: una calificación y una cifra que no salen de ningún dato del sistema (no existe módulo de reseñas) | Texto del mockup | Se quita el bloque completo; no se toca la base de datos | `frontend/src/pages/Inicio.jsx` |
 | 29 | «Seguimiento en vivo» / «Síguela en vivo» prometía algo que el sistema no hace (el cliente consulta el estado en «Mis pedidos» y se actualiza cada 20 s) | Texto del mockup | «Sigue tu pedido: pendiente, en preparación, entregado» | `Inicio.jsx` |
 | 30 | El botón «Iniciar sesión» era solo texto y casi no se veía | Sin borde | Botón con contorno naranja, como «Registrarse» pero sin relleno | `frontend/src/styles/extras.css` |
+
+## Sexta ronda (16 de diciembre de 2026, noche): QA automatizado del chat (informe `QA_Chat_PizzaSmart.pdf`)
+
+75 casos definidos, 72 ejecutados, 62 aprobados, 10 fallos (ninguno Crítico ni Alto). Se mantienen 60 mensajes reales a la IA como tope por la cuota.
+
+| # | Hallazgo | Causa | Corrección | Archivos principales |
+|---|---|---|---|---|
+| 31 | (C-22) «mil gracias», «te agradezco», «hora actual» o «tengo un código PIZZA10» avanzaban de paso | En los pasos de presupuesto y personas, «mil» o cualquier número se tomaba como respuesta antes de revisar la intención | Las intenciones claras (gracias, hora, fecha, saludo, cupón con código) se evalúan primero; «hora actual» se contesta con reglas | `lib/asistente.js` |
+| 32 | (C-11) «mucho» como presupuesto se mandaba a la IA y desordenaba el flujo | Texto sin números en un paso numérico se trataba como tema ajeno | Una o dos palabras sin pregunta se toman como respuesta mal escrita y el chat vuelve a pedir el número, sin gastar IA | `lib/asistente.js` |
+| 33 | (C-12) Presupuesto de miles de millones mostraba «Debe ser menor o igual a 10000000.0.» | Lo rechazaba el servidor con un texto técnico | Se valida antes de llamar al servidor: «El presupuesto máximo es $ 10.000.000…» | `lib/asistente.js`, `Asistente.jsx` |
+| 34 | (C-13) «1e9» respondía «Indícame un solo valor» | Se leía como dos cantidades | «Escribe el presupuesto solo con números, por ejemplo 60000.» | `lib/asistente.js` |
+| 35 | (C-23) La IA decía «teléfono y WhatsApp» | El contexto del negocio incluía WhatsApp, que el sitio no publica | El contexto dice que solo hay teléfono | `backend/app/modules/asistente_ia/servicio.py` |
+| 36 | (C-42) La IA citaba una pizza que no estaba en el ranking real de más vendidas | La IA añadía una tercera pizza por su cuenta | Regla nueva: citar solo la línea «Más vendidas» del contexto y decir si hay menos de tres | `backend/app/modules/asistente_ia/servicio.py` |
+| 37 | (C-01) «No encontré pizzas con esas preferencias» y debajo tres tarjetas | El texto no explicaba las tarjetas | «…pero estas son las más cercanas: no llevan lo que no quieres y caben en tu presupuesto» | `Asistente.jsx`, `lib/asistente.js` |
+| 38 | (C-54) El campo aceptaba 5.000 caracteres y el servidor solo 500 | Sin límite en el campo | `maxLength=500` | `Asistente.jsx` |
+| 39 | «¿eres una IA?» recibía una respuesta mal construida de la IA; «hey, ¿qué tal?» no saludaba | Iba a la IA / el saludo exigía coincidencia exacta | Respuesta fija y honesta («asistente virtual… inteligencia artificial») y saludos con segunda frase | `lib/asistente.js` |
+| — | (C-02) Etiqueta «Más entregada» en las 3 tarjetas, (C-14) ingredientes sin tilde en el mensaje, (C-60) F5 reinicia el chat, el chat no atrapa el foco del teclado | Comportamientos actuales del servidor y de la interfaz, de severidad Baja | Sin cambios por ahora; quedan anotados como mejoras | — |
