@@ -8,7 +8,7 @@ import { normalizarRanking, textoUnidades } from "../lib/ventas.js";
 import { iaSigueDisponible, preguntarIa } from "../api/asistente.js";
 import "./Asistente.css";
 import { IconoPizza } from "./Iconos.jsx";
-import { PASO_DE_CAMPO, RAPIDAS, interpretarPresupuesto, TEXTOS, clasificarMensaje, consultaLocal, TELEFONO, esPreguntaDePedido, etiquetaPensando, preguntaDelPaso, respuestaPedido, sinIngredientes, tiempoDePensar, usaIa } from "../lib/asistente.js";
+import { PASO_DE_CAMPO, RAPIDAS, interpretarPresupuesto, TEXTOS, clasificarMensaje, consultaLocal, TELEFONO, esPreguntaDePedido, etiquetaPensando, pizzasMencionadas, preguntaDelPaso, respuestaPedido, sinIngredientes, tiempoDePensar, usaIa } from "../lib/asistente.js";
 
 // En las pruebas el asistente contesta de inmediato; en la tienda «piensa» un momento (ver RITMO en asistente.js).
 const RITMO_POR_DEFECTO = import.meta.env?.MODE === "test" ? () => 0 : tiempoDePensar;
@@ -42,8 +42,10 @@ export default function Asistente({ abierto, onCerrar, onAbrir, ritmo = RITMO_PO
   const [texto, setTexto] = useState("");
   const [lento, setLento] = useState(false);
   const [pensando, setPensando] = useState(false); // false o el texto del indicador («Escribiendo…», «Buscando pizzas…»)
-  const [iaActiva, setIaActiva] = useState(false); // la IA ya contestó en esta conversación: las respuestas rápidas se esconden para no estorbar
-  const [verRapidas, setVerRapidas] = useState(false);
+  // Conversación libre: el cliente preguntó algo fuera del guion y el asistente contestó. Mientras tanto no se muestran los
+  // botones de ingredientes, presupuesto o personas (no tienen que ver con lo que se está hablando); quedan «Ver las más
+  // vendidas» y «Seguir con la recomendación», que retoma la pregunta guiada en que iba.
+  const [modoLibre, setModoLibre] = useState(false);
   const iaRef = useRef(true); // pasa a false si el servidor no tiene IA: no se vuelve a esperar por ella
   const turnoRef = useRef(0); // cambia al reiniciar: una respuesta que llega tarde de una conversación anterior se descarta
 
@@ -92,7 +94,7 @@ export default function Asistente({ abierto, onCerrar, onAbrir, ritmo = RITMO_PO
     abortRef.current?.abort();
     setMensajes([nuevo({ rol: "bot", texto: TEXTOS.saludo })]);
     turnoRef.current += 1;
-    setPaso(0); setDatos(VACIO); setConflicto(null); setTexto(""); setPensando(false); setIaActiva(false); setVerRapidas(false);
+    setPaso(0); setDatos(VACIO); setConflicto(null); setTexto(""); setPensando(false); setModoLibre(false);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -217,6 +219,7 @@ export default function Asistente({ abierto, onCerrar, onAbrir, ritmo = RITMO_PO
       if (esPreguntaDePedido(c)) return contestarPedido();
       if (c.tipo !== "respuesta" || c.pregunta) {
         const teniaIa = iaRef.current;
+        const turnoAntes = turnoRef.current;
         const deIa = usaIa(c) ? await contestarConIa(respuesta) : null;
         if (deIa === false) return; // se reinició mientras pensaba
         // Pregunta libre sobre la pizzería y la IA no contestó: se avisa y se pasa a las preguntas por defecto.
@@ -229,11 +232,29 @@ export default function Asistente({ abierto, onCerrar, onAbrir, ritmo = RITMO_PO
         }
         if (deIa === null && c.tipo === "respuesta") { setPensando(false); return guardarRespuesta(respuesta); } // sin IA: como antes
         if (deIa === null && !(await pausa(c.tipo, respuesta))) return;
+        const textoBot = String(deIa ?? c.texto).trim();
+        const tarjetas = deIa ? await tarjetasDeLaRespuesta(textoBot) : [];
+        if (turnoRef.current !== turnoAntes) return;
         setPensando(false);
-        return agregar({ rol: "bot", texto: String(deIa ?? c.texto).trim() });
+        setModoLibre(true);
+        return agregar({ rol: "bot", texto: textoBot, tarjetas: tarjetas.length ? tarjetas : undefined });
       }
     }
     return guardarRespuesta(respuesta);
+  }
+
+  /** Tarjetas (las mismas de la recomendación guiada) de las pizzas que nombra una respuesta, para verlas en el menú. */
+  async function tarjetasDeLaRespuesta(textoRespuesta) {
+    try {
+      catalogoRef.current ??= await cargarCatalogoCompleto();
+      return pizzasMencionadas(textoRespuesta, catalogoRef.current);
+    } catch { return []; }
+  }
+
+  /** «Seguir con la recomendación»: vuelve a las preguntas guiadas en el paso en que iba. */
+  function seguirGuiado() {
+    setModoLibre(false);
+    if (paso <= 3) agregar({ rol: "bot", texto: preguntaDelPaso(paso) });
   }
 
   /** Estado real del pedido del cliente (GET /pedidos/mis). Sin sesión o sin pedidos se explica con claridad. */
@@ -248,6 +269,7 @@ export default function Asistente({ abierto, onCerrar, onAbrir, ritmo = RITMO_PO
     if (turno !== turnoRef.current) return;
     setPensando(false);
     if (falla) return agregar({ rol: "bot", error: true, texto: "No pude consultar tu pedido en este momento. Revisa en «Mis pedidos» o inténtalo de nuevo en unos segundos.", acciones: [{ texto: "Reintentar", alHacer: contestarPedido }] });
+    setModoLibre(true);
     return agregar({ rol: "bot", texto: respuestaPedido({ usuario, pedidos }) });
   }
 
@@ -260,7 +282,6 @@ export default function Asistente({ abierto, onCerrar, onAbrir, ritmo = RITMO_PO
     try {
       const r = await preguntarIa({ mensaje, paso: paso === 4 ? undefined : paso }); // en el paso 4 no hay pregunta en curso
       if (!(await pausa("ia", mensaje, Date.now() - inicio))) return false;
-      if (r?.texto) setIaActiva(true);
       return r?.texto || null;
     } catch (e) {
       if (!iaSigueDisponible(e)) iaRef.current = false;
@@ -269,6 +290,7 @@ export default function Asistente({ abierto, onCerrar, onAbrir, ritmo = RITMO_PO
   }
 
   async function guardarRespuesta(respuesta) {
+    setModoLibre(false);
     if (conflicto) { // «Sí lo quiero» (se quita de «no») / «No lo quiero» (se quita de «sí»)
       const quiere = /^s[ií]/i.test(respuesta);
       const campo = quiere ? "no" : "si";
@@ -356,17 +378,12 @@ export default function Asistente({ abierto, onCerrar, onAbrir, ritmo = RITMO_PO
             </div>
             {paso < 4 && (
               <>
-                {iaActiva && (
-                  <div className="chip-toggle">
-                    <button type="button" onClick={() => setVerRapidas((v) => !v)} aria-expanded={verRapidas}>{verRapidas ? "Ocultar sugerencias" : "Mostrar sugerencias"}</button>
-                  </div>
-                )}
-                {(!iaActiva || verRapidas) && (
-                  <div className="chip-row">
-                    <button type="button" className="chip-top" onClick={verMasVendidas} disabled={Boolean(pensando)}>Ver las más vendidas</button>
-                    {rapidas.map((r) => <button key={r} type="button" onClick={() => responder(r)} disabled={Boolean(pensando)}>{etiquetaRapida(r)}</button>)}
-                  </div>
-                )}
+                <div className="chip-row">
+                  <button type="button" className="chip-top" onClick={verMasVendidas} disabled={Boolean(pensando)}>Ver las más vendidas</button>
+                  {modoLibre && !conflicto
+                    ? <button type="button" onClick={seguirGuiado} disabled={Boolean(pensando)}>Seguir con la recomendación</button>
+                    : rapidas.map((r) => <button key={r} type="button" onClick={() => responder(r)} disabled={Boolean(pensando)}>{etiquetaRapida(r)}</button>)}
+                </div>
               </>
             )}
             {paso === 4 && (
