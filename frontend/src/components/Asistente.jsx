@@ -8,7 +8,7 @@ import { normalizarRanking, textoUnidades } from "../lib/ventas.js";
 import { iaSigueDisponible, preguntarIa } from "../api/asistente.js";
 import "./Asistente.css";
 import { IconoPizza } from "./Iconos.jsx";
-import { PASO_DE_CAMPO, RAPIDAS, interpretarPresupuesto, TEXTOS, clasificarMensaje, consultaLocal, TELEFONO, esPreguntaDePedido, etiquetaPensando, respuestaPedido, sinIngredientes, tiempoDePensar, usaIa } from "../lib/asistente.js";
+import { PASO_DE_CAMPO, RAPIDAS, interpretarPresupuesto, TEXTOS, clasificarMensaje, consultaLocal, TELEFONO, esPreguntaDePedido, etiquetaPensando, preguntaDelPaso, respuestaPedido, sinIngredientes, tiempoDePensar, usaIa } from "../lib/asistente.js";
 
 // En las pruebas el asistente contesta de inmediato; en la tienda «piensa» un momento (ver RITMO en asistente.js).
 const RITMO_POR_DEFECTO = import.meta.env?.MODE === "test" ? () => 0 : tiempoDePensar;
@@ -213,11 +213,16 @@ export default function Asistente({ abierto, onCerrar, onAbrir, ritmo = RITMO_PO
       const c = clasificarMensaje(respuesta, paso, new Date(), Math.random);
       if (esPreguntaDePedido(c)) return contestarPedido();
       if (c.tipo !== "respuesta" || c.pregunta) {
+        const teniaIa = iaRef.current;
         const deIa = usaIa(c) ? await contestarConIa(respuesta) : null;
         if (deIa === false) return; // se reinició mientras pensaba
-        if (deIa === null && c.tipo === "respuesta" && c.pregunta && respuesta.split(/\s+/).length > 3) { // pregunta libre y la IA no contestó: no se toma como respuesta del paso
+        // Pregunta libre sobre la pizzería y la IA no contestó: se avisa y se pasa a las preguntas por defecto.
+        // Si la IA falló justo ahora, el chat se reinicia (así no queda una conversación a medias); si ya se sabía
+        // que no estaba, solo se avisa y se repite la pregunta del paso en que va.
+        if (deIa === null && c.tipo === "respuesta" && c.pregunta && respuesta.split(/\s+/).length > 2) {
           setPensando(false);
-          return agregar({ rol: "bot", error: true, texto: `Ahora no puedo responder esa pregunta. Puedes reintentar en unos segundos, seguir con las preguntas guiadas o llamarnos al ${TELEFONO}.`, acciones: [{ texto: "Reintentar", alHacer: () => responder(respuesta) }] });
+          if (teniaIa) { reiniciar(); return agregar({ rol: "bot", texto: TEXTOS.iaNoDisponible }); }
+          return agregar({ rol: "bot", texto: `${TEXTOS.iaNoDisponible} ${preguntaDelPaso(paso)}`.trim() });
         }
         if (deIa === null && c.tipo === "respuesta") { setPensando(false); return guardarRespuesta(respuesta); } // sin IA: como antes
         if (deIa === null && !(await pausa(c.tipo, respuesta))) return;
