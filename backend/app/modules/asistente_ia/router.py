@@ -31,9 +31,14 @@ def responder(
     transporte=Depends(get_transporte_ia),
     repo: RepositorioAsistente = Depends(get_repositorio_asistente),
 ):
+    pizzas = repo.pizzas()
+    # El ranking de más vendidas es un dato exacto: se contesta con el conteo real, sin pasar por la IA.
+    fija = servicio.respuesta_mas_vendidas(datos.mensaje, pizzas)
+    if fija:
+        return MensajeRespuesta(texto=fija)
     if not settings.ia_configurada:
         raise ServicioNoDisponible(MSG_NO_DISPONIBLE)
-    sistema = servicio.instrucciones(repo.pizzas(), repo.zonas_envio(), datetime.now(timezone.utc), datos.paso,
+    sistema = servicio.instrucciones(pizzas, repo.zonas_envio(), datetime.now(timezone.utc), datos.paso,
                                   getattr(repo, "local", lambda: None)())
     try:
         texto = servicio.preguntar(settings, sistema, datos.mensaje.strip(), transporte, datos.paso)

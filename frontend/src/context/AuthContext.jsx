@@ -67,6 +67,16 @@ export function AuthProvider({ children }) {
     return abrirSesion(r, true, (u) => `Cuenta creada. ¡Bienvenido, ${u.nombre}!`);
   }, [abrirSesion]);
 
+  /** «Mi cuenta»: el servidor cambió datos del usuario (p. ej. el correo); la sesión y el token siguen igual. */
+  const actualizarUsuario = useCallback((usuario) => {
+    setSesion((actual) => {
+      if (!actual) return actual;
+      const nueva = { ...actual, usuario: { ...actual.usuario, ...usuario } };
+      guardarSesion(nueva, Boolean(leerSesion()));
+      return nueva;
+    });
+  }, []);
+
   const cerrarSesion = useCallback(() => {
     salir();
     navegar("/");
@@ -78,8 +88,8 @@ export function AuthProvider({ children }) {
     sesion, usuario: sesion?.usuario ?? null,
     esCliente: sesion?.usuario?.rol === ROL_CLIENTE,
     modal, abrirLogin, abrirRegistro, cerrarModal,
-    iniciarSesion, registrar, cerrarSesion, expirar,
-  }), [sesion, modal, abrirLogin, abrirRegistro, cerrarModal, iniciarSesion, registrar, cerrarSesion, expirar]);
+    iniciarSesion, registrar, cerrarSesion, expirar, actualizarUsuario,
+  }), [sesion, modal, abrirLogin, abrirRegistro, cerrarModal, iniciarSesion, registrar, cerrarSesion, expirar, actualizarUsuario]);
 
   return <AuthCtx.Provider value={valor}>{children}</AuthCtx.Provider>;
 }

@@ -191,3 +191,31 @@ def test_el_contexto_no_inventa_whatsapp_y_limita_el_ranking():
     datos = servicio.datos_del_negocio([], [], datetime(2026, 12, 14, 19, 0, tzinfo=timezone.utc))
     assert "no tenemos WhatsApp" in datos and "y WhatsApp" not in datos
     assert "cita exactamente la línea «Más vendidas»" in servicio.REGLAS
+
+
+def _pizzas(*pares):
+    return [{"nombre": n, "unidades_entregadas": u, "variantes": [{"precio": "30000"}]} for n, u in pares]
+
+
+def test_mas_vendidas_se_contesta_con_el_ranking_real_sin_ia():
+    """QA ronda 2 (C-42): la IA citaba una pizza que no estaba en el ranking; ahora es una respuesta exacta."""
+    pizzas = _pizzas(("Cuatro quesos", 0), ("Vegetariana", 2), ("Margarita", 5), ("Pamplona", 3))
+    assert servicio.respuesta_mas_vendidas("¿cuáles son las tres pizzas más vendidas?", pizzas) == \
+        "Las más vendidas son: Margarita (5 unidades entregadas), Pamplona (3 unidades entregadas) y Vegetariana (2 unidades entregadas)."
+    assert servicio.respuesta_mas_vendidas("¿cuál es la más vendida?", pizzas) == "La más vendida es la Margarita, con 5 unidades entregadas."
+    assert "Cuatro quesos" not in servicio.respuesta_mas_vendidas("las más vendidas", pizzas)
+    assert servicio.respuesta_mas_vendidas("¿cuánto cuesta el domicilio?", pizzas) is None
+
+
+def test_mas_vendidas_sin_pedidos_entregados_no_afirma_nada():
+    t = servicio.respuesta_mas_vendidas("¿cuál es la más vendida?", _pizzas(("Margarita", 0)))
+    assert "no puedo decirte" in t
+
+
+def test_el_endpoint_contesta_mas_vendidas_sin_llamar_a_la_ia():
+    transporte, enviadas = ia_falsa(respuesta_ia("Margarita, Pamplona y Cuatro quesos."))
+    r = cliente(transporte).post(URL, json={"mensaje": "¿cuáles son las tres pizzas más vendidas?", "paso": 3})
+    assert r.status_code == 200 and r.json()["texto"].startswith("Las más vendidas son:")
+    assert enviadas == []
+    # y funciona aunque la IA no esté configurada
+    assert cliente(None, clave="").post(URL, json={"mensaje": "la más vendida", "paso": 0}).status_code == 200

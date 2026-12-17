@@ -3,11 +3,13 @@
 POST /auth/login     → correo + contraseña → token JWT
 POST /auth/registro  → crea una cuenta de CLIENTE y abre sesión
 GET  /auth/me        → datos de la sesión actual (requiere token)
+PATCH /auth/me/password → cambia la contraseña (pide la actual)
+PATCH /auth/me/email    → cambia el correo (pide la contraseña actual)
 """
 from fastapi import APIRouter, Depends, Request
 
 from app.core.auditoria import ip_del_cliente, user_agent_del_cliente
-from app.core.errores import Conflicto, DatosInvalidos, NoAutenticado
+from app.core.errores import Conflicto, DatosInvalidos, NoAutenticado, SinPermiso
 from app.core.seguridad import (
     PASSWORD_MIN,
     crear_token,
@@ -17,7 +19,9 @@ from app.core.seguridad import (
     verificar_password,
 )
 from app.modules.auth.dependencias import usuario_actual
-from app.modules.auth.esquemas import LoginPeticion, RegistroPeticion, Sesion, UsuarioPublico
+from app.modules.auth.esquemas import (
+    CambioEmailPeticion, CambioPasswordPeticion, LoginPeticion, Mensaje, RegistroPeticion, Sesion, UsuarioPublico,
+)
 from app.modules.auth.repositorio import RepositorioUsuarios, get_repositorio_usuarios
 
 router = APIRouter(prefix="/auth", tags=["auth"])
@@ -99,3 +103,60 @@ def registro(
 def perfil(usuario: dict = Depends(usuario_actual)):
     """Devuelve el usuario de la sesión. El frontend lo usa para restaurar la sesión."""
     return _publico(usuario)
+
+
+# Las tres cuentas de demostración son públicas (están en el README): si cualquiera pudiera cambiarles la
+# contraseña o el correo, la demostración dejaría de funcionar para todos.
+CUENTAS_DEMO = frozenset({"cliente@pizzasmart.co", "empleado@pizzasmart.co", "admin@pizzasmart.co"})
+MENSAJE_CUENTA_DEMO = "Las cuentas de demostración no se pueden modificar. Crea tu propia cuenta para probar esta opción."
+MENSAJE_PASSWORD_ACTUAL = "La contraseña actual no es correcta."
+
+
+def _exigir_cuenta_propia(usuario: dict) -> None:
+    if usuario["email"] in CUENTAS_DEMO:
+        raise SinPermiso(MENSAJE_CUENTA_DEMO)
+
+
+def _exigir_password_actual(usuario: dict, password: str) -> None:
+    if not verificar_password(password, usuario["password_hash"]):
+        raise DatosInvalidos(MENSAJE_PASSWORD_ACTUAL, [{"campo": "password_actual", "mensaje": MENSAJE_PASSWORD_ACTUAL}])
+
+
+@router.patch("/me/password", response_model=Mensaje)
+def cambiar_password(
+    datos: CambioPasswordPeticion,
+    usuario: dict = Depends(usuario_actual),
+    repo: RepositorioUsuarios = Depends(get_repositorio_usuarios),
+):
+    """Cambia la contraseña de la sesión actual. Pide la contraseña actual para evitar cambios por una sesión abierta."""
+    _exigir_cuenta_propia(usuario)
+    _exigir_password_actual(usuario, datos.password_actual)
+    if len(datos.password_nueva) < PASSWORD_MIN:
+        raise DatosInvalidos(f"La contraseña nueva debe tener al menos {PASSWORD_MIN} caracteres.",
+                             [{"campo": "password_nueva", "mensaje": f"La contraseña nueva debe tener al menos {PASSWORD_MIN} caracteres."}])
+    if datos.confirmar_password is not None and datos.password_nueva != datos.confirmar_password:
+        raise DatosInvalidos("Las contraseñas no coinciden.", [{"campo": "confirmar_password", "mensaje": "Las contraseñas no coinciden."}])
+    if datos.password_nueva == datos.password_actual:
+        raise DatosInvalidos("La contraseña nueva debe ser distinta de la actual.",
+                             [{"campo": "password_nueva", "mensaje": "La contraseña nueva debe ser distinta de la actual."}])
+    repo.actualizar_hash(usuario["id"], hashear_password(datos.password_nueva))
+    return {"mensaje": "Contraseña actualizada."}
+
+
+@router.patch("/me/email", response_model=UsuarioPublico)
+def cambiar_email(
+    datos: CambioEmailPeticion,
+    usuario: dict = Depends(usuario_actual),
+    repo: RepositorioUsuarios = Depends(get_repositorio_usuarios),
+):
+    """Cambia el correo de la sesión actual. Pide la contraseña actual. Devuelve el usuario ya actualizado."""
+    _exigir_cuenta_propia(usuario)
+    _exigir_password_actual(usuario, datos.password_actual)
+    email = _normalizar_email(datos.email_nuevo)
+    if "@" not in email or email.startswith("@") or email.endswith("@") or " " in email:
+        raise DatosInvalidos("Escribe un correo válido.", [{"campo": "email_nuevo", "mensaje": "Escribe un correo válido."}])
+    if email == usuario["email"]:
+        raise DatosInvalidos("Ese ya es tu correo actual.", [{"campo": "email_nuevo", "mensaje": "Ese ya es tu correo actual."}])
+    if repo.por_email(email) is not None:
+        raise Conflicto("Ya existe una cuenta con este correo.")
+    return _publico(repo.actualizar_email(usuario["id"], email))

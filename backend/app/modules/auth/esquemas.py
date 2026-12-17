@@ -22,6 +22,25 @@ class RegistroPeticion(BaseModel):
     confirmar_password: str | None = Field(default=None, max_length=128)  # opcional: el front ya lo valida
 
 
+class CambioPasswordPeticion(BaseModel):
+    """Cambio de contraseña desde «Mi cuenta»: exige la contraseña actual."""
+
+    password_actual: str = Field(min_length=1, max_length=128)
+    password_nueva: str = Field(max_length=128)
+    confirmar_password: str | None = Field(default=None, max_length=128)
+
+
+class CambioEmailPeticion(BaseModel):
+    """Cambio de correo desde «Mi cuenta»: exige la contraseña actual."""
+
+    email_nuevo: str = Field(min_length=3, max_length=150)
+    password_actual: str = Field(min_length=1, max_length=128)
+
+
+class Mensaje(BaseModel):
+    mensaje: str
+
+
 class UsuarioPublico(BaseModel):
     """Datos del usuario que el frontend puede ver. Nunca incluye el hash."""
 
