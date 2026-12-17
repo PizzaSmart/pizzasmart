@@ -53,3 +53,11 @@ son correcciones de mantenimiento, una por cada hallazgo, con su prueba automát
 | 26 | (H-15) En el celular no había cómo registrarse desde la cabecera | El botón se oculta por espacio en ≤ 480 px | «Registrarse» aparece dentro del menú del celular | `Header.jsx`, `styles/extras.css` |
 | 27 | (H-16) El foco del teclado (`Tab`) casi no se veía sobre el fondo oscuro | Contorno de 1 px del color del fondo | Contorno blanco de 2 px con halo naranja en todos los controles | `styles/extras.css` |
 | — | (H-05) Categoría vacía mostraba tarjetas de carga | No es un error del código: el estado vacío existe y tiene prueba; lo observado fue una carga lenta del servidor gratuito (se «duerme») | Sin cambios | `pages/Menu.jsx`, `Menu.test.jsx` |
+
+## Quinta ronda (16 de diciembre de 2026, noche): revisión del profesor
+
+| # | Observación | Causa | Corrección | Archivos principales |
+|---|---|---|---|---|
+| 28 | La portada mostraba «★★★★★ 4.9 · Más de 1.200 pedidos» con tres avatares: una calificación y una cifra que no salen de ningún dato del sistema (no existe módulo de reseñas) | Texto del mockup | Se quita el bloque completo; no se toca la base de datos | `frontend/src/pages/Inicio.jsx` |
+| 29 | «Seguimiento en vivo» / «Síguela en vivo» prometía algo que el sistema no hace (el cliente consulta el estado en «Mis pedidos» y se actualiza cada 20 s) | Texto del mockup | «Sigue tu pedido: pendiente, en preparación, entregado» | `Inicio.jsx` |
+| 30 | El botón «Iniciar sesión» era solo texto y casi no se veía | Sin borde | Botón con contorno naranja, como «Registrarse» pero sin relleno | `frontend/src/styles/extras.css` |
