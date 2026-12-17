@@ -227,7 +227,9 @@ export const NEGOCIO = {
   contacto: `Puedes llamarnos o escribirnos al ${TELEFONO}.`,
   menu: "En el menú están todas nuestras pizzas con sus ingredientes, tamaños y precios. Yo te ayudo a escoger según tus gustos, presupuesto y número de personas.",
   pedido: `Puedes ver el estado de tus pedidos en «Mis pedidos» con tu cuenta. Si algo salió mal con un pedido, llámanos al ${TELEFONO}.`,
-  promociones: "Si tienes un cupón de descuento, lo aplicas al pagar en el carrito.",
+  promociones: "Solo manejamos cupones de descuento: los escribes en el carrito al pagar y, si son válidos, ves el descuento. No tenemos descuentos por estudiantes ni promociones 2x1.",
+  demora: `No manejamos un tiempo fijo de entrega: depende de cuántos pedidos tengamos y de la distancia. Cuando hagas tu pedido puedes seguir su estado en «Mis pedidos»; si necesitas un estimado, llámanos al ${TELEFONO}.`,
+  queja: `Lamento no haberte ayudado como esperabas. Escríbeme tu pregunta de otra forma, pulsa «Empezar de nuevo» o llámanos al ${TELEFONO} y te atendemos.`,
   masvendidas: "Puedes ver las pizzas más vendidas con el botón «Ver las más vendidas» del chat, o en el menú.",
   identidad: "Soy el asistente virtual de PizzaSmart, una inteligencia artificial que te ayuda a elegir tu pizza y a resolver dudas sobre menú, pagos y domicilios. ¿Seguimos con tu pedido?",
 };
@@ -287,6 +289,8 @@ const INTENCIONES = [
   ["domicilio", /\b(domicilio|domicilios|envio|envios|delivery|a domicilio|cuanto cobran por (llevar|enviar)|recoger|cobertura)\b/],
   ["pagos", /\b(pago|pagos|pagar|nequi|daviplata|pse|tarjeta|efectivo|transferencia|medios? de pago)\b/],
   ["tamanos", /\b(tamano|tamanos|medida|medidas|centimetros|cm|porciones|cuantas personas (come|alcanza))\b/],
+  ["queja", /\b(esto no sirve|no sirve|no funciona|no me entiendes|no entiendes|no me ayudas|no me sirve|pesimo|malisimo|que mal servicio)\b/],
+  ["demora", /^(?!.*\b(mi|mis)\s+(pedido|pedidos|orden|pizza)\b).*\b(cuanto (se )?(demora|demoran|tarda|tardan)|tiempo de (entrega|espera|preparacion)|en cuanto tiempo llega)\b/],
   ["pedido", /\b(mi pedido|mis pedidos|mi orden|mi pizza (ya|esta|no)|estado del pedido|estado de mi|donde va|donde esta mi|como va (mi|el|la)|ya (salio|esta listo|esta lista|llego)|no ha llegado|no llego|cuanto (demora|tarda|falta)|cuando (llega|me llega)|pedido que hice|pedido ya hecho|reclamo|queja)\b/],
   ["masvendidas", /\b(mas|mejor)\s+(vendid|pedid|popular|compr)\w*|\bfavorit\w*/],
   ["promociones", /\b(promo|promocion|promociones|descuento|descuentos|cupon|cupones|codigo|oferta|ofertas)\b/],
@@ -307,6 +311,9 @@ const VOCABULARIO_PIZZERIA = new Set([
 ]);
 /** Verbos y palabras con los que se pregunta sin signos: «la pizza Navarra que trae», «qué ingredientes tiene la Diablo». */
 const PREGUNTA_LIBRE = /\b(trae|traen|lleva|llevan|tiene|tienen|incluye|incluyen|viene|vienen|cuesta|cuestan|precio|precios|diferencia|diferencias|recomiendas|recomendarias|ingredientes de|de que es|de que esta hecha|como es|como son)\b/;
+/** En los pasos de ingredientes: pedidos con tamaños, personas u ocasión no son una lista de ingredientes
+ *  («algo para un niño», «y una familiar», «para una cena»). */
+const PEDIDO_LIBRE = /\b(algo para|algo que|para (un|una|mi|mis|el|la|los|las|\d+)|somos|ninos?|nina|ninas|bebe|cumpleanos|fiesta|reunion|cena|almuerzo|pareja|amigos|familiar|familiares|mediana|medianas|personal|personales|barata|economica|grande|pequena)\b/;
 const INTERROGATIVAS = /^(que|quien|quienes|cual|cuales|como|cuando|donde|por que|porque|para que|cuanto|cuantos|sabes|conoces|me puedes|puedes|podrias|dime|dame|cuentame|explicame|escribe|escribeme|hazme|ayudame|recomiendame|hablame|ensename|busca|buscame|traduce|opinas)\b/;
 /** Temas que nunca son de la pizzería aunque el mensaje sea corto («te amo», «un poema»). */
 const AJENOS = /\b(chiste|poema|cancion|pelicula|serie|futbol|partido|mundial|clima|tarea|examen|politica|presidente|elecciones|novela|te amo|te quiero|eres (una )?(ia|robot|humano)|capital de|receta)\b/;
@@ -329,8 +336,11 @@ export function clasificarMensaje(texto, paso = 0, ahora = new Date(), azar = ()
   // Presupuesto y personas: cualquier número es respuesta (los mensajes de error ya existen para valores malos).
   if (OFENSAS.test(t)) return { tipo: "respeto", texto: elegir(VARIANTES.respeto, azar) };
   const intencion = INTENCIONES.find(([, re]) => re.test(t))?.[0];
+  const senalPregunta = /[?¿]/.test(crudo) || INTERROGATIVAS.test(t) || PREGUNTA_LIBRE.test(t);
   // «mil gracias», «hora actual», «tengo un código PIZZA10» llevan números o «mil» pero no son la respuesta del paso.
-  const fuerte = ["hora", "fecha", "gracias", "saludo", "identidad", "masvendidas"].includes(intencion) || (intencion === "promociones" && /codigo|cupon/.test(t));
+  const fuerte = ["hora", "fecha", "gracias", "saludo", "identidad", "masvendidas", "queja", "demora"].includes(intencion)
+    || (intencion === "promociones" && /codigo|cupon/.test(t))
+    || (Boolean(intencion) && senalPregunta); // «cuánto sale el envío a 5 km»: lleva un número pero es una pregunta
   if (!fuerte && !PREGUNTA_LIBRE.test(t) && esRespuestaValida(paso, t)) return { tipo: "respuesta" };
   if (intencion === "hora") return { tipo: "hora", texto: `Son las ${horaColombia(ahora)} (hora de Colombia). ${yaCerro(ahora) ? `Por hoy ya cerramos: atendemos de ${APERTURA} a ${CIERRE}.` : NEGOCIO.horario}` };
   if (intencion === "fecha") return { tipo: "fecha", texto: `Hoy es ${fechaColombia(ahora)}.` };
@@ -350,6 +360,7 @@ export function clasificarMensaje(texto, paso = 0, ahora = new Date(), azar = ()
   if (paso <= 1) {
     // «¿cuál lleva más queso?»: es del negocio pero es una pregunta. Con IA (T4-14) se contesta; sin IA
     // se toma como respuesta del paso, como antes.
+    if (PEDIDO_LIBRE.test(t)) return { tipo: "respuesta", pregunta: true };
     if (hablaDePizza) return pregunta ? { tipo: "respuesta", pregunta: true } : { tipo: "respuesta" };
     if (!pregunta && palabras.length <= 4) return { tipo: "respuesta" };
     return fuera;
@@ -364,7 +375,7 @@ export function clasificarMensaje(texto, paso = 0, ahora = new Date(), azar = ()
 
 /** Tipos de mensaje que contesta la IA generativa cuando está disponible (T4-14). La hora, la fecha, los
  *  saludos, los agradecimientos y los llamados al respeto siempre los contestan las reglas: son exactos e inmediatos. */
-export const usaIa = (c) => !esPreguntaDePedido(c) && c.tema !== "identidad" && (c.tipo === "atencion" || c.tipo === "fuera_de_tema" || c.pregunta === true);
+export const usaIa = (c) => !esPreguntaDePedido(c) && !["identidad", "queja", "demora"].includes(c.tema) && (c.tipo === "atencion" || c.tipo === "fuera_de_tema" || c.pregunta === true);
 
 /** «¿cómo va mi pedido?»: la contesta el chat con los datos reales del cliente (GET /pedidos/mis), no la IA ni un texto fijo. */
 export const esPreguntaDePedido = (c) => c.tipo === "atencion" && c.tema === "pedido";
