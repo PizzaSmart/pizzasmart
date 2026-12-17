@@ -42,3 +42,14 @@ son correcciones de mantenimiento, una por cada hallazgo, con su prueba automát
 | 20 | (H-08/H-22) Sin IA, una pregunta libre se tomaba como respuesta del paso | Cualquier texto corto se aceptaba | Si la IA no contesta una pregunta, el chat lo dice y permite reintentar sin avanzar el paso | `frontend/src/components/Asistente.jsx` |
 | 21 | (H-09) Textos que prometían «personaliza la masa» y «tiempo real» | Copy sin respaldo en el producto | Texto ajustado a lo que existe | `Inicio.jsx`, `CartDrawer.jsx` |
 | 22 | (H-04) La dirección del local es de Bogotá con coordenadas de Pamplona | Dato semilla | **Datos, no código:** el administrador la cambia en el panel → «Local» → «Buscar en el mapa» | (base de datos) |
+
+## Cuarta ronda (16 de diciembre de 2026): resto del reporte QA
+
+| # | Error reportado | Causa | Corrección | Archivos principales |
+|---|---|---|---|---|
+| 23 | (H-11) Al enviar textos muy largos en el registro salían mensajes en inglés («String should have at most 150 characters») | El servidor devolvía el mensaje de Pydantic tal cual | Los errores de validación se traducen al español («Es demasiado largo: máximo 150 caracteres.», «Este campo es obligatorio.», etc.) | `backend/app/core/errores.py`, `tests/test_errores_respuestas.py` |
+| 24 | (H-12) El boletín del pie aceptaba `<script>…@test.com` y correos de 260 caracteres | La validación solo pedía algo antes y después de la `@` | Solo letras, números y `. _ % + -`, dominio válido y máximo 150 caracteres | `frontend/src/components/Footer.jsx` |
+| 25 | (H-13) `Esc` no cerraba el carrito ni el detalle de un pedido en el panel | Solo cerraban con × o clic fuera | `Esc` los cierra, igual que el modal de acceso y el chat | `CartDrawer.jsx`, `pages/panel/PedidosAdmin.jsx` |
+| 26 | (H-15) En el celular no había cómo registrarse desde la cabecera | El botón se oculta por espacio en ≤ 480 px | «Registrarse» aparece dentro del menú del celular | `Header.jsx`, `styles/extras.css` |
+| 27 | (H-16) El foco del teclado (`Tab`) casi no se veía sobre el fondo oscuro | Contorno de 1 px del color del fondo | Contorno blanco de 2 px con halo naranja en todos los controles | `styles/extras.css` |
+| — | (H-05) Categoría vacía mostraba tarjetas de carga | No es un error del código: el estado vacío existe y tiene prueba; lo observado fue una carga lenta del servidor gratuito (se «duerme») | Sin cambios | `pages/Menu.jsx`, `Menu.test.jsx` |

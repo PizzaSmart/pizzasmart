@@ -33,3 +33,12 @@ test("la dirección del local sale del servidor (la que guarda el administrador)
   expect(await screen.findByText("Parque Águeda Gallardo, Pamplona")).toBeInTheDocument();
   expect(screen.queryByText(/Calle 106/)).not.toBeInTheDocument();
 });
+
+test("novedades: rechaza texto con etiquetas y correos demasiado largos", async () => {
+  montar();
+  await userEvent.type(screen.getByLabelText("Correo electrónico"), "<script>alert(1)</script>@test.com{enter}");
+  expect(screen.getByRole("alert")).toHaveTextContent("correo válido");
+  await userEvent.clear(screen.getByLabelText("Correo electrónico"));
+  await userEvent.type(screen.getByLabelText("Correo electrónico"), `${"a".repeat(160)}@test.com{enter}`);
+  expect(screen.getByRole("alert")).toHaveTextContent("correo válido");
+});
