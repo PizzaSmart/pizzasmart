@@ -428,3 +428,32 @@ export function tiempoDePensar(tipo, texto = "", azar = Math.random) {
 /** Lo que muestra el indicador mientras piensa. */
 export const ETIQUETA_PENSANDO = { recomendar: "Buscando pizzas…", atencion: "Revisando…", ia: "Pensando…" };
 export const etiquetaPensando = (tipo) => ETIQUETA_PENSANDO[tipo] ?? "Escribiendo…";
+
+/** Pizzas del catálogo que nombra un texto (máximo `max`, en el orden en que aparecen), como tarjetas con la misma forma
+ *  que las de la recomendación guiada. Solo pizzas disponibles hoy. No cuenta «Pamplona» cuando es la ciudad
+ *  («en Pamplona», «de Pamplona»). Cada tarjeta lleva el tamaño más económico. */
+export function pizzasMencionadas(texto, productos = [], max = 3) {
+  const t = sinTildes(texto);
+  const hallados = [];
+  for (const p of productos) {
+    if (!p?.nombre || p.disponible === false || p.activo === false) continue;
+    const nombre = sinTildes(p.nombre).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    for (const m of t.matchAll(new RegExp(`\\b${nombre}\\b`, "g"))) {
+      const antes = t.slice(Math.max(0, m.index - 8), m.index);
+      const despues = t.slice(m.index + m[0].length, m.index + m[0].length + 8);
+      if (/\b(en|de|desde|hasta|a)\s$/.test(antes) || /^,?\s*norte/.test(despues)) continue; // es la ciudad
+      hallados.push({ p, en: m.index });
+      break;
+    }
+  }
+  return hallados.sort((a, b) => a.en - b.en).slice(0, max).flatMap(({ p }) => {
+    const v = (p.variantes ?? []).filter((x) => x.activo !== false).sort((a, b) => Number(a.precio_total) - Number(b.precio_total))[0];
+    if (!v) return [];
+    const ingredientes = (p.ingredientes ?? []).map((i) => (typeof i === "string" ? i : i.nombre)).filter(Boolean);
+    return [{
+      producto_id: p.id ?? p.producto_id, nombre: p.nombre, imagen_url: p.imagen_url ?? null, variante_id: v.id, tamano: v.nombre,
+      precio_unitario: Number(v.precio_total), cantidad: 1, total: Number(v.precio_total), etiqueta: "En el menú",
+      razon: ingredientes.length ? `Lleva ${ingredientes.join(", ").toLowerCase()}.` : "Mira los tamaños y precios en el menú.",
+    }];
+  });
+}
