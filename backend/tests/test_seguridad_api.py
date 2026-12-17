@@ -29,6 +29,7 @@ RUTAS_PUBLICAS = {
     ("GET", "/recomendaciones/mas-vendidas"),
     ("POST", "/asistente/mensaje"),             # chat con IA (T4-14): también sin iniciar sesión
     ("GET", "/envio/zonas"),                    # tarifas por zona (T4-26): el checkout las muestra
+    ("GET", "/envio/local"),                    # dirección del local (sin coordenadas): pie de página
 }
 # Rutas públicas de tareas del sprint 4 que pueden o no estar ya subidas (se permiten sin sesión si existen).
 RUTAS_PUBLICAS_OPCIONALES = {
