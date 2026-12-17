@@ -78,3 +78,12 @@ son correcciones de mantenimiento, una por cada hallazgo, con su prueba automát
 | 38 | (C-54) El campo aceptaba 5.000 caracteres y el servidor solo 500 | Sin límite en el campo | `maxLength=500` | `Asistente.jsx` |
 | 39 | «¿eres una IA?» recibía una respuesta mal construida de la IA; «hey, ¿qué tal?» no saludaba | Iba a la IA / el saludo exigía coincidencia exacta | Respuesta fija y honesta («asistente virtual… inteligencia artificial») y saludos con segunda frase | `lib/asistente.js` |
 | — | (C-02) Etiqueta «Más entregada» en las 3 tarjetas, (C-14) ingredientes sin tilde en el mensaje, (C-60) F5 reinicia el chat, el chat no atrapa el foco del teclado | Comportamientos actuales del servidor y de la interfaz, de severidad Baja | Sin cambios por ahora; quedan anotados como mejoras | — |
+| 40 | (C-42, comprobado en producción) La IA seguía citando una pizza que no estaba en el ranking real de más vendidas, aun con la regla nueva en sus instrucciones | Un modelo de lenguaje no garantiza copiar una lista exacta | Las preguntas de «más vendidas» ya no pasan por la IA: el servidor responde con el mismo conteo del ranking (solo pedidos entregados) y el chat las reconoce en cualquier paso | `backend/app/modules/asistente_ia/servicio.py`, `router.py`, `frontend/src/lib/asistente.js` |
+
+## Séptima ronda (17 de diciembre de 2026): cuenta del usuario
+
+| # | Observación | Causa | Corrección | Archivos principales |
+|---|---|---|---|---|
+| 41 | En «Crear mi cuenta» el botón quedaba pegado al campo «Confirmar contraseña» | En el registro no hay la fila de opciones del inicio de sesión que lo separaba | Margen entre el último campo y el botón | `frontend/src/styles/extras.css` |
+| 42 | No había forma de cambiar la contraseña ni el correo | Función no implementada | Al tocar el nombre de usuario en la cabecera (o «Mi cuenta» en el menú del celular) se abre una ventana con «Cambiar contraseña» y «Cambiar correo»; ambos piden la contraseña actual. Nuevos endpoints `PATCH /auth/me/password` y `PATCH /auth/me/email` (sin cambios en el esquema de la base de datos) | `backend/app/modules/auth/*`, `frontend/src/components/CuentaModal.jsx`, `Header.jsx`, `context/AuthContext.jsx`, `api/auth.js` |
+| 43 | Las tres cuentas de demostración son públicas: cualquiera podría cambiarles la clave y dañar la demostración | — | El servidor responde 403 si se intenta modificar `cliente@`, `empleado@` o `admin@pizzasmart.co`; una cuenta nueva sí puede | `backend/app/modules/auth/router.py` |

@@ -53,6 +53,12 @@ class RepoUsuariosFalso:
             if u["id"] == usuario_id:
                 u["password_hash"] = password_hash
 
+    def actualizar_email(self, usuario_id, email):
+        for u in self.usuarios:
+            if u["id"] == usuario_id:
+                u["email"] = email
+                return {k: u[k] for k in ("id", "nombre", "email", "rol", "activo")}
+
     def fijar_contexto_auditoria(self, usuario_id, ip, user_agent):
         self.contextos_auditoria.append((usuario_id, ip, user_agent))
 
