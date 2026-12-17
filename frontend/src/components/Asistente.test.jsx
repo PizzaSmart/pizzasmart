@@ -395,10 +395,36 @@ test("sin IA (503) las respuestas rápidas se quedan siempre a la vista y «Empe
   expect(screen.queryByRole("button", { name: /sugerencias/ })).not.toBeInTheDocument();
 });
 
-test("sin IA, una pregunta larga no se toma como respuesta del paso y avisa con honestidad", async () => {
+test("si la IA falla con una pregunta libre sobre una pizza: avisa y reinicia con las preguntas por defecto", async () => {
   simularConIa(() => caida);
   abrir();
-  await decir("¿cuál es la pizza más barata de todas?");
-  expect(await screen.findByText(/Ahora no puedo responder esa pregunta/)).toBeInTheDocument();
+  await decir("la pizza Navarra que trae");
+  expect(await screen.findByText(/El asistente con IA no está disponible en este momento\. Seguimos con las preguntas por defecto/)).toBeInTheDocument();
+  expect(screen.getAllByText(/Hola, soy el asistente de PizzaSmart/)).toHaveLength(1); // el chat se reinició
+  expect(screen.queryByText("la pizza Navarra que trae")).not.toBeInTheDocument();
+  expect(screen.queryByText(/Perfecto\. ¿Qué ingredientes no quieres/)).not.toBeInTheDocument(); // no se tomó como respuesta
+  await decir("queso"); // y las preguntas por defecto funcionan
+  expect(await screen.findByText(/Perfecto\. ¿Qué ingredientes no quieres/)).toBeInTheDocument();
+});
+
+test("con la IA ya caída, otra pregunta libre avisa y repite la pregunta del paso, sin reiniciar", async () => {
+  const llamadas = simularConIa(() => caida);
+  abrir();
+  await decir("la pizza Navarra que trae");
+  await screen.findByText(/El asistente con IA no está disponible/);
+  await decir("queso");
+  await screen.findByText(/Perfecto\. ¿Qué ingredientes no quieres/);
+  await decir("qué ingredientes tiene la Diablo");
+  expect(await screen.findAllByText(/El asistente con IA no está disponible/)).toHaveLength(2); // el primero y este
+  expect(screen.getByText(/El asistente con IA no está disponible en este momento\. Seguimos con las preguntas por defecto\. .*ingredientes no quieres/)).toBeInTheDocument();
+  expect(llamadas).toHaveLength(1); // no se volvió a esperar por la IA
+});
+
+test("con la IA disponible, un mensaje libre sobre una pizza (sin signos de pregunta) lo contesta la IA y el flujo no cambia", async () => {
+  const llamadas = simularConIa(() => ok("La Navarra lleva chorizo y mozzarella."));
+  abrir();
+  await decir("la pizza Navarra que trae");
+  expect(await screen.findByText("La Navarra lleva chorizo y mozzarella.")).toBeInTheDocument();
+  expect(llamadas).toEqual([{ mensaje: "la pizza Navarra que trae", paso: 0 }]);
   expect(screen.queryByText(/Perfecto\. ¿Qué ingredientes no quieres/)).not.toBeInTheDocument();
 });

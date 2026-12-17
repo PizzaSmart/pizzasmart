@@ -22,6 +22,7 @@ export const TEXTOS = {
   conflicto: "Mencionaste ese ingrediente en las dos respuestas. ¿Lo quieres o no?",
   personasInvalidas: "Indícame un número de personas válido, de 1 en adelante.",
   grupoGrande: `Para grupos de más de ${MAX_PERSONAS} personas escríbenos al ${TELEFONO} y armamos tu pedido.`,
+  iaNoDisponible: "El asistente con IA no está disponible en este momento. Seguimos con las preguntas por defecto.",
   sinResultados: "No encontré pizzas con esas preferencias. ¿Quieres ajustar tus respuestas?",
   sinResultadosCercanas: "No encontré pizzas con esas preferencias, pero estas son las más cercanas: no llevan lo que no quieres y caben en tu presupuesto. ¿Quieres ajustar tus respuestas?",
   presupuestoInsuficiente: (personas, total, presupuesto) =>
@@ -304,6 +305,8 @@ const VOCABULARIO_PIZZERIA = new Set([
   "verdura", "verduras", "vegetariana", "vegana", "masa", "borde", "pizza", "pizzas", "ninguno", "ninguna", "nada",
   "preferencia", "cualquiera", "igual", "carnivora", "mexicana", "napolitana", "margarita", "pamplona", "diablo",
 ]);
+/** Verbos y palabras con los que se pregunta sin signos: «la pizza Navarra que trae», «qué ingredientes tiene la Diablo». */
+const PREGUNTA_LIBRE = /\b(trae|traen|lleva|llevan|tiene|tienen|incluye|incluyen|viene|vienen|cuesta|cuestan|precio|precios|diferencia|diferencias|recomiendas|recomendarias|ingredientes de|de que es|de que esta hecha|como es|como son)\b/;
 const INTERROGATIVAS = /^(que|quien|quienes|cual|cuales|como|cuando|donde|por que|porque|para que|cuanto|cuantos|sabes|conoces|me puedes|puedes|podrias|dime|dame|cuentame|explicame|escribe|escribeme|hazme|ayudame|recomiendame|hablame|ensename|busca|buscame|traduce|opinas)\b/;
 /** Temas que nunca son de la pizzería aunque el mensaje sea corto («te amo», «un poema»). */
 const AJENOS = /\b(chiste|poema|cancion|pelicula|serie|futbol|partido|mundial|clima|tarea|examen|politica|presidente|elecciones|novela|te amo|te quiero|eres (una )?(ia|robot|humano)|capital de|receta)\b/;
@@ -328,7 +331,7 @@ export function clasificarMensaje(texto, paso = 0, ahora = new Date(), azar = ()
   const intencion = INTENCIONES.find(([, re]) => re.test(t))?.[0];
   // «mil gracias», «hora actual», «tengo un código PIZZA10» llevan números o «mil» pero no son la respuesta del paso.
   const fuerte = ["hora", "fecha", "gracias", "saludo", "identidad", "masvendidas"].includes(intencion) || (intencion === "promociones" && /codigo|cupon/.test(t));
-  if (!fuerte && esRespuestaValida(paso, t)) return { tipo: "respuesta" };
+  if (!fuerte && !PREGUNTA_LIBRE.test(t) && esRespuestaValida(paso, t)) return { tipo: "respuesta" };
   if (intencion === "hora") return { tipo: "hora", texto: `Son las ${horaColombia(ahora)} (hora de Colombia). ${yaCerro(ahora) ? `Por hoy ya cerramos: atendemos de ${APERTURA} a ${CIERRE}.` : NEGOCIO.horario}` };
   if (intencion === "fecha") return { tipo: "fecha", texto: `Hoy es ${fechaColombia(ahora)}.` };
   if (intencion === "saludo") return { tipo: "saludo", texto: elegir(VARIANTES.saludo, azar) };
@@ -343,7 +346,7 @@ export function clasificarMensaje(texto, paso = 0, ahora = new Date(), azar = ()
     || Object.values(GRUPOS).flat().some((w) => t.includes(w));
   // Pasos de ingredientes: una lista corta («chorizo y queso», «pepperoni») sigue siendo respuesta aunque el
   // ingrediente no esté en las listas; el servidor lo valida. Es fuera de tema si pregunta otra cosa o es largo sin nada de pizza.
-  const pregunta = /[?¿]/.test(crudo) || INTERROGATIVAS.test(t);
+  const pregunta = /[?¿]/.test(crudo) || INTERROGATIVAS.test(t) || PREGUNTA_LIBRE.test(t);
   if (paso <= 1) {
     // «¿cuál lleva más queso?»: es del negocio pero es una pregunta. Con IA (T4-14) se contesta; sin IA
     // se toma como respuesta del paso, como antes.
