@@ -12,6 +12,9 @@ Cambiar una tarifa NO altera pedidos ya hechos (guardan su costo de envío).
 """
 from fastapi import APIRouter, Depends, Path
 
+from pydantic import BaseModel
+from psycopg import errors as pg
+
 from app.core.errores import NoEncontrado
 from app.modules.auth.dependencias import requiere_roles
 from app.modules.envio import servicio
@@ -26,6 +29,24 @@ repo_dep = Depends(get_repositorio_envio)
 def zonas_publicas(repo: RepositorioEnvio = repo_dep):
     """Tarifas vigentes: solo zonas activas."""
     return repo.listar_activas()
+
+
+class LocalPublico(BaseModel):
+    nombre: str
+    direccion: str
+
+
+@router.get("/envio/local", response_model=LocalPublico)
+def local_publico(repo: RepositorioEnvio = repo_dep):
+    """Nombre y dirección del local (sin coordenadas) para el pie de página y el chat. 404 si aún no hay."""
+    try:
+        fila = repo.conn.execute("SELECT nombre, direccion FROM configuracion_local WHERE id = 1").fetchone()
+    except pg.UndefinedTable:
+        repo.conn.rollback()
+        fila = None
+    if fila is None:
+        raise NoEncontrado("El local aún no tiene dirección.")
+    return fila
 
 
 @router.get("/admin/envio/zonas", response_model=list[ZonaAdmin],
