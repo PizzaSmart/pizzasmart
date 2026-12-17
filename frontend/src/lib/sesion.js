@@ -3,6 +3,9 @@
 const CLAVE = "pizzasmart.sesion";
 
 export const ROL_CLIENTE = "CLIENTE";
+/** Las tres cuentas de demostración son públicas: el servidor no deja cambiarles el correo ni la contraseña. */
+export const EMAILS_DEMO = ["cliente@pizzasmart.co", "empleado@pizzasmart.co", "admin@pizzasmart.co"];
+export const esCuentaDemo = (email) => EMAILS_DEMO.includes(String(email ?? "").trim().toLowerCase());
 export const esPersonal = (rol) => rol === "EMPLEADO" || rol === "ADMIN";
 export const nombreRol = (rol) => ({ CLIENTE: "Cliente", EMPLEADO: "Empleado", ADMIN: "Administrador" }[rol] ?? rol);
 

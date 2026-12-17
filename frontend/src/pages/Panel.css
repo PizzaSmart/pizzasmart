@@ -65,3 +65,9 @@ body.en-panel main{padding:0;min-height:100vh}
 .panel-nav::-webkit-scrollbar{height:6px}
 .panel-nav::-webkit-scrollbar-thumb{background:#3a3a3e;border-radius:99px}
 .panel-nav::-webkit-scrollbar-track{background:transparent}
+
+/* «Mi cuenta»: la persona del menú lateral ahora es un botón que abre su perfil. */
+button.panel-usuario{width:100%;border:1px solid transparent;border-radius:10px;background:transparent;color:inherit;font:inherit;text-align:left;cursor:pointer;padding:6px 4px;transition:border-color .18s,background .18s}
+button.panel-usuario:hover{border-color:var(--orange,#ff5a24);background:rgba(255,90,36,.08)}
+button.panel-usuario .panel-pista{margin-left:auto;font-style:normal;font-size:20px;color:#8b878b}
+button.panel-usuario:hover .panel-pista{color:var(--orange,#ff5a24)}

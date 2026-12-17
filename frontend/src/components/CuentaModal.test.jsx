@@ -71,3 +71,18 @@ test("si el servidor rechaza (cuenta demo o clave incorrecta) muestra su mensaje
   expect(await screen.findByText(/cuentas de demostración no se pueden modificar/)).toBeInTheDocument();
   expect(screen.getByRole("dialog")).toBeInTheDocument();
 });
+
+test("cuenta de demostración: muestra el perfil y explica por qué no se puede cambiar (sin formularios)", async () => {
+  sessionStorage.setItem("pizzasmart.sesion", JSON.stringify({ ...sesion, usuario: { id: 1, nombre: "Camila Rojas", email: "cliente@pizzasmart.co", rol: "CLIENTE" } }));
+  render(<MemoryRouter><ToastProvider><AuthProvider><CartProvider><Header /></CartProvider></AuthProvider></ToastProvider></MemoryRouter>);
+  await userEvent.click(screen.getByRole("button", { name: /Mi cuenta:/ }));
+  expect(screen.getByText("cliente@pizzasmart.co · Cliente")).toBeInTheDocument();
+  expect(screen.getByText("Cuenta de demostración")).toBeInTheDocument();
+  expect(screen.queryByLabelText("Contraseña actual")).not.toBeInTheDocument();
+});
+
+test("la ventana se dibuja fuera de la cabecera (en el body), para que no la corten sus efectos", async () => {
+  abrir();
+  await userEvent.click(screen.getByRole("button", { name: /Mi cuenta:/ }));
+  expect(screen.getByRole("dialog").closest("header")).toBeNull();
+});
