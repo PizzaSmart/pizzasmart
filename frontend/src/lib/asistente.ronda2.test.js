@@ -56,3 +56,12 @@ describe("C-42: «más vendidas» es una pregunta, no una respuesta del paso", (
   });
   test("si no hay IA, el texto de respaldo manda al botón", () => expect(NEGOCIO.masvendidas).toMatch(/Ver las más vendidas/));
 });
+
+describe("mensajes libres sobre la pizzería, aunque no lleven signos de pregunta", () => {
+  test.each(["la pizza Navarra que trae", "qué ingredientes tiene la Diablo", "cuánto cuesta la Margarita familiar", "me recomiendas una pizza picante"])("«%s» va a la IA", (t) => {
+    for (const paso of [0, 1, 2, 3]) { const r = c(t, paso); expect(r.tipo).toBe("respuesta"); expect(r.pregunta).toBe(true); expect(usaIa(r)).toBe(true); }
+  });
+  test.each(["queso", "queso y chorizo", "sin cebolla", "no quiero chorizo", "Sí quiero queso", "pepperoni, champiñones y jalapeño"])("«%s» sigue siendo una respuesta del paso", (t) => {
+    expect(c(t, 0)).toEqual({ tipo: "respuesta" });
+  });
+});
